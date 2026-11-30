@@ -32,6 +32,10 @@ var uploadRoutes = map[string]struct{}{
 	"POST /workflows/import":                                          {},
 	"POST /generation-test/estimate":                                  {},
 	"POST /generation-test/match/estimate":                            {},
+	"POST /generation-test/inpaint/estimate":                          {},
+	"POST /generation-test/recipes":                                   {},
+	"POST /generation-test/comfy/open":                                {},
+	"POST /generation-test/results/:id/face-swap":                     {},
 	"POST /model-manager/loras/inspect":                               {},
 }
 

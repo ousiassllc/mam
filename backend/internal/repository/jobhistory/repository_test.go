@@ -64,7 +64,7 @@ func entry(id string, started time.Time) jobhistory.Entry {
 
 func TestRepository_RoundTripAndSettle(t *testing.T) {
 	ctx := context.Background()
-	r := jobhistory.New(testdb.Open(t))
+	r := jobhistory.New(testdb.Open(t)).WithClock(func() time.Time { return t0 })
 	e := entry("job_1", t0)
 	e.QueueJobID = "q1"
 	require.NoError(t, r.Insert(ctx, e))
@@ -102,7 +102,7 @@ func TestRepository_RoundTripAndSettle(t *testing.T) {
 
 func TestRepository_OpenListsTheUnfinishedNewestFirst(t *testing.T) {
 	ctx := context.Background()
-	r := jobhistory.New(testdb.Open(t))
+	r := jobhistory.New(testdb.Open(t)).WithClock(func() time.Time { return t0 })
 	for i, state := range []string{"queued", "succeeded", "running"} {
 		e := entry(fmt.Sprintf("j%d", i), t0.Add(time.Duration(i)*time.Minute))
 		e.State = state
@@ -135,7 +135,7 @@ func TestRepository_InsertFindsTheProjectOfTheTarget(t *testing.T) {
 		}
 		return nil
 	}))
-	r := jobhistory.New(db)
+	r := jobhistory.New(db).WithClock(func() time.Time { return t0 })
 	for target, want := range map[string]string{"p1": "p1", "sh1": "p1", "t1": "p1", "e1": "p1", "a-model-id": "", "": ""} {
 		e := entry("job_"+target, t0)
 		e.Target = target

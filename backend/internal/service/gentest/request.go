@@ -1,6 +1,7 @@
 package gentest
 
 import (
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -111,6 +112,12 @@ var aspectPattern = regexp.MustCompile(`^[1-9][0-9]?:[1-9][0-9]?$`)
 // defaultSeconds is the length asked of a video model that was not given one.
 const defaultSeconds = 5.0
 
+// validDuration reports whether seconds can be a video length: 0 (the default) or a finite positive number. NaN is false
+// because every comparison with it is, and strconv.ParseFloat reads "nan" and "inf".
+func validDuration(seconds float64) bool {
+	return seconds >= 0 && !math.IsInf(seconds, 0)
+}
+
 // normalize checks the request against the media and the models of this setting and fills the defaults. It does not look at
 // the inputs' files (resolveInputs does) and does not price anything.
 func (s *Service) normalize(r Request) (Request, []modelcatalog.Info, error) {
@@ -140,7 +147,7 @@ func (s *Service) normalize(r Request) (Request, []modelcatalog.Info, error) {
 	if r.Media == gentestrepo.MediaImage && (r.Resolution != "" || r.DurationSeconds != 0) {
 		return r, nil, gterr.Invalid("解像度と長さは動画だけで指定できます")
 	}
-	if r.DurationSeconds < 0 {
+	if !validDuration(r.DurationSeconds) {
 		return r, nil, gterr.Invalid("長さは 0 より大きい秒数にしてください")
 	}
 	if r.Media == gentestrepo.MediaVideo && r.DurationSeconds == 0 {

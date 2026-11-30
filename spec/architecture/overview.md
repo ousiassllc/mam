@@ -260,7 +260,7 @@ Orchestrator の責務（§20.1）: 次に実行する Agent の決定、人間�
         │   ├── model-pick/           # モデルの絞り込みと選択（全モデル一覧の画面で共通。絞り込みはサーバーへの要求で、このスクリプトは絞らない。Issue #1011）
         │   ├── lora-import/          # モデル管理の「ファイルを追加」（LoRA ファイルの送信前の検査と転送の進み具合。Issue #1119）
         │   ├── mask-paint/           # `<mam-mask-paint>`: 描き直す部分のマスクを描く（`spec/components/gentest-screen.md`）
-        │   ├── prompt-weight/        # `<mam-prompt-weight>`・`<mam-weight-help>`: プロンプトの語のウェイト（`(語:1.2)`）を書かずに入れるバー（`spec/components/gentest-tiers.md`）
+        │   ├── prompt-weight/        # `<mam-prompt-weight>`・`<mam-weight-help>`・`<mam-weight-note>`: プロンプトの語のウェイト（`(語:1.2)`）を書かずに入れるバー（`spec/components/gentest-tiers.md`）
         │   ├── gentest/              # 単発生成のフォーム（詳細設定 `advanced.ts`・入力画像 `inputs.ts`・プロンプトマッチ `match.ts`・結果の ZIP の選択 `export/`・動画の入力画像の役割 `roles/`）
         │   ├── gentest-tiers/        # かんたん（`easy.ts`）・こだわり（`refine.ts`）の段と、画面に出す値（`exposed.ts`）・レシピ（`recipe.ts`）。`spec/components/gentest-tiers.md`
         │   ├── gentest-chat/         # 単発生成のチャット（`chat.ts`。スレッドとカードはサーバーが返し、ここはブラウザ側の動き。`spec/components/gentest-chat.md`）

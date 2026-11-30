@@ -76,6 +76,25 @@ func TestARecipeIsSavedListedChosenInTheEasyTierAndDeleted(t *testing.T) {
 	assert.Contains(t, testid(del.Body.String(), "gt-recipes-empty"), "まだありません")
 }
 
+// レシピの保存・名前変更・かんたんの切り替えのボタンは、multipart のフォームの中にあっても urlencoded で送る
+// （hx-encoding は継承され、Rename / SetEasy は ParseForm で読むため。Issue #1243, #1245）。
+func TestTheRecipeButtonsPostUrlencodedInsideTheMultipartForm(t *testing.T) {
+	s := newScreen(t, gentesttest.WithTemplateModels(), gentesttest.WithExposedModel())
+	saved := s.htmx(http.MethodPost, paths.GenerationTestPart("recipes"), recipeForm("Fox look", false)).Body.String()
+	id := idOfRecipe(t, saved)
+	toEasy := s.htmx(http.MethodPost, paths.GenerationTestPart("recipes", id, "easy"), url.Values{"easy": {"1"}}).Body.String()
+
+	for body, testids := range map[string][]string{saved: {"gt-recipe-save", "gt-recipe-rename", "gt-recipe-toease"}, toEasy: {"gt-recipe-unease"}} {
+		for _, tid := range testids {
+			tag := regexp.MustCompile(`<button[^>]*data-testid="` + tid + `"[^>]*>`).FindString(body)
+			require.NotEmpty(t, tag, tid)
+			assert.Contains(t, tag, `hx-encoding="application/x-www-form-urlencoded"`, tid)
+		}
+	}
+	del := regexp.MustCompile(`<button[^>]*data-testid="gt-recipe-delete"[^>]*>`).FindString(saved)
+	assert.NotContains(t, del, "hx-encoding", "a delete has no body")
+}
+
 // 「使う」: レシピの設定がこだわりのフォームに入る（モデル・詳細設定・サイズ・画面に出す値）。プロンプトは今のまま。
 func TestUsingARecipePutsItsSettingsIntoTheDetailForm(t *testing.T) {
 	s := newScreen(t, gentesttest.WithTemplateModels(), gentesttest.WithExposedModel())
