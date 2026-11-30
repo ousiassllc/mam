@@ -100,7 +100,9 @@ func newGentestApp(t *testing.T) *app {
 }
 
 // The inpaint estimate and the face swap upload pictures (up to gentest.MaxImageBytes each), so a multipart body over
-// MaxBodyBytes must reach their handlers: whatever they answer, it is not the 413 of MaxBody.
+// MaxBodyBytes must reach their handlers: the picture is no picture (or the form lacks a name or the node screen), so
+// each refuses it itself with 422, not with the 413 of MaxBody. The recipe save and "open in ComfyUI" buttons send the
+// whole compose form (multipart, with the input images) to their routes.
 func TestBodyLimit_ImageUploadRoutesOfGenerationTestTakeBodiesOverTheCap(t *testing.T) {
 	a := newGentestApp(t)
 	big := bytes.Repeat([]byte("a"), middleware.MaxBodyBytes+1)
@@ -110,6 +112,8 @@ func TestBodyLimit_ImageUploadRoutesOfGenerationTestTakeBodiesOverTheCap(t *test
 	}{
 		{"/generation-test/inpaint/estimate", []string{"source", "mask"}},
 		{"/generation-test/results/missing/face-swap", []string{"face"}},
+		{"/generation-test/recipes", []string{"upload"}},
+		{"/generation-test/comfy/open", []string{"upload"}},
 	} {
 		var buf bytes.Buffer
 		w := multipart.NewWriter(&buf)
@@ -121,7 +125,7 @@ func TestBodyLimit_ImageUploadRoutesOfGenerationTestTakeBodiesOverTheCap(t *test
 		}
 		require.NoError(t, w.Close())
 		rec := a.request(http.MethodPost, target.path, buf.Bytes(), w.FormDataContentType(), true)
-		assert.NotEqual(t, http.StatusRequestEntityTooLarge, rec.Code, "%s: %s", target.path, regexp.MustCompile(`<[^>]*>`).ReplaceAllString(rec.Body.String(), ""))
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, "%s: %s", target.path, regexp.MustCompile(`<[^>]*>`).ReplaceAllString(rec.Body.String(), ""))
 	}
 }
 
