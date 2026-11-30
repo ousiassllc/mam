@@ -21,6 +21,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
+// bodyLimit is the most one swap form carries: the face image at its largest, and the text.
+const bodyLimit = gentest.MaxImageBytes + 1<<20
+
 // Handlers answer the routes of the box.
 type Handlers struct {
 	Svc *gentest.Service
@@ -96,7 +99,7 @@ func (h Handlers) Warnings(c *gin.Context) {
 func (h Handlers) Swap(c *gin.Context) {
 	ctx := c.Request.Context()
 	// The route is an upload (middleware.uploadRoutes), so the body is capped here: the face at its largest and the text.
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, gentest.MaxImageBytes+1<<20)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, bodyLimit)
 	sel := selectionOf(c.PostForm)
 	id, err := h.stageFace(c)
 	if err == nil {
