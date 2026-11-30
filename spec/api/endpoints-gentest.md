@@ -65,7 +65,7 @@ POST・DELETE は CSRF 必須。操作は区画（`outerHTML`）を返し、ジ�
 | POST | `/generation-test/inpaint/estimate` | 見積り（multipart: `model`・`prompt`・`negative`・`denoise`（0 より大きく 1 以下）・`translate`（`1` で英訳）・`ref` またはファイル `source`・ファイル `mask`（白が描き直す PNG））。200 で確認の区画（`#gt-inpaint-out`。hidden にステージした `ref` と `mask`、`estimate_id`、`confirmed_total_usd`）。対応しないモデル・真っ黒なマスク・範囲外の強さは 422 |
 | POST | `/generation-test/inpaint/run` | 確認の hidden を送る。見積りが違えば 409、入力の誤りは 422。200 で「始めました」（結果は履歴の別ファイル。進捗の比較表は出さない） |
 
-`POST /generation-test/estimate`・`POST /generation-test/recipes`・`POST /generation-test/comfy/open` は `middleware.MaxBody` のアップロード用ルートの一覧に載せ、入力画像のために本文の上限を広げている（読み取りはハンドラが `MaxBytesReader` で制限する）。後の 2 つは、詳細タブのフォーム全体（入力画像を含む multipart）を送るボタンの宛先である。
+`POST /generation-test/estimate`・`POST /generation-test/recipes`・`POST /generation-test/comfy/open` は `middleware.MaxBody` のアップロード用ルートの一覧に載せ、入力画像のために本文の上限を広げている（読み取りはハンドラが `MaxBytesReader` で制限する）。後の 2 つのうち、`/comfy/open` のボタンは詳細タブのフォーム全体（入力画像を含む multipart）を送る。レシピのボタン（保存・名前変更・かんたん）は `hx-encoding` で urlencoded に上書きして送るので画像は届かないが、`/recipes` もハンドラが同じ上限で読むため、multipart で直接送られても 413 にならないよう一覧に載せている。
 
 ## エラーの対応
 

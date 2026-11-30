@@ -101,8 +101,9 @@ func newGentestApp(t *testing.T) *app {
 
 // The inpaint estimate and the face swap upload pictures (up to gentest.MaxImageBytes each), so a multipart body over
 // MaxBodyBytes must reach their handlers: the picture is no picture (or the form lacks a name or the node screen), so
-// each refuses it itself with 422, not with the 413 of MaxBody. The recipe save and "open in ComfyUI" buttons send the
-// whole compose form (multipart, with the input images) to their routes.
+// each refuses it itself with 422, not with the 413 of MaxBody. The "open in ComfyUI" button sends the whole compose
+// form (multipart, with the input images) to its route; the recipe save button posts urlencoded, but its handler reads
+// the same bounded form, so a multipart post to it is listed too.
 func TestBodyLimit_ImageUploadRoutesOfGenerationTestTakeBodiesOverTheCap(t *testing.T) {
 	a := newGentestApp(t)
 	big := bytes.Repeat([]byte("a"), middleware.MaxBodyBytes+1)

@@ -85,10 +85,10 @@ func TestTheRecipeButtonsPostUrlencodedInsideTheMultipartForm(t *testing.T) {
 	toEasy := s.htmx(http.MethodPost, paths.GenerationTestPart("recipes", id, "easy"), url.Values{"easy": {"1"}}).Body.String()
 
 	for body, testids := range map[string][]string{saved: {"gt-recipe-save", "gt-recipe-rename", "gt-recipe-toease"}, toEasy: {"gt-recipe-unease"}} {
-		for _, id := range testids {
-			tag := regexp.MustCompile(`<button[^>]*data-testid="` + id + `"[^>]*>`).FindString(body)
-			require.NotEmpty(t, tag, id)
-			assert.Contains(t, tag, `hx-encoding="application/x-www-form-urlencoded"`, id)
+		for _, tid := range testids {
+			tag := regexp.MustCompile(`<button[^>]*data-testid="` + tid + `"[^>]*>`).FindString(body)
+			require.NotEmpty(t, tag, tid)
+			assert.Contains(t, tag, `hx-encoding="application/x-www-form-urlencoded"`, tid)
 		}
 	}
 	del := regexp.MustCompile(`<button[^>]*data-testid="gt-recipe-delete"[^>]*>`).FindString(saved)
