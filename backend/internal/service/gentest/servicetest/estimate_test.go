@@ -2,6 +2,7 @@ package servicetest_test
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -220,6 +221,17 @@ func TestEstimateRefusesWhatCannotRun(t *testing.T) {
 		"frame on img":  {Media: "image", Models: []string{"nano-banana"}, Prompts: []gentest.PromptInput{p("x")}, References: []gentest.RefInput{{Source: gentest.FromStaged, ID: "x", Role: "first_frame"}}},
 	} {
 		_, err := r.Svc.Estimate(context.Background(), req)
+		var invalid *gterr.InvalidError
+		assert.ErrorAs(t, err, &invalid, name)
+	}
+}
+
+func TestEstimateRefusesAVideoLengthThatIsNotAFiniteNumber(t *testing.T) {
+	r := gentesttest.New(t)
+	for name, seconds := range map[string]float64{"NaN": math.NaN(), "+Inf": math.Inf(1), "-Inf": math.Inf(-1)} {
+		_, err := r.Svc.Estimate(context.Background(), gentest.Request{
+			Media: "video", Models: []string{"kling-3.0"}, Prompts: []gentest.PromptInput{p("waves")}, DurationSeconds: seconds,
+		})
 		var invalid *gterr.InvalidError
 		assert.ErrorAs(t, err, &invalid, name)
 	}
