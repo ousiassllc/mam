@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -18,8 +20,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ousiassllc/mam/backend/internal/credential/credentialtest"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/router"
+	"github.com/ousiassllc/mam/backend/internal/router/settingsroutes"
+	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/gentest/gentesttest"
+	"github.com/ousiassllc/mam/backend/internal/service/servicetest"
+	"github.com/ousiassllc/mam/backend/internal/testenv"
 	"github.com/ousiassllc/mam/backend/internal/web/middleware"
 )
 
@@ -74,6 +83,46 @@ func TestBodyLimit_OversizedMultipartOnNonUploadRoutesIs413Unread(t *testing.T) 
 	entries, err := os.ReadDir(tmp)
 	require.NoError(t, err)
 	assert.Empty(t, entries, "the oversized body was not spilled to a temp file")
+}
+
+// newGentestApp is an app that has the generation test (its routes are registered only when the app sets Gentest).
+func newGentestApp(t *testing.T) *app {
+	t.Helper()
+	testenv.Parallel(t)
+	rig := gentesttest.New(t)
+	svc := servicetest.New(t, service.Deps{DB: rig.DB, Credentials: credentialtest.New()})
+	settings := settingsroutes.New(t.TempDir()+"/llm.json", false, t.TempDir()+"/m.json", false)
+	settings.Gentest = rig.Svc
+	engine := router.New(svc, router.Options{Settings: settings})
+	a := &app{t: t, db: rig.DB, engine: engine, svc: svc}
+	a.cookie, a.token = bootstrap(t, engine)
+	return a
+}
+
+// The inpaint estimate and the face swap upload pictures (up to gentest.MaxImageBytes each), so a multipart body over
+// MaxBodyBytes must reach their handlers: whatever they answer, it is not the 413 of MaxBody.
+func TestBodyLimit_ImageUploadRoutesOfGenerationTestTakeBodiesOverTheCap(t *testing.T) {
+	a := newGentestApp(t)
+	big := bytes.Repeat([]byte("a"), middleware.MaxBodyBytes+1)
+	for _, target := range []struct {
+		path   string
+		fields []string
+	}{
+		{"/generation-test/inpaint/estimate", []string{"source", "mask"}},
+		{"/generation-test/results/missing/face-swap", []string{"face"}},
+	} {
+		var buf bytes.Buffer
+		w := multipart.NewWriter(&buf)
+		for _, field := range target.fields {
+			part, err := w.CreateFormFile(field, field+".png")
+			require.NoError(t, err)
+			_, err = part.Write(big)
+			require.NoError(t, err)
+		}
+		require.NoError(t, w.Close())
+		rec := a.request(http.MethodPost, target.path, buf.Bytes(), w.FormDataContentType(), true)
+		assert.NotEqual(t, http.StatusRequestEntityTooLarge, rec.Code, "%s: %s", target.path, regexp.MustCompile(`<[^>]*>`).ReplaceAllString(rec.Body.String(), ""))
+	}
 }
 
 // An upload route is exempt from the cap only for the multipart body its handler limits itself: a
