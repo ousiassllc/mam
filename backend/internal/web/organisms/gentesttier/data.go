@@ -169,9 +169,10 @@ func RecipeUseAttrs(id string) templ.Attributes {
 }
 
 // RecipeAct are the attributes of a button of a recipe's row that asks the server (method: post or delete) and swaps the recipes part. include is the
-// selector of what it sends besides its own values; vals are those values.
+// selector of what it sends besides its own values; vals are those values. The recipes part sits inside the compose form, whose hx-encoding is
+// multipart/form-data and is inherited; the handlers read the values with ParseForm (urlencoded only), so the body is made urlencoded here (Issue #1243).
 func RecipeAct(method, path, include string, vals map[string]string) templ.Attributes {
-	a := templ.Attributes{"hx-" + method: path, "hx-target": "#" + RecipesID, "hx-swap": "outerHTML", "hx-disabled-elt": "this"}
+	a := templ.Attributes{"hx-" + method: path, "hx-target": "#" + RecipesID, "hx-swap": "outerHTML", "hx-disabled-elt": "this", "hx-encoding": "application/x-www-form-urlencoded"}
 	if include != "" {
 		a["hx-include"] = include
 	}
