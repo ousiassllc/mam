@@ -104,3 +104,4 @@
 | 1.97 | 2026-11-08 | チャットスレッドの項の「最新」の判定から「カードへの最新のユーザーの返信」を外し、旧「生成の承認」カードの差戻しの基準を「カードへの最初のユーザーの返信（`rowid` が最小）」にした | Issue #1116: 答え済みのカードへの遅い返信が、その間の自由な発言を隠さないようにする（`spec/spec.md` §4.3） |
 | 1.98 | 2026-11-10 | 画面名・機能名の「生成テスト」を「単発生成」に改めた（model-manager/er-model-manager.md。本文の文言だけ。仕様は変えない。過去の改訂履歴の文は当時のまま） | Issue #1137 |
 | 1.99 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.100 | 2026-11-30 | `job` の定義を実スキーマに揃えた。`kind` を 6 値（`model_install`・`gentest` を追加し、定義は model-manager/er-model-manager.md へリンク）にし、起動時復旧の再開可能な種別を `plan`・`judge`・`model_install`（`generate`・`repair`・`gentest` は再開しない）に直し、ER 図の `JOB` に `error_info` を足した | Issue #1240: `job.kind` の CHECK 制約（`domain.JobKinds()`・`20261025090000_job_kind_model.sql`）、`jobqueue` の再開の登録（`modelmanager/process.go`・`gentest/service.go`）、`20261110100200_job_error_info.sql` と本文が食い違っていた |
