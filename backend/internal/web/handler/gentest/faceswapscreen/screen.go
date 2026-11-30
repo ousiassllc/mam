@@ -95,6 +95,8 @@ func (h Handlers) Warnings(c *gin.Context) {
 // the service refuses answers the box again with the reason, the models as they were chosen.
 func (h Handlers) Swap(c *gin.Context) {
 	ctx := c.Request.Context()
+	// The route is an upload (middleware.uploadRoutes), so the body is capped here: the face at its largest and the text.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, gentest.MaxImageBytes+1<<20)
 	sel := selectionOf(c.PostForm)
 	id, err := h.stageFace(c)
 	if err == nil {
