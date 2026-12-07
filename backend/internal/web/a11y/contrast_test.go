@@ -40,7 +40,7 @@ func TestTokens_MuteIsReadableSupportingText(t *testing.T) {
 	guide := map[string][3]float64{"light": {0x6b, 0x6b, 0x6e}, "dark": {0x8b, 0x8b, 0x8e}}
 	for theme, want := range guide {
 		assert.Equal(t, want, tokenValue(t, theme, "mute"), "--mute of the %s theme is the guide's", theme)
-		for _, bg := range []string{"surface", "bone"} {
+		for _, bg := range []string{"surface", "bone", "field"} {
 			assert.GreaterOrEqual(t, contrast(tokenValue(t, theme, "mute"), tokenValue(t, theme, bg)), 4.5, "text-mute on %s in the %s theme", bg, theme)
 		}
 	}
@@ -70,7 +70,7 @@ func TestTokens_PlaceholderIsMute(t *testing.T) {
 	assert.Regexp(t, `color:\s*var\(--mute\)\s*;`, rule[1])
 	assert.Regexp(t, `opacity:\s*1\s*;`, rule[1])
 	for _, theme := range []string{"light", "dark"} {
-		for _, bg := range []string{"surface", "bone"} {
+		for _, bg := range []string{"surface", "bone", "field"} {
 			assert.GreaterOrEqual(t, contrast(tokenValue(t, theme, "mute"), tokenValue(t, theme, bg)), 4.5, "a placeholder on %s in the %s theme", bg, theme)
 		}
 	}

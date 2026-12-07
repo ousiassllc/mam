@@ -77,7 +77,7 @@ func contrast(a, b [3]float64) float64 {
 
 var (
 	borderRe = regexp.MustCompile(`\bborder-(mute|border|danger)(/\d+)?\b`)
-	bgRe     = regexp.MustCompile(`\bbg-(bone|surface)\b`)
+	bgRe     = regexp.MustCompile(`\bbg-(bone|surface|field)\b`)
 )
 
 // assertFieldBorder fails when class draws a field border under 3:1 (WCAG 1.4.11) on its own fill, or on the surface
@@ -155,5 +155,29 @@ func TestModelPickField_BorderIs3To1WhenInvalid(t *testing.T) {
 // cards and dividers) is not a field border.
 func TestTokens_MuteIsAFieldBorderInBothThemes(t *testing.T) {
 	assertFieldBorder(t, "border-mute bg-surface", "mute on surface")
+	assertFieldBorder(t, "border-mute bg-field", "mute on field")
 	assert.Less(t, contrast(tokenValue(t, "light", "border"), tokenValue(t, "light", "surface")), 3.0, "--border is a hairline, not a field edge")
+}
+
+// A field is --field: --bone in Light as it was, the card's own --surface in Dark, so it does not dip below the card it sits in (guide §4 "フォーム": --surface
+// ground; #1257). Computed from tokens.css, so no reload is needed to see it. A new <input> / <select> / <textarea> (templ, Go or Lit) or a field-bordered
+// control (border-mute, fieldBorder) on --bone would bring the dip back.
+func TestFields_AreTheFieldFillNotThePage(t *testing.T) {
+	assert.Equal(t, tokenValue(t, "light", "bone"), tokenValue(t, "light", "field"), "the Light field did not change")
+	assert.Equal(t, tokenValue(t, "dark", "surface"), tokenValue(t, "dark", "field"), "the Dark field is the face of the card it sits in")
+	assert.Contains(t, tokensCSS(t), "--color-field: var(--field);")
+	tag := regexp.MustCompile(`(?s)<(?:input|select|textarea)\b[^<]*`)
+	edge := regexp.MustCompile(`border-mute|border-danger|fieldBorder\(`)
+	for _, path := range uisrc.ColorSources(t) {
+		src, err := os.ReadFile(path)
+		require.NoError(t, err)
+		for _, m := range tag.FindAllString(string(src), -1) {
+			assert.NotContains(t, m, "bg-bone", "%s: an input on the page's --bone: use bg-field", path)
+		}
+		for n, line := range strings.Split(string(src), "\n") {
+			if edge.MatchString(line) {
+				assert.NotContains(t, line, "bg-bone", "%s:%d: a field edge on the page's --bone: use bg-field", path, n+1)
+			}
+		}
+	}
 }
