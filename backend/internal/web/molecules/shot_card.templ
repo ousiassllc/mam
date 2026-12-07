@@ -154,7 +154,7 @@ templ TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bo
 		<span class="flex shrink-0 items-center gap-2">
 			if t.Usable() {
 				if t.Selectable() {
-					@atoms.LinkButtonFor("選択", takeName(t, n), templ.Attributes{
+					@atoms.LinkButtonOnSoftFor("選択", takeName(t, n), templ.Attributes{
 						"type":      "button",
 						"hx-post":   takeActionURL(t.ID, "select"),
 						"hx-target": shotTarget(t.ShotID),
@@ -162,7 +162,7 @@ templ TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bo
 						"hx-vals":   selectedVals(selected),
 					})
 				}
-				@atoms.LinkButtonFor("除外", takeName(t, n), templ.Attributes{
+				@atoms.LinkButtonOnSoftFor("除外", takeName(t, n), templ.Attributes{
 					"type":       "button",
 					"hx-delete":  paths.Take(t.ID),
 					"hx-target":  shotTarget(t.ShotID),

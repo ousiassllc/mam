@@ -298,7 +298,7 @@ func TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable boo
 		}
 		if t.Usable() {
 			if t.Selectable() {
-				templ_7745c5c3_Err = atoms.LinkButtonFor("選択", takeName(t, n), templ.Attributes{
+				templ_7745c5c3_Err = atoms.LinkButtonOnSoftFor("選択", takeName(t, n), templ.Attributes{
 					"type":      "button",
 					"hx-post":   takeActionURL(t.ID, "select"),
 					"hx-target": shotTarget(t.ShotID),
@@ -313,7 +313,7 @@ func TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable boo
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.LinkButtonFor("除外", takeName(t, n), templ.Attributes{
+			templ_7745c5c3_Err = atoms.LinkButtonOnSoftFor("除外", takeName(t, n), templ.Attributes{
 				"type":       "button",
 				"hx-delete":  paths.Take(t.ID),
 				"hx-target":  shotTarget(t.ShotID),
