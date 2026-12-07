@@ -50,3 +50,23 @@ func TestErrorAlertOOB_AppendsTheErrorAlertToTheRegion(t *testing.T) {
 	assert.Contains(t, oob.String(), alert.String())
 	assert.Contains(t, oob.String(), `role="alert"`)
 }
+
+// An alert lies over the page (#alert-region is sticky) and its state colour is a 10% tint, so in Dark the text under it would show through: the element the
+// scripts fade and close (data-alert) is the opaque face of Dark (bg-panel; transparent in Light), and the tinted box is inside it.
+func TestAlert_TheOuterElementIsTheOpaqueFaceOfDark(t *testing.T) {
+	for _, kind := range []atoms.AlertKind{atoms.AlertInfo, atoms.AlertSuccess, atoms.AlertWarning, atoms.AlertError} {
+		var sb strings.Builder
+		require.NoError(t, atoms.Alert(kind, "見出し", "本文です").Render(context.Background(), &sb))
+		html := sb.String()
+
+		outer, inner, found := strings.Cut(html, "><div ")
+		require.True(t, found, kind)
+		assert.True(t, strings.HasPrefix(outer, `<div class="pointer-events-auto rounded-md bg-panel"`), "%s: the outer element is bg-panel", kind)
+		assert.Contains(t, outer, "data-alert", kind)
+		assert.NotContains(t, outer, "/10", "%s: the tint is not on the outer element", kind)
+		assert.Contains(t, strings.SplitN(inner, ">", 2)[0], "bg-"+map[atoms.AlertKind]string{
+			atoms.AlertInfo: "info", atoms.AlertSuccess: "success", atoms.AlertWarning: "warning", atoms.AlertError: "danger",
+		}[kind]+"/10", "%s: the tinted box is inside", kind)
+		assert.Equal(t, 1, strings.Count(html, "data-alert-close"), kind)
+	}
+}

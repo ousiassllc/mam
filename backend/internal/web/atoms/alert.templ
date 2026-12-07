@@ -18,7 +18,7 @@ const ErrorAlertTitle = "操作を完了できませんでした"
 const WarningAlertTitle = "ご確認ください"
 
 func alertClass(kind AlertKind) string {
-	base := "pointer-events-auto flex items-start gap-3 rounded-md border p-3 text-sm "
+	base := "flex items-start gap-3 rounded-md border p-3 text-sm "
 	switch kind {
 	case AlertSuccess:
 		return base + "border-success/40 bg-success/10"
@@ -66,16 +66,22 @@ func alertRole(kind AlertKind) string {
 // until it is closed, because what it says may be long (a refused action, an exceeded budget, a LOCK) and has to be read at the reader's own pace
 // (WCAG 2.2.1); the state is told by the icon and the words, not by the colour alone. The page shell embeds one as <template id="alert-template">, which
 // static/src/components/alert/alert.ts clones for the alerts it raises itself.
+//
+// An alert lies over the page in #alert-region (sticky): its state colour is a 10% tint, which would let the text under it show through in Dark. So the
+// outer element, the one that the scripts find (data-alert) and fade, is the opaque face of Dark (bg-panel: --surface in Dark, transparent in Light, where
+// nothing changes) and the tinted box is inside it.
 templ Alert(kind AlertKind, title, body string) {
-	<div class={ alertClass(kind) } role={ alertRole(kind) } data-alert data-kind={ string(kind) }>
-		@Icon(alertIcon(kind), "mt-1 size-icon-md shrink-0 "+alertTone(kind))
-		<div class="flex min-w-0 flex-1 flex-col gap-1">
-			<p class={ "font-semibold", alertTone(kind) }>{ title }</p>
-			<p class="whitespace-pre-line break-words text-ink" data-alert-message>{ body }</p>
+	<div class="pointer-events-auto rounded-md bg-panel" role={ alertRole(kind) } data-alert data-kind={ string(kind) }>
+		<div class={ alertClass(kind) }>
+			@Icon(alertIcon(kind), "mt-1 size-icon-md shrink-0 "+alertTone(kind))
+			<div class="flex min-w-0 flex-1 flex-col gap-1">
+				<p class={ "font-semibold", alertTone(kind) }>{ title }</p>
+				<p class="whitespace-pre-line break-words text-ink" data-alert-message>{ body }</p>
+			</div>
+			<button type="button" class="shrink-0 rounded-md p-1 text-mute transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" aria-label="閉じる" data-alert-close data-ripple>
+				@Icon(IconClose, "size-icon-sm")
+			</button>
 		</div>
-		<button type="button" class="shrink-0 rounded-md p-1 text-mute transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" aria-label="閉じる" data-alert-close data-ripple>
-			@Icon(IconClose, "size-icon-sm")
-		</button>
 	</div>
 }
 
