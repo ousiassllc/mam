@@ -17,10 +17,16 @@ import (
 
 // A supporting text on a hovered or a selected face is --mute-on-soft, not --mute (C6; spec/components/color-rules.md §3): in Dark --mute is 4.46:1 on the hovered
 // row (#262624) and 4.22:1 on the selected face (#2a2a2a), below AA. Light resolves --mute-on-soft to --mute, so the Light look does not change.
+// The pale ground of a state colour (bg-success|warning|danger|info/10) is such a face too: it is color-mix(state 10%, the face behind), and on --surface (#1c1c1a)
+// it is #282b27 .. #2d2c24, where --mute is 4.13:1 .. 4.24:1.
 //
 // softClass is a class that makes the face of an element the selected face (bg-accent-soft, also behind a peer or a :has) or the hovered row (bg-row-hover); with "hover:"
 // among the variants the face lies there only while the pointer is over it.
-var softClass = regexp.MustCompile(`^(?:[\w\[\]:-]*:)?bg-(?:accent-soft|row-hover)$`)
+var softClass = regexp.MustCompile(`^(?:[\w\[\]:-]*:)?bg-(?:accent-soft|row-hover|(?:success|warning|danger|info)/10)$`)
+
+// tintOnPlainGround are the boxes (their data-testid) of a state colour's pale ground that stand on the page itself (--bone: --mute is 4.94:1 there) or on a glass
+// of a modal, not on a face (--surface or --panel): --mute is AA in them.
+var tintOnPlainGround = map[string]bool{"onboarding-ffmpeg-found": true, "chatgpt-risks": true}
 
 // dynamicSoft are the parts (a part that Lit or the script gives the selected face later has no such class in its source, so its data attribute says it) whose face turns --accent-soft while the app runs: the drop zone of a LoRA while a file is dragged over it (lib/ui/dropzone.ts), and the card of
 // the model that is in the field (model-pick.ts; modelcard.chooseState does the same on the server).
@@ -36,6 +42,9 @@ const (
 )
 
 func faceOf(n *muteNode) softFace {
+	if tintOnPlainGround[n.attr["data-testid"]] {
+		return noFace
+	}
 	for _, name := range dynamicSoft {
 		if _, ok := n.attr[name]; ok {
 			return selectedFace
@@ -56,13 +65,14 @@ func faceOf(n *muteNode) softFace {
 }
 
 // muteOnSoft lists the elements whose own class is text-mute where the face behind is soft: inside (or on) a selected face; inside a hovered row; on a hovered row's own
-// element unless it turns --ink on the hover too (hover:text-ink) or says no letters (an icon is not text: 3:1 is enough and --mute has it).
-func muteOnSoft(root *muteNode) []string {
+// element unless it turns --ink on the hover too (hover:text-ink) or says no letters (an icon is not text: 3:1 is enough and --mute has it). A source has the values
+// of its interpolations out of sight, so there only the hovered row's own element is excused for no letters; on a rendered screen (rendered) every element is.
+func muteOnSoft(root *muteNode, rendered bool) []string {
 	var found []string
 	var walk func(n *muteNode, inherited softFace)
 	walk = func(n *muteNode, inherited softFace) {
 		own := faceOf(n)
-		if n.tag != "" && n.classes["text-mute"] {
+		if n.tag != "" && n.classes["text-mute"] && (!rendered || n.hasLetters()) {
 			switch {
 			case max(own, inherited) == selectedFace, inherited == hoverFace:
 				found = append(found, shortLine(n))
@@ -79,7 +89,14 @@ func muteOnSoft(root *muteNode) []string {
 }
 
 func shortLine(n *muteNode) string {
-	return fmt.Sprintf("line %d <%s> %q", n.line, n.tag, short(n.ownText()))
+	where := ""
+	for p := n; p != nil; p = p.parent {
+		if id := p.attr["data-testid"]; id != "" {
+			where = " in " + id
+			break
+		}
+	}
+	return fmt.Sprintf("line %d <%s> %q%s", n.line, n.tag, short(n.ownText()), where)
 }
 
 func TestSources_MuteTextOnAHoveredOrSelectedFaceIsMuteOnSoft(t *testing.T) {
@@ -89,7 +106,7 @@ func TestSources_MuteTextOnAHoveredOrSelectedFaceIsMuteOnSoft(t *testing.T) {
 		}
 		src, err := os.ReadFile(path)
 		require.NoError(t, err)
-		for _, found := range muteOnSoft(parseSource(string(src))) {
+		for _, found := range muteOnSoft(parseSource(string(src)), false) {
 			t.Errorf("%s: %s is text-mute on a hovered / selected face: it is text-mute-on-soft there (C6; --mute is below AA on #262624 and #2a2a2a in Dark)", path, found)
 		}
 	}
@@ -110,4 +127,18 @@ func TestRendered_TheQuotedReplyReadsOnItsBubble(t *testing.T) {
 	assistant := frame(domain.RoleAssistant)
 	assert.NotContains(t, assistant, "bg-accent-soft")
 	assert.Contains(t, assistant, `pl-2 text-sm text-mute">返信: `)
+}
+
+// The classes of a face may come from Go (atoms.Alert, commercial.style, a catalog) and not from the markup of a source, so the HTML a screen renders is checked
+// with the same rule: no text-mute under a state colour's pale ground, a selected face or a hovered row.
+func TestRendered_NoMuteTextOnAFaceOfAScreen(t *testing.T) {
+	screens := renderedScreens(t)
+	require.Greater(t, len(screens), 40, "the screens and the dialogs they open are rendered")
+	for name, page := range screens {
+		root, err := parseRendered(page)
+		require.NoError(t, err)
+		for _, found := range muteOnSoft(root, true) {
+			t.Errorf("%s: %s is text-mute on a face: it is text-mute-on-soft there (C6)", name, found)
+		}
+	}
 }

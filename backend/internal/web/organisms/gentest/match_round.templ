@@ -25,7 +25,7 @@ templ matchRound(r MatchRound, target int) {
 		}
 		<div class="flex min-w-0 flex-col gap-2">
 			<div class="flex flex-wrap items-center gap-3">
-				<span class="text-xs text-mute">第 { itoa(r.N) } 回</span>
+				<span class="text-xs text-mute-on-soft">第 { itoa(r.N) } 回</span>
 				if r.Score != "" {
 					<span class="text-2xl font-mono tabular-nums text-ink" data-testid="gt-match-score">{ r.Score }</span>
 					if r.Reached {
@@ -61,10 +61,10 @@ templ matchRound(r MatchRound, target int) {
 				<p class="break-words text-sm text-danger" data-testid="gt-match-round-error">{ r.Error }</p>
 			}
 			if r.Instruction != "" {
-				<p class="break-words text-sm text-ink" data-testid="gt-match-instruction-used"><span class="text-xs text-mute">指示</span> { r.Instruction }</p>
+				<p class="break-words text-sm text-ink" data-testid="gt-match-instruction-used"><span class="text-xs text-mute-on-soft">指示</span> { r.Instruction }</p>
 			}
 			if r.Change != "" {
-				<p class="break-words text-sm text-ink" data-testid="gt-match-change"><span class="text-xs text-mute">直したところ</span> { r.Change }</p>
+				<p class="break-words text-sm text-ink" data-testid="gt-match-change"><span class="text-xs text-mute-on-soft">直したところ</span> { r.Change }</p>
 			}
 			if len(r.Differences) > 0 {
 				<ul class="list-disc pl-6 text-sm text-ink" data-testid="gt-match-differences">
@@ -78,7 +78,7 @@ templ matchRound(r MatchRound, target int) {
 					<summary class={ atoms.SummaryClass }>プロンプト</summary>
 					<p class="mt-1 whitespace-pre-wrap break-words rounded-md border border-border p-2 text-ink" data-testid="gt-match-prompt-text">{ r.Prompt }</p>
 					if r.BasePrompt != "" {
-						<p class="mt-2 text-mute">直す前（第 { itoa(r.BasedOn) } 回）</p>
+						<p class="mt-2 text-mute-on-soft">直す前（第 { itoa(r.BasedOn) } 回）</p>
 						<p class="mt-1 whitespace-pre-wrap break-words rounded-md border border-border p-2 text-ink" data-testid="gt-match-base-prompt">{ r.BasePrompt }</p>
 					}
 				</details>
