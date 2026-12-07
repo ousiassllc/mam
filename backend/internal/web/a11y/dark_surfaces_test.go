@@ -210,6 +210,31 @@ func TestSources_GlassIsOnlyOnFloatingParts(t *testing.T) {
 	assert.NotContains(t, string(panel), "glass")
 }
 
+// A close button that sticks to the top of a scrolling <dialog> (a zero-height sticky box with an absolute button) has content passing under it (Issue #1262; guide C10 / C11): a
+// ground under it, either a sticky title of the glass-bar kind in the same dialog (the modal: the title of Frame) or a ground of its own (bg-panel: transparent in Light, the
+// opaque --surface in Dark).
+func TestSources_AStickyCloseButtonHasAGround(t *testing.T) {
+	sticky := regexp.MustCompile(`class="sticky top-0 z-sticky h-0"[\s\S]*?<button[\s\S]*?class="([^"]*)"`)
+	var checked int
+	require.NoError(t, filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".templ") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, m := range sticky.FindAllStringSubmatch(string(src), -1) {
+			checked++
+			ownGround := strings.Contains(m[1], "bg-panel") || strings.Contains(m[1], "bg-surface")
+			stickyTitle := strings.Contains(string(src), "sticky top-0 z-raised glass-bar")
+			assert.True(t, ownGround || stickyTitle, "%s: the close button that sticks over a scrolling body has no ground", path)
+		}
+		return nil
+	}))
+	assert.Equal(t, 2, checked, "the modal's and the model picker's dialogs")
+}
+
 // The Dark brand art is made of the Dark values (#0e0e0e page, #1c1c1a face): no old value (#050505, #141414, #141413) and no pure black survives in a
 // static/brand/*-dark.svg (the colour test of the sources reads templ / ts / css, never an SVG).
 func TestBrand_DarkSVGsHaveNoOldDarkValue(t *testing.T) {

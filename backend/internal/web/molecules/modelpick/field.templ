@@ -63,7 +63,8 @@ templ Current(c modelcard.Card) {
 
 // Host is the dialog of the model picker: one per page that has a Field, closed and empty. The request of the field's button fills BodyID and the script opens it
 // (static/src/components/model-pick). It lies above the modal of the settings screen when the field is in one. A click on the scrim closes it
-// (static/src/components/scrim), as do Esc and the close button.
+// (static/src/components/scrim), as do Esc and the close button. The close button sticks to the top while the cards scroll under it, so it is the opaque face of Dark
+// (bg-panel; transparent in Light, which is unchanged); the title does not stick, so the button is the only part that needs a ground (Issue #1262).
 templ Host() {
 	<dialog
 		id={ DialogID }
@@ -78,7 +79,7 @@ templ Host() {
 				data-mp-close
 				data-ripple
 				aria-label="閉じる"
-				class="absolute right-3 top-3 rounded-md p-1 text-ink hover:bg-accent-soft hover:text-ink focus-visible:focus-ring"
+				class="absolute right-3 top-3 rounded-md bg-panel p-1 text-ink hover:bg-accent-soft hover:text-ink focus-visible:focus-ring"
 			>
 				@atoms.Icon(atoms.IconClose, "size-icon-md")
 			</button>
