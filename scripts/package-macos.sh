@@ -12,7 +12,7 @@
 # scripts/package-windows.sh.
 # NO Apple Developer ID signature and NO notarization: the bundle only gets the ad-hoc signature (`codesign --sign -`) that
 # an arm64 binary needs to run at all. Gatekeeper therefore asks the user on the first launch (README.md).
-# Needs (nothing is installed here): Xcode command line tools (preinstalled on macos-latest; clang for cgo; sips, iconutil, plutil,
+# Needs (nothing is installed here): Xcode command line tools (preinstalled on macos-latest; clang for cgo; plutil,
 # codesign, ditto, hdiutil, lipo ship with macOS), go, node/npm.
 # templ is not needed on PATH: it runs through `go run` at the version of go.mod's github.com/a-h/templ (like `make generate`).
 # Scratch files live in a fresh directory under $RUNNER_TEMP (else $TMPDIR) that is removed on exit.
@@ -33,7 +33,7 @@ cd "$(dirname "$0")/.."
 
 # Without the Xcode command line tools `clang` is only a stub that opens an installer dialog: ask xcode-select instead.
 xcode-select -p >/dev/null 2>&1 || { echo "the Xcode command line tools are not installed (xcode-select --install): cgo needs them" >&2; exit 1; }
-for tool in go npm clang sips iconutil plutil codesign ditto hdiutil lipo; do
+for tool in go npm clang plutil codesign ditto hdiutil lipo; do
   command -v "$tool" >/dev/null || { echo "$tool not found in PATH" >&2; exit 1; }
 done
 
@@ -60,14 +60,10 @@ dmg="bin/mam-$version-darwin-arm64.dmg"
 mkdir -p bin "$app/Contents/MacOS" "$app/Contents/Resources"
 rm -f bin/mam-*-darwin-arm64.dmg
 
-echo "==> icons.icns (from build/appicon.png)"
-iconset="$stage/icons.iconset"
-mkdir "$iconset"
-for size in 16 32 128 256 512; do
-  sips -z "$size" "$size" build/appicon.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
-  sips -z "$((size * 2))" "$((size * 2))" build/appicon.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
-done
-iconutil -c icns "$iconset" -o "$app/Contents/Resources/icons.icns"
+# The icon is the committed, ready-made icns (Apple's 824 grid, rounded corners, transparent margin; Issue #1250): copied as is,
+# never rebuilt from a PNG (no sips / iconutil). ci.yml's `macos` job checks its MD5 inside the built dmg.
+echo "==> icons.icns (build/darwin/icons.icns, as is)"
+cp build/darwin/icons.icns "$app/Contents/Resources/icons.icns"
 
 sed "s/@VERSION@/$version/g" build/darwin/Info.plist >"$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"

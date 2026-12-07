@@ -199,6 +199,18 @@ jobs:
       - name: Package (MAM.app, ad-hoc signature, dmg)
         run: bash scripts/package-macos.sh 0.0.1
 
+      # The icon inside the dmg just built (what users get) must be the committed ready-made icns, byte for byte
+      # (Issue #1250; build/darwin/icons.icns, spec/architecture/desktop.md §7.1). Prints the MD5 into the job log.
+      - name: Check the icns inside the dmg
+        run: |
+          expected=feb2af708e233952dc31da88c2a31ce1
+          mnt="$(mktemp -d "$RUNNER_TEMP/mam-dmg-XXXXXX")"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" bin/mam-0.0.1-darwin-arm64.dmg >/dev/null
+          actual="$(md5 -q "$mnt/MAM.app/Contents/Resources/icons.icns")"
+          hdiutil detach "$mnt" >/dev/null
+          echo "icons.icns inside MAM.app: md5 $actual (expected $expected)"
+          [ "$actual" = "$expected" ]
+
       - name: Vet cmd/wails (darwin, cgo)
         run: go vet -tags production ./backend/cmd/wails/
 
