@@ -6,6 +6,7 @@
 # バイナリは変換しない（text=auto の自動判定に頼らず明示する）。
 *.png binary
 *.ico binary
+*.icns binary
 *.webm binary
 *.exe binary
 *.onnx binary
