@@ -27,6 +27,8 @@
   /* The fill of a card, a panel, a list, a table (bg-panel) and the side navigation (bg-panel-nav): opaque --surface in Dark (guide C8), as they were in Light. */
   --panel: transparent;
   --panel-nav: var(--bone);
+  /* The fill of an input, a select, a textarea and the button of the model picker (bg-field; guide §4 "フォーム": --surface): --bone in Light as it was, the opaque --surface in Dark, so a field in a card does not dip below it. */
+  --field: var(--bone);
   /* The margin of a video or a picture (bg-letterbox): black in Light, --bone in Dark, never a pure black there (guide C8). */
   --letterbox: #000000;
   /* Glass (guide C10; glass.css): the parts that float, in Dark only. Light resolves each to what the part was: --surface, --border, --shadow-modal (none for a popover), no filter, the --ink toast. */
@@ -102,6 +104,7 @@
     --mute-on-soft: #9b9b9e;
     --panel: var(--surface);
     --panel-nav: var(--surface);
+    --field: var(--surface);
     --letterbox: var(--bone);
     --glass-bg: rgb(20 20 18 / 0.42);
     --glass-border: rgb(255 255 255 / 0.18);
@@ -136,6 +139,7 @@
   --mute-on-soft: #9b9b9e;
   --panel: var(--surface);
   --panel-nav: var(--surface);
+  --field: var(--surface);
   --letterbox: var(--bone);
   --glass-bg: rgb(20 20 18 / 0.42);
   --glass-border: rgb(255 255 255 / 0.18);
@@ -173,6 +177,7 @@
   --color-mute-on-soft: var(--mute-on-soft);
   --color-panel: var(--panel);
   --color-panel-nav: var(--panel-nav);
+  --color-field: var(--field);
   --color-letterbox: var(--letterbox);
 }
 

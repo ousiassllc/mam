@@ -22,6 +22,7 @@ import (
 var colorAllowlist = map[string][]string{
 	"page":            {"bg-bone", "text-ink"},
 	"card and modal":  {"bg-surface", "bg-panel", "bg-panel-nav", "border-border"},
+	"input field":     {"bg-field"},
 	"supporting text": {"text-mute", "text-mute-on-soft"},
 	"border":          {"border-border", "divide-border"},
 	"raised face":     {"bg-accent-soft"},
@@ -58,7 +59,7 @@ func classSet(groups map[string][]string) map[string]bool {
 // current, or an arbitrary value that is a colour. Sizes such as text-[10px] are not colours.
 var colorUtility = regexp.MustCompile(`^(?:bg|text|border(?:-[xyselrtb])?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|accent|caret|decoration|placeholder|shadow|inset-shadow|drop-shadow|from|via|to|selection|marker)-` +
 	`(?:(?:neutral|slate|gray|zinc|stone|taupe|mauve|mist|olive|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}` +
-	`|ink|bone|mute-on-soft|mute|surface|panel-nav|panel|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
+	`|ink|bone|mute-on-soft|mute|surface|field|panel-nav|panel|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
 	`|white|black|transparent|current|inherit|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|hwb|color:|var\()[^\]]*\])` +
 	`(?:/\d+|/\[[^\]]*\])?$`)
 
