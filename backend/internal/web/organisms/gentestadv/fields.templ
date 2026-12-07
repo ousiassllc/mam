@@ -13,7 +13,7 @@ const advancedHelp = "ステップ数・CFG・サンプラー・スケジュー�
 // and the scheduler. The script (static/src/components/gentest/advanced.ts) shows each setting while a chosen model takes it and
 // writes the note of the models that do not; a setting that is not shown is disabled, so that it posts nothing.
 templ Fields(a Section) {
-	<details class="flex flex-col gap-3 rounded-lg border border-border p-3 text-sm" data-gt-advanced data-testid="gt-advanced" open?={ a.Open() }>
+	<details class="flex flex-col gap-3 rounded-lg border border-border bg-panel p-3 text-sm" data-gt-advanced data-testid="gt-advanced" open?={ a.Open() }>
 		<summary class={ atoms.SummaryClass }>詳細設定（シード・ステップ数・CFG・サンプラー）</summary>
 		<div class="mt-3 flex flex-col gap-3">
 			<div class="flex flex-wrap items-center gap-2">

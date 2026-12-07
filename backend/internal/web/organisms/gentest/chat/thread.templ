@@ -29,7 +29,7 @@ templ chatPanel(p Panel) {
 	<section class="flex flex-col gap-3" data-testid="gtc" aria-label="チャットで作る" data-gtc>
 		<div
 			id={ ThreadID }
-			class="flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border p-3 md:p-4"
+			class="flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-panel p-3 md:p-4"
 			role="log"
 			aria-live="polite"
 			aria-relevant="additions"
@@ -138,12 +138,12 @@ templ optionCards(session string, opts []Option) {
 					<input type="hidden" name={ FieldContent } value={ o.Reply }/>
 					<button
 						type="submit"
-						class="flex h-full w-full flex-col gap-1 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent-soft focus-visible:focus-ring disabled:opacity-60 motion-reduce:transition-none"
+						class="flex h-full w-full flex-col gap-1 rounded-lg border border-border bg-panel px-3 py-2 text-left transition-colors hover:border-accent hover:bg-row-hover focus-visible:focus-ring disabled:opacity-60 motion-reduce:transition-none"
 						data-testid="gtc-option"
 					>
 						<span class="text-sm font-semibold text-ink">{ o.Label }</span>
 						if o.Detail != "" {
-							<span class="break-words text-xs text-mute">{ o.Detail }</span>
+							<span class="break-words text-xs text-mute-on-soft">{ o.Detail }</span>
 						}
 					</button>
 				</form>

@@ -21,12 +21,11 @@ import (
 // or, when it carries a meaning the table has no row for, added to the exceptions with its reason in the spec.
 var colorAllowlist = map[string][]string{
 	"page":            {"bg-bone", "text-ink"},
-	"toast":           {"bg-ink", "text-bone"},
-	"card and modal":  {"bg-surface", "border-border"},
-	"supporting text": {"text-mute"},
+	"card and modal":  {"bg-surface", "bg-panel", "bg-panel-nav", "border-border"},
+	"supporting text": {"text-mute", "text-mute-on-soft"},
 	"border":          {"border-border", "divide-border"},
 	"raised face":     {"bg-accent-soft"},
-	"hover surface":   {"hover:bg-accent-soft", "hover:border-mute", "peer-not-checked:hover:border-mute"},
+	"hover surface":   {"hover:bg-accent-soft", "hover:bg-row-hover", "hover:border-mute", "peer-not-checked:hover:border-mute"},
 	"hover text":      {"hover:text-ink"},
 	"primary action":  {"bg-accent", "hover:bg-accent/85", "text-bone"},
 	"link and icon":   {"text-accent", "decoration-mute"},
@@ -39,7 +38,7 @@ var colorAllowlist = map[string][]string{
 
 var colorExceptions = map[string][]string{
 	"field border":   {"border-mute", "border-danger"},
-	"video backdrop": {"bg-black"},
+	"video backdrop": {"bg-letterbox"},
 	"reserved edge":  {"border-transparent"},
 	"meter fill":     {"accent-danger", "accent-warning", "accent-success"},
 	"overlay fill":   {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
@@ -59,7 +58,7 @@ func classSet(groups map[string][]string) map[string]bool {
 // current, or an arbitrary value that is a colour. Sizes such as text-[10px] are not colours.
 var colorUtility = regexp.MustCompile(`^(?:bg|text|border(?:-[xyselrtb])?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|accent|caret|decoration|placeholder|shadow|inset-shadow|drop-shadow|from|via|to|selection|marker)-` +
 	`(?:(?:neutral|slate|gray|zinc|stone|taupe|mauve|mist|olive|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}` +
-	`|ink|bone|mute|surface|border|accent-soft|accent|focus|success|warning|danger|info` +
+	`|ink|bone|mute-on-soft|mute|surface|panel-nav|panel|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
 	`|white|black|transparent|current|inherit|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|hwb|color:|var\()[^\]]*\])` +
 	`(?:/\d+|/\[[^\]]*\])?$`)
 
@@ -95,7 +94,7 @@ func TestSources_ColorUtilitiesAreInTheAllowlist(t *testing.T) {
 
 // The checker rejects what it should: the helper is not a pass-through.
 func TestColorUtility_RecognisesColoursAndNotSizes(t *testing.T) {
-	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "text-mute", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
+	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "bg-panel", "bg-panel-nav", "bg-row-hover", "bg-letterbox", "text-mute", "text-mute-on-soft", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
 		assert.True(t, colorUtility.MatchString(c), c)
 	}
 	for _, c := range []string{"text-[10px]", "text-sm", "border-2", "border-l-2", "bg-clip-text", "rounded-md", "ring-2", "shadow-lg", "outline-hidden", "divide-y", "bg-linear-to-r", "font-semibold", "text-xl", "border-collapse"} {

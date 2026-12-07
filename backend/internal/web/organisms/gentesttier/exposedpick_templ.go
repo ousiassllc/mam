@@ -52,7 +52,7 @@ func ExposedPicker(d PickerData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"flex flex-col gap-4 rounded-lg border border-border p-4\" aria-labelledby=\"gt-picker-title\" data-testid=\"gt-exposed-picker\"><h2 id=\"gt-picker-title\" class=\"text-sm font-semibold text-ink\">画面に出す値を選ぶ</h2><p class=\"text-sm text-ink\">モデル（ComfyUI のワークフロー）のノードの入力を選ぶと、保存した入力が、こだわりの詳細設定に入力欄として出ます。生成のたびにその値がグラフに入り、結果に残ります。グラフそのものを変えるときは、ノード画面を使います。</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"flex flex-col gap-4 rounded-lg border border-border bg-panel p-4\" aria-labelledby=\"gt-picker-title\" data-testid=\"gt-exposed-picker\"><h2 id=\"gt-picker-title\" class=\"text-sm font-semibold text-ink\">画面に出す値を選ぶ</h2><p class=\"text-sm text-ink\">モデル（ComfyUI のワークフロー）のノードの入力を選ぶと、保存した入力が、こだわりの詳細設定に入力欄として出ます。生成のたびにその値がグラフに入り、結果に残ります。グラフそのものを変えるときは、ノード画面を使います。</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -50,7 +50,7 @@ templ Body(p Popup) {
 				<h3 id="mm-reason-why" class="text-sm font-semibold">理由</h3>
 				<ul class="flex flex-col gap-2 text-sm text-ink" role="list" data-testid="mm-reason-items">
 					for _, it := range p.Items {
-						<li class="break-words rounded-lg border border-border p-2">
+						<li class="break-words rounded-lg border border-border bg-panel p-2">
 							if it.Name != "" {
 								<span class="block text-ink">{ it.Name }</span>
 							}

@@ -5,7 +5,7 @@ package desktop
 // does while the page has no data-theme of its own. The values are --bone of static/src/css/tokens.css (waiting_test.go compares them).
 const WaitingPage = `<!doctype html><html><head><meta name="color-scheme" content="light dark"><style>` +
 	`body{margin:0;background:#f5f5f4}` +
-	`@media (prefers-color-scheme:dark){body{background:#050505}}` +
+	`@media (prefers-color-scheme:dark){body{background:#0e0e0e}}` +
 	`</style></head><body></body></html>`
 
 // WindowBackground is the colour of the window itself (RGB) before the web view paints. The window has one colour whatever the theme,

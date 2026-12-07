@@ -49,7 +49,7 @@ func CostSummaryPanel(projectID string, s domain.CostSummary) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" hx-trigger=\"every 15s\" hx-swap=\"outerHTML\"><dl class=\"grid grid-cols-1 gap-3 sm:grid-cols-3\"><div class=\"rounded-lg border border-border p-3\"><dt class=\"text-xs text-mute\">Project 推定コスト</dt><dd class=\"font-mono text-lg tabular-nums\" data-testid=\"project-estimated\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" hx-trigger=\"every 15s\" hx-swap=\"outerHTML\"><dl class=\"grid grid-cols-1 gap-3 sm:grid-cols-3\"><div class=\"rounded-lg border border-border bg-panel p-3\"><dt class=\"text-xs text-mute\">Project 推定コスト</dt><dd class=\"font-mono text-lg tabular-nums\" data-testid=\"project-estimated\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -120,7 +120,7 @@ func CostSummaryPanel(projectID string, s domain.CostSummary) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"rounded-lg border border-border p-3\"><dt class=\"text-xs text-mute\">Project 実コスト（ベンダー報告）</dt><dd class=\"font-mono text-lg tabular-nums\" data-testid=\"project-actual\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"rounded-lg border border-border bg-panel p-3\"><dt class=\"text-xs text-mute\">Project 実コスト（ベンダー報告）</dt><dd class=\"font-mono text-lg tabular-nums\" data-testid=\"project-actual\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -159,7 +159,7 @@ func CostSummaryPanel(projectID string, s domain.CostSummary) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " 件で報告あり</dd></div><div class=\"rounded-lg border border-border p-3\"><dt class=\"text-xs text-mute\">Shot 上限</dt><dd class=\"font-mono text-lg tabular-nums\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " 件で報告あり</dd></div><div class=\"rounded-lg border border-border bg-panel p-3\"><dt class=\"text-xs text-mute\">Shot 上限</dt><dd class=\"font-mono text-lg tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

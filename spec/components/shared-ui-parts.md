@@ -13,12 +13,12 @@
 | 用途 | クラス | 備考 |
 |------|--------|------|
 | ページの背景・本文 | `bg-bone text-ink`（`AppLayout`） | 変えない |
-| カード・モーダルの面 | `bg-surface border border-border rounded-lg`、内側 `p-4` | 既存の `GenerationTest` の選択カードが `bg-surface`、`ProjectList` が `border-border` |
+| カード・パネル・一覧・表の面 | `bg-surface border border-border rounded-lg`、内側 `p-4`（ライトは塗りの無い無地のカードもあり、その面は `bg-panel`: ライトは無地・ダークは不透明の `--surface` `#1c1c1a`。サイドナビは `bg-panel-nav`）。モーダル・ポップオーバー・トーストはダークだけガラス（`glass` / `glass-modal` / `glass-toast`。ライトは今までと同じ見た目）。値とルールは [color-rules.md](color-rules.md) §1 | 既存の `GenerationTest` の選択カードが `bg-surface`、`ProjectList` が `border-border bg-panel` |
 | 補助の文字 | `text-mute`（補助・キャプション用。本文の長文には使わない） | 旧パレットの `text-neutral-500` は使わない（`a11y/contrast_test.go`） |
 | 主要な文字 | `text-ink` | |
 | アイコンの色 | `text-accent`（インク色） | 飾りなので 1.4.11 の対象外だが、見える色にしておく |
 | フォーカスの輪 | `focus-visible:focus-ring`（`tokens.css` の `@utility`。`outline: 2px solid var(--focus)` + `outline-offset: 2px`。`--focus` はライト `#4a72d0`・ダーク `#60a5fa`） | `peer-focus-visible:focus-ring`（チャットの添付）も同じ。輪は `outline` なので Windows のハイコントラスト（`forced-colors`）でも描かれ、`ring-*` の影の輪は使わない。輪を出さない見出しなどは `focus-visible:outline-none` |
-| ホバー | `hover:border-mute hover:bg-accent-soft` | 見た目の補助。ホバーだけに意味を持たせない |
+| ホバー | `hover:border-mute hover:bg-row-hover`（一覧・表の行・リンクのカード。ダークは `#262624`）。ボタンは `hover:bg-accent-soft` | 見た目の補助。ホバーだけに意味を持たせない |
 | 動き | 色・背景の `transition-colors`（`--motion-base` 180ms・`--ease-out`）と `motion-reduce:transition-none`。拡大・移動・アニメーションは使わない。例外は下の「動き（#1040）」 | #797（`prefers-reduced-motion`）。スピナーは処理中表示なので、reduced-motion でも回す（#1040） |
 | 主ボタンの `bg-accent` | `atoms.TonePrimary` の実ボタン専用 | カードの見た目に使わない（カードはリンクであってボタンではない） |
 | 状態 | `atoms.Badge`（neutral / info / warn / ok / error）と文字。**色だけで伝えない**（#790・#795） | §2 の対応表 |
@@ -46,7 +46,7 @@
 |------|--------|
 | 角丸（S1） | `rounded-sm` 4（タグ・チェック・バッジの角）· `rounded-md` 8（入力・ボタン・カードの中の入れ子の面）· `rounded-lg` 12（カード。画面に単独で置く枠付きの一覧・フォーム・パネルも。`a11y/shape_test.go` の `TestSources_PanelsOfTheirOwnAreRoundedLg`）。**選ぶ枠（`pick.Card`）は角を持たず、呼び出しが決める**: 短いラベルのチップ（モード・レベル・サイズ・はい/いいえ）は `rounded-md`、タイトルと説明を持つカード（インテント・テンプレート）は `rounded-lg`。余白つきの面と枠の `li` / `div` / `span` / `section` は `rounded-lg`、ドロップ領域・動画のプレースホルダ・再生失敗の枠も `rounded-lg`（`TestSources_CardsAreRoundedLg`）· `rounded-xl` 16（モーダル `<dialog>`）· `rounded-full`（ピル・アバター）。素の `rounded` は使わない |
 | 余白（S2） | 4px 基準（`1`=4・`2`=8・`3`=12・`4`=16・`6`=24 …）。`.5` の値（`gap-1.5` ・ `bottom-1.5` など。上下左右の位置も）と、20 の値（`p-5`・`gap-5`・`px-5`・`pl-5` など。リストのインデントは `pl-4` か `pl-6`）は使わない（カード・ダイアログの内側は `p-4` か `p-6`、間は `gap-4` か `gap-6`）。枠付きのカード（`rounded-lg border`）を並べる `grid` / `flex-wrap` の間は 12（`gap-3`。標準は 16 の `gap-4`）で、8（`gap-2`）にしない（チップ・切替・ボタンの列・フォームの欄は `gap-2` のまま。`a11y/card_gap_test` の `TestSources_CardGridsAreNotGap2` が `.templ` の grid / flex-wrap の中のカードを見つける）。メニュー項目は高さ 40（`min-h-10`）・項目間 8（`gap-2`。左側メニューも設定のナビも同じ）、ボタンは小 32（`min-h-8`）・標準 40（`min-h-10`）。画面のガターは 16、`md` 以上で 24（`p-4 md:p-6`） |
-| 影（S3） | 影はモーダルの `<dialog>` の `shadow-modal`（`0 1px 2px rgba(0,0,0,.06)`）だけ。カード・パネル・トースト・通知は影なしで、`border border-border` で区切る。ホバーの光る縁取りは使わない（色・背景・枠の色だけ） |
+| 影（S3） | 影はモーダルの `<dialog>` の `shadow-modal`（`0 1px 2px rgba(0,0,0,.06)`。`glass-modal` が当てる）だけ。カード・パネル・通知は影なしで、`border border-border` で区切る。例外はダークのガラス面（モーダル・ポップオーバー・トースト）の `box-shadow` で、`tokens.css` の `--glass-shadow` だけを使う。ホバーの光る縁取りは使わない（色・背景・枠の色だけ） |
 | レイヤー（O4） | `z-dropdown` 100 · `z-sticky` 200 · `z-drawer` 300 · `z-modal` 400 · `z-toast` 500。カードの中で、全面を覆うクリック領域の上に出す部品だけ `z-raised`（部品の中の積み順で、ページのレイヤーではない）。`z-10` などの数字は使わない |
 | 動き（M1） | `transition-colors`（既定で `--motion-base` 180ms・`--ease-out`）と `motion-reduce:transition-none`。`transition`（すべての値）・`transition-shadow`・`transition-transform` は使わない |
 | ドロップ領域（O8） | 破線の `border-border`・`rounded-lg`・`p-6`（24px。ガイド §7 P1 の 24–28）。ファイルをドラッグしている間は `border-border` を外してから `border-accent bg-accent-soft` を付ける（`lib/ui/dropzone.ts` の `highlightZone`。Tailwind の出力では `border-border` が後ろにあり、外さないと枠が変わらない）。ドロップ・ドラッグ終了で戻す。入力画像（`gentest/inputs`）・プロンプトマッチ（`gentest/match`）・LoRA の取り込み（`loraimport`）の 3 つが同じ形 |
@@ -71,7 +71,7 @@
 |------|--------|
 | スクラムで閉じる（O1） | モーダルの `<dialog>` は、外側（スクラム）のクリックで閉じる（`static/src/components/scrim`。Esc・閉じるボタンも）。**押し始めもスクラム上だったときだけ**閉じる（欄の文字をなぞり選びして、スクラム上で離しただけでは閉じない。`pointerdown` の起点を見る）。閉じるボタンは `modal.Host` と同じ、ゼロ高さの `sticky top-0` の箱に入れ、スクロールしても届く位置に置く（モデルピッカーも同じ）。**保存するフォーム**の欄（ダイアログの中の `<form>` の `input` / `select` / `textarea`。検索欄（`type=search`）、`form` が存在しない名前の欄、`hx-get` のフォーム、ページ側のフォームに属する欄は除く）を変更したダイアログだけ、先に確認のモーダル「入力した内容は保存されません。閉じますか？」を出し、入力途中の内容を巻き込んで消さない。モデルピッカー・画像ピッカー・ポーズ選択のような「選ぶだけ」のダイアログは、絞り込みを触っても外側のクリックで 1 回で閉じる。スクラムはダイアログと一緒にフェードする（M5） |
 | 確認・破壊的操作（O2） | 確認は OS 標準の `confirm()` でなく、中央のモーダル（`modal.Confirm`。`--r-xl`・`shadow-modal`・危険ボタン「実行する」と「キャンセル」）。`hx-confirm` の要素は `htmx:confirm` をこのモーダルが受けてから送る（`static/src/components/confirm`）。破壊的でない確認（コピー・作り直し・取り消し・オンにする・ダウンロード・復元・学習を始める）は、その要素の `data-confirm-tone="primary"` と `data-confirm-label="コピーする"` を `confirm.ts` が読み、危険ボタンでなく主ボタンと具体的な言葉で出す（`modal.Confirm` は両方のボタンを持ち、使わないほうを取り除く）。`AppLayout` が `#confirm-template` を埋め込む。モデルマネージャーの年齢確認・ライセンス確認もページ内の枠でなく同じ `<dialog>`（`modal.InlineHost`。`showModal()` で開く） |
-| トースト（O3） | 「保存しました」のような **1 行の短い成功の文だけ**。画面下中央（下から 24）・高さ 40・ピル・`bg-ink text-bone`・同時に 1 つ（新しいものが前を置き換える）・3 秒で自動消去。閉じるボタンも持たない。サーバーが返す成功は `atoms.ToastOOB`（`#toast-region` の中身を置き換える） |
+| トースト（O3） | 「保存しました」のような **1 行の短い成功の文だけ**。画面下中央（下から 24）・高さ 40・ピル・`glass-toast`（ライトは `--ink` 地に `--bone` 字、ダークはガラスに `--ink` 字）・同時に 1 つ（新しいものが前を置き換える）・3 秒で自動消去。閉じるボタンも持たない。サーバーが返す成功は `atoms.ToastOOB`（`#toast-region` の中身を置き換える） |
 | インラインアラート（O3） | エラー・業務エラー（403 / 409 / 423・予算超過・LOCK 違反など）・エラー詳細は、ページ上部（`#content` の先頭の `#alert-region`）に `atoms.Alert`（お知らせ / 成功 / 注意 / エラーの 4 種。アイコン＋見出し＋本文）で出す。閉じるまで残る（長い文を読み終えるため。WCAG 2.2.1）。同じ文は重ねない。サーバーは `atoms.ErrorAlertOOB`（`beforeend`）、スクリプトは `lib/alert.ts`（エラーは `#alert-template`、注意は `#alert-warning-template`） |
 | 接続の通知（O3） | 接続が切れた通知（`atoms.ConnectionNotice`）は、警告のアイコン＋文言＋ `border-warning/40` の枠と `bg-warning/10` の地（スナックバー。影なし）。トーストではない。左下に出し（`bottom-20 left-4`。トースト `bottom-6` の上で、重ならない）、幅は `max-w-[calc(100vw-2rem)]`・ボタンは `flex-wrap` で折り返す |
 | ボタン（O7） | `font-semibold`・`rounded-md`・無効は不透明度 .4（`disabled:opacity-40`・`disabled:cursor-not-allowed`。リンク型ボタン `LinkButton` / `LinkButtonFor`・Lit の行のボタン・`modelpick` の入力風のボタンも）・小は高さ 32（`min-h-8`）・標準は 40（`min-h-10`）。種類は主（`TonePrimary`）・サブ（`ToneNeutral`。透明＋ `border-border`）・ゴースト（`ToneGhost`）・危険（`ToneDanger`）。`<label>` でファイル選択を開くものなど、ボタンに見える `<button>` でない要素は `atoms.ButtonClass` / `SmallButtonClass` の class を使う |
@@ -209,13 +209,14 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 
 ```html
 <dialog id="mam-modal" aria-labelledby="mam-modal-title" aria-describedby="mam-modal-desc" data-modal
-        class="m-auto w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100vh-4rem)] overflow-y-auto rounded-lg border border-border bg-surface p-0 text-ink backdrop:bg-black/70">
+        class="m-auto w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100vh-4rem)] overflow-y-auto rounded-xl glass-modal p-0 text-ink">
   <div id="mam-modal-body"></div>
   <p id="mam-modal-failure" role="alert" class="px-4 pb-2 text-sm text-danger" hidden></p>
   <button type="button" data-modal-close aria-label="閉じる" class="absolute right-3 top-3 …">{IconClose}</button>
 </dialog>
 ```
 
+- **見た目**: 面・枠・影は `glass-modal`（ライトは `--surface`・`border-border`・`--shadow-modal`。ダークはガラス）。背後のスクラムはクラスでなく `tokens.css` の `--scrim`（`rgb(0 0 0 / 0.7)`）を `static/src/css/motion.css` が `dialog::backdrop` に当てる。
 - **置く場所**: 設定の各ページの枠（`pages/settings_pages.templ`。1 ページに 1 つ）。`AppLayout` には足さない（他の画面に不要な要素を出さない。§8 の質問 4）。幅は既定 40rem（640 px）で、1024 px のウィンドウでも余白が残る。広い内容（モデルの割り当て表）は `data-size="lg"` で `max-w-3xl`。高さは画面の高さ − 4rem までで、超えたら中がスクロールする（700 px の高さでも収まる）。
 - **断片の形**（`GET …/edit` などが返す。ルートの根は `#mam-modal-content`）: `<h2 id="mam-modal-title">`（モーダルの名前）→ 任意で `<p id="mam-modal-desc">` → 本文（フォーム）→ フッター（`キャンセル`（`type=button data-modal-close`）と `保存`）。**最初に触る要素に `autofocus` を 1 つだけ付ける**（最初の入力欄。編集できる欄が無いときは閉じるボタン）。エラーは本文の先頭の `<p role="alert" id="mam-modal-error" tabindex="-1">`。
 - **開く**: 開くボタンは `hx-get="{URL}" hx-target="#mam-modal-body" hx-swap="innerHTML" data-modal-open data-focus-key="{キー}"` を持つ（属性は `modal.OpenAttrs(url, focusKey)` が作る）。応答が `#mam-modal-body` に入ったら（`htmx:afterSwap`）、`static/src/components/modal/` が `dialog.showModal()` を呼び、`autofocus` の要素へフォーカスする。応答が 404・409 でも、理由の断片（`role="alert"` と「閉じる」だけ）を同じように表示する（`main.ts` が HTML のエラー応答を swap する）。

@@ -17,7 +17,7 @@ templ AnalyticsPanel(m domain.ProductionMetrics) {
 				<h2 class="text-sm font-semibold">{ g.Title }</h2>
 				<dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					for _, row := range g.Rows {
-						<div class="rounded-lg border border-border p-3" data-testid={ "metric-" + row.Key }>
+						<div class="rounded-lg border border-border bg-panel p-3" data-testid={ "metric-" + row.Key }>
 							<dt class="text-xs text-mute">{ row.Label }</dt>
 							<dd class="text-lg font-mono tabular-nums" data-testid={ "value-" + row.Key }>{ row.Value }</dd>
 							<dd class="text-xs text-mute">{ row.Basis }</dd>

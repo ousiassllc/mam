@@ -448,7 +448,7 @@ func DetectBlock(d Detect) templ.Component {
 			}
 		}
 		for _, f := range d.Found {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"flex flex-col gap-1 rounded-lg border border-border p-2\" data-testid=\"mm-detect-found\"><span><code>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-2\" data-testid=\"mm-detect-found\"><span><code>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

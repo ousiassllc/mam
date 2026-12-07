@@ -20,8 +20,8 @@ func TestToast_IsAShortStatusPillOnInkWithoutAClose(t *testing.T) {
 
 	assert.Contains(t, html, `role="status" data-toast`)
 	assert.Contains(t, html, "rounded-full")
-	assert.Contains(t, html, "bg-ink")
-	assert.Contains(t, html, "text-bone")
+	assert.Contains(t, html, "glass-toast", "the --ink pill with --bone text in Light, the glass with --ink text in Dark (tokens.css)")
+	assert.NotRegexp(t, `\b(?:bg-ink|text-bone)\b`, html)
 	assert.Contains(t, html, "min-h-10")
 	assert.Contains(t, html, `class="min-w-0 truncate" data-toast-message`, "one line: a long message is cut, not wrapped over the pill")
 	assert.Contains(t, html, "保存しました")
