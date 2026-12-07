@@ -37,7 +37,7 @@
 | ページ背景・本文 | `bg-bone` / `text-ink` | §1・`AppLayout` |
 | トースト | `glass-toast`（クラスでなく `tokens.css` の `@utility`。ライト: `--ink` 地に `--bone` 字のピル。ダーク: ガラスに `--ink` 字） | O3・ガラスの節（`atoms.Toast`。`--toast-bg`・`--toast-fg`） |
 | カード・パネル・一覧・表・サイドナビ・モーダルの面 | `bg-surface` / `bg-panel` / `bg-panel-nav` / `border-border`（`bg-panel`: 塗りの無いカード・パネル・一覧・表の外枠。ライトは無地・ダークは `--surface`。`bg-panel-nav`: サイドナビ。ライトは `--bone`・ダークは `--surface`。モーダル・ポップオーバーは `glass` / `glass-modal`） | §1・ガイド C8 |
-| 補助・説明の文字 | `text-mute` / `text-mute-on-soft`（`text-mute-on-soft` は、ホバーの行（`hover:bg-row-hover`）・選択中の面（`bg-accent-soft`）の**中**の補助文字だけ。ダークの `--mute` はその上で 4.5:1 に届かない。ライトは `--mute` と同じ）（1 行の補足・キャプションだけ。2 文以上の説明・注意・手順・空状態の案内は `text-ink`） | §1・`contrast_test`・`a11y/texttest/mute_text_test.go`（ソースの文言）・`a11y/texttest/mute_rendered_test.go`（描画した HTML） |
+| 補助・説明の文字 | `text-mute` / `text-mute-on-soft`（`text-mute-on-soft` は、ホバーの行（`hover:bg-row-hover`）・選択中の面（`bg-accent-soft`）の**中**の補助文字だけ。ダークの `--mute` はその上で 4.5:1 に届かない。ライトは `--mute` と同じ）（1 行の補足・キャプションだけ。2 文以上の説明・注意・手順・空状態の案内は `text-ink`） | §1・`contrast_test`・`a11y/texttest/mute_text_test.go`（ソースの文言）・`a11y/texttest/mute_rendered_test.go`（描画した HTML）・`a11y/texttest/mute_soft_test.go`（ホバー・選択の面の中の `text-mute` を落とす。ドラッグ中のドロップ領域 `data-lora-zone` と選んだモデルのカード `data-mp-choose` は、あとから面が `--accent-soft` になるので同じ扱い。ユーザー発言の吹き出し（`bg-accent-soft`）の返信の引用は `message_frame.templ` が役割で切り替え、`mute_soft_test.go` が描画して確かめる） |
 | 入力欄のプレースホルダー | `--mute`・不透明度 1（`tokens.css` の `::placeholder`）。Light・Dark のどちらも `--surface`・`--bone` 上で AA 4.5:1 |
 | 枠・区切り | `border-border` / `divide-border` | §1・一覧 |
 | 据え置きの面（現在地・コード欄・チップ） | `bg-accent-soft` | ガイドの `--accent-soft` |

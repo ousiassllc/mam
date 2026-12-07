@@ -245,13 +245,13 @@ func classesOf(attrs string) map[string]bool {
 	return set
 }
 
-var typeAttr = regexp.MustCompile(`\btype="([^"]*)"`)
+var attrWord = regexp.MustCompile(`\b(type|data-[a-z][a-z-]*)\b(?:="([^"]*)")?`)
 
-// attrsOf reads the attributes a check needs (type) from a tag's attributes.
+// attrsOf reads the attributes a check needs from a tag's attributes: the type, and the data-* attributes (a data attribute without a value is "").
 func attrsOf(attrs string) map[string]string {
 	set := map[string]string{}
-	if m := typeAttr.FindStringSubmatch(attrs); m != nil {
-		set["type"] = m[1]
+	for _, m := range attrWord.FindAllStringSubmatch(attrs, -1) {
+		set[m[1]] = m[2]
 	}
 	return set
 }
