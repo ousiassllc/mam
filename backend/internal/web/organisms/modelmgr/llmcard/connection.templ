@@ -119,7 +119,7 @@ templ Result(r TestResult) {
 					}
 				</ul>
 				if r.Count > len(r.Models) {
-					<p class="text-sm text-mute">ほか { strconv.Itoa(r.Count - len(r.Models)) } 件</p>
+					<p class="text-sm text-mute-on-soft">ほか { strconv.Itoa(r.Count - len(r.Models)) } 件</p>
 				}
 			}
 		</div>
