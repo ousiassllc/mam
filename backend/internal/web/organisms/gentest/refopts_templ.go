@@ -146,7 +146,7 @@ func pickerDialog(c Compose) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-gt-picker-dialog aria-labelledby=\"gt-picker-title\" class=\"m-auto w-[min(48rem,92vw)] max-h-[85vh] overflow-y-auto rounded-xl shadow-modal border border-border bg-surface p-4 text-ink\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><h2 id=\"gt-picker-title\" class=\"text-sm font-semibold\">画像を選ぶ</h2>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-gt-picker-dialog aria-labelledby=\"gt-picker-title\" class=\"m-auto w-[min(48rem,92vw)] max-h-[85vh] overflow-y-auto rounded-xl glass-modal p-4 text-ink\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><h2 id=\"gt-picker-title\" class=\"text-sm font-semibold\">画像を選ぶ</h2>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -282,7 +282,7 @@ func Picker(rows []Ref, empty string) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, r := range rows {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<li class=\"flex flex-col gap-1 rounded-lg border border-border p-2 text-sm\" data-testid=\"gt-pick\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<li class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-2 text-sm\" data-testid=\"gt-pick\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

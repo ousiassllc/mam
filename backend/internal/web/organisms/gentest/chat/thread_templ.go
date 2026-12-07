@@ -95,7 +95,7 @@ func chatPanel(p Panel) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border p-3 md:p-4\" role=\"log\" aria-live=\"polite\" aria-relevant=\"additions\" aria-label=\"チャットの会話\" tabindex=\"0\" data-testid=\"gtc-thread\"><article class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-surface px-3 py-2 text-sm\" data-testid=\"gtc-greeting\"><p class=\"whitespace-pre-wrap break-words\">何を作りたいか、話しかけてください。モデルの比べ方や、プロンプトの案、金額の見積りまでお手伝いします。見積りを見て「この内容で実行する」を押すまで、生成は始まりません。</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-panel p-3 md:p-4\" role=\"log\" aria-live=\"polite\" aria-relevant=\"additions\" aria-label=\"チャットの会話\" tabindex=\"0\" data-testid=\"gtc-thread\"><article class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-surface px-3 py-2 text-sm\" data-testid=\"gtc-greeting\"><p class=\"whitespace-pre-wrap break-words\">何を作りたいか、話しかけてください。モデルの比べ方や、プロンプトの案、金額の見積りまでお手伝いします。見積りを見て「この内容で実行する」を押すまで、生成は始まりません。</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -608,7 +608,7 @@ func optionCards(session string, opts []Option) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "\"> <button type=\"submit\" class=\"flex h-full w-full flex-col gap-1 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent-soft focus-visible:focus-ring disabled:opacity-60 motion-reduce:transition-none\" data-testid=\"gtc-option\"><span class=\"text-sm font-semibold text-ink\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "\"> <button type=\"submit\" class=\"flex h-full w-full flex-col gap-1 rounded-lg border border-border bg-panel px-3 py-2 text-left transition-colors hover:border-accent hover:bg-row-hover focus-visible:focus-ring disabled:opacity-60 motion-reduce:transition-none\" data-testid=\"gtc-option\"><span class=\"text-sm font-semibold text-ink\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -626,14 +626,14 @@ func optionCards(session string, opts []Option) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if o.Detail != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<span class=\"break-words text-xs text-mute\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<span class=\"break-words text-xs text-mute-on-soft\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var30 string
 				templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(o.Detail)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/gentest/chat/thread.templ`, Line: 146, Col: 61}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/gentest/chat/thread.templ`, Line: 146, Col: 69}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 				if templ_7745c5c3_Err != nil {

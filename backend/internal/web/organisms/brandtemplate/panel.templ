@@ -105,7 +105,7 @@ templ Items(d Data) {
 templ brandTemplateForm(d Data, oob bool) {
 	<form
 		id="brand-template-form"
-		class="flex flex-col gap-2 rounded-lg border border-border p-3"
+		class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-3"
 		hx-post={ paths.Project(d.ProjectID, "brand-templates") }
 		hx-target="#brand-template-list"
 		hx-swap="outerHTML"

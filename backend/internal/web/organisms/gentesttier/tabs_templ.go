@@ -224,12 +224,12 @@ func ComfyPanel() templ.Component {
 			templ_7745c5c3_Var13 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<section class=\"flex flex-col gap-4 rounded-lg border border-border p-4\" aria-labelledby=\"gt-comfy-title\" data-testid=\"gt-comfy\"><h2 id=\"gt-comfy-title\" class=\"text-sm font-semibold text-ink\">ComfyUI で細かく作る</h2><p class=\"text-sm text-ink\">ノードをつないで作るときは、次の画面を使います。ここ（単発生成）の「かんたん」「こだわり」は、画像のモデルを選んで作る画面です。動画・音声はこれまでどおりです。</p><p class=\"text-sm text-ink\">今のかんたん・こだわりの設定をそのままグラフにして開くには、それぞれのフォームの「今の設定を ComfyUI で開く」を使います。</p><ul class=\"grid gap-3 sm:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<section class=\"flex flex-col gap-4 rounded-lg border border-border bg-panel p-4\" aria-labelledby=\"gt-comfy-title\" data-testid=\"gt-comfy\"><h2 id=\"gt-comfy-title\" class=\"text-sm font-semibold text-ink\">ComfyUI で細かく作る</h2><p class=\"text-sm text-ink\">ノードをつないで作るときは、次の画面を使います。ここ（単発生成）の「かんたん」「こだわり」は、画像のモデルを選んで作る画面です。動画・音声はこれまでどおりです。</p><p class=\"text-sm text-ink\">今のかんたん・こだわりの設定をそのままグラフにして開くには、それぞれのフォームの「今の設定を ComfyUI で開く」を使います。</p><ul class=\"grid gap-3 sm:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for _, l := range comfyLinks() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"flex flex-col gap-1 rounded-lg border border-border p-3\"><a class=\"text-sm text-ink underline\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-3\"><a class=\"text-sm text-ink underline\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

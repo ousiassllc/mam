@@ -35,7 +35,7 @@ func Section(d Data) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if d.Offered {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<fieldset class=\"flex flex-col gap-3 rounded-lg border border-border p-3 text-sm\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<fieldset class=\"flex flex-col gap-3 rounded-lg border border-border bg-panel p-3 text-sm\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

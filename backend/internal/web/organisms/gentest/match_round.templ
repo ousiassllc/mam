@@ -15,7 +15,7 @@ templ matchRound(r MatchRound, target int) {
 		data-best={ boolText(r.Best) }
 	>
 		if r.ImageURL != "" {
-			<div class="flex h-40 w-full items-center justify-center rounded-md bg-black sm:w-40">
+			<div class="flex h-40 w-full items-center justify-center rounded-md bg-letterbox sm:w-40">
 				<img src={ r.ImageURL } alt={ "第 " + itoa(r.N) + " 回の生成結果" } class="h-full w-full rounded-md object-contain" loading="lazy"/>
 			</div>
 		} else {

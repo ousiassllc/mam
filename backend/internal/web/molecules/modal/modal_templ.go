@@ -57,7 +57,7 @@ func Host() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog id=\"mam-modal\" data-modal aria-modal=\"true\" aria-labelledby=\"mam-modal-title\" class=\"m-auto max-h-[calc(100vh-4rem)] w-[min(40rem,calc(100vw-2rem))] has-[[data-modal-wide]]:w-[min(64rem,calc(100vw-2rem))] scroll-pt-16 overflow-y-auto rounded-xl shadow-modal border border-border bg-surface p-0 text-ink\"><div class=\"sticky top-0 z-sticky h-0\"><button type=\"button\" data-modal-close data-ripple aria-label=\"閉じる\" class=\"absolute right-3 top-3 rounded-md p-1 text-ink hover:bg-accent-soft hover:text-ink focus-visible:focus-ring\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog id=\"mam-modal\" data-modal aria-modal=\"true\" aria-labelledby=\"mam-modal-title\" class=\"m-auto max-h-[calc(100vh-4rem)] w-[min(40rem,calc(100vw-2rem))] has-[[data-modal-wide]]:w-[min(64rem,calc(100vw-2rem))] scroll-pt-16 overflow-y-auto rounded-xl glass-modal p-0 text-ink\"><div class=\"sticky top-0 z-sticky h-0\"><button type=\"button\" data-modal-close data-ripple aria-label=\"閉じる\" class=\"absolute right-3 top-3 rounded-md p-1 text-ink hover:bg-accent-soft hover:text-ink focus-visible:focus-ring\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -238,7 +238,7 @@ func InlineHostOOB(id, testID string) templ.Component {
 }
 
 const (
-	frameClass      = "m-auto max-h-[calc(100vh-4rem)] scroll-pt-16 overflow-y-auto rounded-xl border border-border bg-surface p-0 text-ink shadow-modal"
+	frameClass      = "m-auto max-h-[calc(100vh-4rem)] scroll-pt-16 overflow-y-auto rounded-xl glass-modal p-0 text-ink"
 	inlineHostClass = frameClass + " w-[min(40rem,calc(100vw-2rem))]"
 	confirmClass    = frameClass + " w-[min(28rem,calc(100vw-2rem))]"
 )
@@ -295,14 +295,14 @@ func Frame(title, description string) templ.Component {
 			templ_7745c5c3_Var13 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div id=\"mam-modal-content\" class=\"flex flex-col\"><h2 id=\"mam-modal-title\" class=\"sticky top-0 z-raised bg-surface pb-4 pl-6 pr-12 pt-6 text-lg font-semibold\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div id=\"mam-modal-content\" class=\"flex flex-col\"><h2 id=\"mam-modal-title\" class=\"sticky top-0 z-raised glass-bar pb-4 pl-6 pr-12 pt-6 text-lg font-semibold\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var14 string
 		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/modal/modal.templ`, Line: 103, Col: 118}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/modal/modal.templ`, Line: 103, Col: 117}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 		if templ_7745c5c3_Err != nil {

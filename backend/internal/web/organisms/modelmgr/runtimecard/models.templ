@@ -54,7 +54,7 @@ templ RuntimeModelsFiltered(r Runtime) {
 }
 
 templ runtimeModel(r Runtime, m Model) {
-	<li class="flex flex-col gap-2 rounded-lg border border-border p-3" data-testid="mm-runtime-model" data-model={ m.ID } data-active={ boolText(m.Active) }>
+	<li class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-3" data-testid="mm-runtime-model" data-model={ m.ID } data-active={ boolText(m.Active) }>
 		<label class="flex items-start gap-2 text-sm">
 			@atoms.Choice("mt-1", templ.Attributes{"type": "radio", "name": FieldModel, "value": m.ID, "checked": m.Selected})
 			<span class="flex flex-col gap-1">

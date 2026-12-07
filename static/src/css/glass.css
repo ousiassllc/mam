@@ -1,0 +1,56 @@
+/*
+ * Glass (guide C10): the look of the parts that float, in Dark only. The values are the --glass-* / --toast-* tokens of tokens.css (the one place a colour is written); this file
+ * only names them, so it writes no colour. In Light every token resolves to what the part was before (--surface, --border, the modal's shadow, no filter, the --ink toast),
+ * so the classes change nothing there.
+ */
+
+/* Where the browser cannot blur what is behind (no backdrop-filter), the glass is the opaque --surface (guide C10): a see-through fill with nothing blurred
+   under it would show the page's text through. Both Dark blocks of tokens.css. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --glass-bg: var(--surface);
+      --glass-bar-bg: var(--surface);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --glass-bg: var(--surface);
+    --glass-bar-bg: var(--surface);
+  }
+}
+
+/* glass: the box of a part that floats. In Dark the guide's glass, or the opaque --surface where the browser cannot blur (the @supports above).
+   glass is the popover (the help panel): no shadow in Light. glass-modal is the modal's <dialog>: --shadow-modal in Light. glass-bar is the sticky title in a modal: it
+   is the dialog's own colour in Light and blurs what scrolls under it in Dark (the dialog's backdrop-filter is its backdrop root, so the bar blurs only the body). */
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+@utility glass-modal {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-modal);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+@utility glass-bar {
+  background: var(--glass-bar-bg);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* The toast (O3): the --ink pill with --bone text in Light, as it was; the glass pill with --ink text in Dark. */
+@utility glass-toast {
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  border: var(--toast-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}

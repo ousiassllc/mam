@@ -97,7 +97,7 @@ templ DetectBlock(d Detect) {
 			<p class="text-ink" data-testid="mm-detect-none">この PC（127.0.0.1 の 8188・8000 番）に動いている ComfyUI は見つかりませんでした。</p>
 		}
 		for _, f := range d.Found {
-			<div class="flex flex-col gap-1 rounded-lg border border-border p-2" data-testid="mm-detect-found">
+			<div class="flex flex-col gap-1 rounded-lg border border-border bg-panel p-2" data-testid="mm-detect-found">
 				<span>
 					<code>{ f.URL }</code> ComfyUI { f.Version }
 					if f.Desktop {

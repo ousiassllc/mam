@@ -1,0 +1,211 @@
+package a11y_test
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The Dark theme of the guide (brand-guide §1, "ダーク背景" and "ガラス"; Issue #1253 / #1254): the page is a flat #0e0e0e (--bone), the faces (card, panel, side
+// navigation, list, table) the opaque #1c1c1a (--surface), the hovered row #262624 (--row-hover), the selected one #2a2a2a (--accent-soft), no #000, and
+// only what floats (the modal, the popover, the toast) is glass. These tests read static/src/css/tokens.css, the one place the values are written.
+
+// block returns the text of the block of tokens.css that opens with opener, up to its closing brace.
+func block(t *testing.T, opener string) string {
+	t.Helper()
+	css := tokensCSS(t)
+	i := strings.Index(css, opener)
+	require.GreaterOrEqual(t, i, 0, "tokens.css has %q", opener)
+	rest := css[i+len(opener):]
+	return rest[:strings.Index(rest, "}")]
+}
+
+// declarations returns the "--name: value;" lines of a block, trimmed and sorted.
+func declarations(blockText string) []string {
+	var out []string
+	for _, l := range strings.Split(blockText, "\n") {
+		if l = strings.TrimSpace(l); strings.HasPrefix(l, "--") || strings.HasPrefix(l, "color-scheme") {
+			out = append(out, l)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+const (
+	darkMediaOpener = `:root:not([data-theme="light"]) {`
+	darkAttrOpener  = `:root[data-theme="dark"] {`
+)
+
+// The two Dark blocks (the OS asks for dark and the page has no theme of its own; the page asks for dark) are one theme: they say the same, token by token.
+func TestTokens_TheTwoDarkBlocksSayTheSame(t *testing.T) {
+	media, attr := declarations(block(t, darkMediaOpener)), declarations(block(t, darkAttrOpener))
+	require.NotEmpty(t, attr)
+	assert.Equal(t, attr, media)
+}
+
+func TestTokens_DarkSurfacesAreTheGuides(t *testing.T) {
+	hex := func(theme, name string) [3]float64 { return tokenValue(t, theme, name) }
+	assert.Equal(t, [3]float64{0x0e, 0x0e, 0x0e}, hex("dark", "bone"), "the Dark page is a flat #0e0e0e")
+	assert.Equal(t, [3]float64{0x1c, 0x1c, 0x1a}, hex("dark", "surface"), "the Dark face is the opaque #1c1c1a")
+	assert.Equal(t, [3]float64{0x26, 0x26, 0x24}, hex("dark", "row-hover"), "the Dark hovered row is #262624")
+	assert.Equal(t, [3]float64{0x2a, 0x2a, 0x2a}, hex("dark", "accent-soft"), "the Dark selected face is #2a2a2a")
+	assert.Equal(t, hex("dark", "bone"), hex("dark", "letterbox"), "the margin of a video in Dark is --bone, never a pure black")
+	assert.Equal(t, hex("dark", "surface"), hex("dark", "panel"), "a card / panel / list / table is --surface in Dark")
+	assert.Equal(t, hex("dark", "surface"), hex("dark", "panel-nav"), "the side navigation is --surface in Dark")
+
+	// Light is what it was: no fill on a card, the side navigation is --bone, the margin of a video is black, the hovered row #e7e7e5.
+	assert.Equal(t, [3]float64{0xe7, 0xe7, 0xe5}, hex("light", "row-hover"))
+	assert.Equal(t, hex("light", "accent-soft"), hex("light", "row-hover"), "the Light hover face did not change")
+	assert.Equal(t, hex("light", "bone"), hex("light", "panel-nav"))
+	assert.Equal(t, [3]float64{0, 0, 0}, hex("light", "letterbox"))
+	assert.Contains(t, block(t, ":root {"), "--panel: transparent;")
+
+	for _, opener := range []string{darkMediaOpener, darkAttrOpener} {
+		assert.NotRegexp(t, `(?i)#0{6}\b|#050505|#141414|#141413`, block(t, opener), "no pure black and no old Dark value in %s", opener)
+	}
+	css := tokensCSS(t)
+	assert.NotContains(t, css, "--color-black", "bg-black does not compile: a pure black cannot come back")
+	assert.Contains(t, css, "--color-letterbox: var(--letterbox);")
+}
+
+// Supporting text on a hovered or selected face: --mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a in Dark, so the text that lies there is --mute-on-soft
+// (#9b9b9e: 5.47:1 / 5.18:1). Light keeps --mute (the Light look does not change).
+func TestTokens_MuteOnSoftIsReadableOnTheFaces(t *testing.T) {
+	assert.Equal(t, tokenValue(t, "light", "mute"), tokenValue(t, "light", "mute-on-soft"))
+	assert.Equal(t, [3]float64{0x9b, 0x9b, 0x9e}, tokenValue(t, "dark", "mute-on-soft"))
+	for _, bg := range []string{"row-hover", "accent-soft", "surface", "bone"} {
+		assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", "mute-on-soft"), tokenValue(t, "dark", bg)), 4.5, "text-mute-on-soft on %s in Dark", bg)
+	}
+	assert.Less(t, contrast(tokenValue(t, "dark", "mute"), tokenValue(t, "dark", "accent-soft")), 4.5, "the reason --mute-on-soft exists")
+}
+
+// rgba is a colour written as rgb(r g b / a) in a block of tokens.css.
+func rgba(t *testing.T, blockText, name string) (rgb [3]float64, alpha float64) {
+	t.Helper()
+	m := regexp.MustCompile(`--` + name + `:\s*rgb\((\d+) (\d+) (\d+) / ([0-9.]+)\);`).FindStringSubmatch(blockText)
+	require.NotNil(t, m, "--%s is an rgb(r g b / a) in the block", name)
+	for i := range rgb {
+		v, err := strconv.ParseFloat(m[i+1], 64)
+		require.NoError(t, err)
+		rgb[i] = v
+	}
+	alpha, err := strconv.ParseFloat(m[4], 64)
+	require.NoError(t, err)
+	return rgb, alpha
+}
+
+// over is the colour of fg at the given opacity laid over the opaque bg.
+func over(fg [3]float64, alpha float64, bg [3]float64) [3]float64 {
+	var out [3]float64
+	for i := range out {
+		out[i] = fg[i]*alpha + bg[i]*(1-alpha)
+	}
+	return out
+}
+
+// Glass (guide C10 / C11): what is read on it is --ink, and --mute / --mute-on-soft in the modal. The modal lies on its scrim (--scrim, rgb(0 0 0 / .7)) over the page; the
+// popover (the help panel) and the toast have no scrim, so the page's own faces are behind them. The blur is not computed (it only mixes the colours of the same
+// neighbourhood), the see-through fill is. A picture behind the popover / toast is not a face of the theme: the guide's glass (42% of #141412) cannot keep AA for white text
+// over a bright picture (2.75:1 over white), which spec/components/color-rules.md §3 says.
+func TestTokens_TextOnGlassIsReadableInDark(t *testing.T) {
+	dark := block(t, darkAttrOpener)
+	fill, alpha := rgba(t, dark, "glass-bg")
+	assert.Equal(t, [3]float64{20, 20, 18}, fill, "the guide's glass is rgba(20, 20, 18, 0.42)")
+	assert.InDelta(t, 0.42, alpha, 1e-9)
+	scrim, scrimAlpha := rgba(t, block(t, ":root {"), "scrim")
+	faces := []string{"bone", "surface", "row-hover", "accent-soft", "border"}
+
+	ink, mute, muteOnSoft := tokenValue(t, "dark", "ink"), tokenValue(t, "dark", "mute"), tokenValue(t, "dark", "mute-on-soft")
+	for _, face := range faces {
+		behind := tokenValue(t, "dark", face)
+		popover := over(fill, alpha, behind)
+		assert.GreaterOrEqual(t, contrast(ink, popover), 4.5, "text-ink on the glass of a popover / toast over --%s", face)
+
+		modal := over(fill, alpha, over(scrim, scrimAlpha, behind))
+		assert.GreaterOrEqual(t, contrast(ink, modal), 4.5, "text-ink on the glass of a modal over --%s", face)
+		assert.GreaterOrEqual(t, contrast(mute, modal), 4.5, "text-mute on the glass of a modal over --%s", face)
+		assert.GreaterOrEqual(t, contrast(muteOnSoft, modal), 4.5, "text-mute-on-soft on the glass of a modal over --%s", face)
+	}
+	// The sticky title of a modal and the toast are laid on the same glass.
+	assert.Contains(t, dark, "--toast-fg: var(--ink);")
+	assert.Contains(t, dark, "--toast-bg: var(--glass-bg);")
+	assert.Contains(t, dark, "--glass-bar-bg: transparent;")
+}
+
+// The glass of Dark is the guide's (tokens.css; the utilities and the fallback are glass.css); where the browser cannot blur it is the opaque --surface (#1c1c1a); Light resolves every glass token to what the part was.
+func TestTokens_GlassIsTheGuidesAndFallsBackToTheSurface(t *testing.T) {
+	dark := block(t, darkAttrOpener)
+	assert.Contains(t, dark, "--glass-border: rgb(255 255 255 / 0.18);")
+	assert.Contains(t, dark, "--glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 12px 32px rgb(0 0 0 / 0.35);")
+	assert.Contains(t, dark, "--glass-filter: blur(28px) saturate(1.7);")
+
+	raw, err := os.ReadFile("../../../../static/src/css/glass.css")
+	require.NoError(t, err)
+	css := string(raw)
+	supports := css[strings.Index(css, "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))"):]
+	supports = supports[:strings.Index(supports, "\n}\n")]
+	assert.Equal(t, 2, strings.Count(supports, "--glass-bg: var(--surface);"), "both Dark blocks fall back to the opaque --surface")
+	assert.Equal(t, 2, strings.Count(supports, "--glass-bar-bg: var(--surface);"))
+
+	light := block(t, ":root {")
+	for _, want := range []string{
+		"--glass-bg: var(--surface);", "--glass-border: var(--border);", "--glass-shadow: none;", "--glass-filter: none;", "--glass-bar-bg: var(--surface);",
+		"--toast-bg: var(--ink);", "--toast-fg: var(--bone);", "--toast-border: none;", "--glass-shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);",
+	} {
+		assert.Contains(t, light, want)
+	}
+	assert.Contains(t, tokensCSS(t), "--shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);", "the Light modal's shadow is --shadow-modal")
+	for _, utility := range []string{"glass", "glass-modal", "glass-bar", "glass-toast"} {
+		assert.Contains(t, css, "@utility "+utility+" {")
+	}
+	assert.Equal(t, 4, strings.Count(css, "-webkit-backdrop-filter: var(--glass-filter);"), "each glass utility says the prefixed property too")
+}
+
+// The glass is for what floats (guide C10): the modal's <dialog>, the model picker's <dialog>, the help popover and the toast. A card, a panel, a list, a table, the side
+// navigation and the in-flow panel of the picker are the opaque --surface (bg-surface / bg-panel).
+func TestSources_GlassIsOnlyOnFloatingParts(t *testing.T) {
+	floating := map[string]bool{
+		"molecules/modal/modal.templ":        true,
+		"molecules/modelpick/field.templ":    true,
+		"molecules/help/help.templ":          true,
+		"atoms/toast.templ":                  true,
+		"organisms/gentest/inputs.templ":     true,
+		"organisms/gentest/refopts.templ":    true,
+		"organisms/gentestposes/poses.templ": true,
+	}
+	glass := regexp.MustCompile(`"[^"]*\bglass(?:-modal|-bar|-toast)?[ "]`)
+	found := map[string]bool{}
+	require.NoError(t, filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".templ") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel := filepath.ToSlash(strings.TrimPrefix(path, "../"))
+		for _, line := range strings.Split(string(src), "\n") {
+			if glass.MatchString(line) {
+				found[rel] = true
+				assert.True(t, floating[rel], "%s uses glass but is not a floating part (modal, popover, toast)", rel)
+			}
+		}
+		return nil
+	}))
+	for rel := range floating {
+		assert.True(t, found[rel], "%s is a floating part and is glass", rel)
+	}
+	panel, err := os.ReadFile("../molecules/modelpick/panel.templ")
+	require.NoError(t, err)
+	assert.Contains(t, string(panel), "bg-surface", "the in-flow panel of the picker is an opaque face")
+	assert.NotContains(t, string(panel), "glass")
+}

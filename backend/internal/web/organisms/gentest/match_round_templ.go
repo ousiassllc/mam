@@ -97,7 +97,7 @@ func matchRound(r MatchRound, target int) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if r.ImageURL != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div class=\"flex h-40 w-full items-center justify-center rounded-md bg-black sm:w-40\"><img src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div class=\"flex h-40 w-full items-center justify-center rounded-md bg-letterbox sm:w-40\"><img src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

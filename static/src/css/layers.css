@@ -1,0 +1,25 @@
+/* The layers of the page (O4): a utility per layer, so that no source writes a bare z-10. */
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+
+@utility z-drawer {
+  z-index: var(--z-drawer);
+}
+
+/* Inside one part, above a sibling that covers it (the click area of a card): not a layer of the page. */
+@utility z-raised {
+  z-index: 1;
+}
+
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+
+@utility z-toast {
+  z-index: var(--z-toast);
+}

@@ -42,7 +42,7 @@ templ Section(c Card) {
 		<p class="break-all text-sm text-mute" data-testid="mm-face-models-dir">導入先: <code>{ c.ModelDir }</code>（起動オプション --face-model-dir で変えられます）</p>
 		<ul class="flex flex-col gap-2 text-sm" data-testid="mm-face-models-files">
 			for _, f := range c.Files {
-				<li class="flex flex-col gap-1 rounded-lg border border-border p-2" data-testid="mm-face-models-file" data-file={ f.Name } data-state={ f.State }>
+				<li class="flex flex-col gap-1 rounded-lg border border-border bg-panel p-2" data-testid="mm-face-models-file" data-file={ f.Name } data-state={ f.State }>
 					<p class="flex flex-wrap items-center gap-2 text-ink">
 						<span class="">{ f.Title }</span>
 						<code class="text-mute">{ f.Name }</code>
@@ -55,7 +55,7 @@ templ Section(c Card) {
 		</ul>
 		<ul class="flex flex-col gap-2 text-sm" data-testid="mm-face-models-licenses">
 			for _, l := range c.Licenses {
-				<li class="flex flex-col gap-1 rounded-lg border border-border p-2">
+				<li class="flex flex-col gap-1 rounded-lg border border-border bg-panel p-2">
 					<p class="flex flex-wrap items-center gap-2 text-ink">
 						<span class="">{ l.Name }</span>
 						@commercial.Badge(l.Answer)

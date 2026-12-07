@@ -21,30 +21,40 @@ import (
 
 // tokenValue is the colour of a design token (--mute, --bone, ...) in a theme, read from static/src/css/tokens.css, the one place
 // the values are written: the `:root` block is the Light theme and the `:root[data-theme="dark"]` block the Dark one (a token the
-// Dark block does not set is the same in both).
+// Dark block does not set is the same in both). A value that is var(--other) is followed to that token.
 func tokenValue(t *testing.T, theme, name string) [3]float64 {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
-	require.NoError(t, err)
-	css := string(raw)
+	css := tokensCSS(t)
 	blocks := []string{css[strings.Index(css, ":root {"):]}
 	if theme == "dark" {
 		blocks = []string{css[strings.Index(css, `:root[data-theme="dark"] {`):], blocks[0]}
 	}
 	for _, block := range blocks {
 		block = block[:strings.Index(block, "}")]
-		if m := regexp.MustCompile(`--` + name + `:\s*#([0-9a-fA-F]{6});`).FindStringSubmatch(block); m != nil {
-			var rgb [3]float64
-			for i := range rgb {
-				v, err := strconv.ParseUint(m[1][2*i:2*i+2], 16, 8)
-				require.NoError(t, err)
-				rgb[i] = float64(v)
-			}
-			return rgb
+		m := regexp.MustCompile(`--` + name + `:\s*(?:#([0-9a-fA-F]{6})|var\(--([a-z-]+)\));`).FindStringSubmatch(block)
+		if m == nil {
+			continue
 		}
+		if m[2] != "" {
+			return tokenValue(t, theme, m[2])
+		}
+		var rgb [3]float64
+		for i := range rgb {
+			v, err := strconv.ParseUint(m[1][2*i:2*i+2], 16, 8)
+			require.NoError(t, err)
+			rgb[i] = float64(v)
+		}
+		return rgb
 	}
 	t.Fatalf("tokens.css has no --%s for the %s theme", name, theme)
 	return [3]float64{}
+}
+
+func tokensCSS(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
+	require.NoError(t, err)
+	return string(raw)
 }
 
 func luminance(channel float64) float64 {

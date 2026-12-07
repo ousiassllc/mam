@@ -3,6 +3,12 @@
 /* The design tokens of the Ousiass UI guide: the colours of both themes, the Tailwind theme that names them, and the focus ring. */
 @import "./tokens.css";
 
+/* The layers of the page (O4): z-dropdown / z-sticky / z-drawer / z-modal / z-toast, from the --z-* tokens. */
+@import "./layers.css";
+
+/* The glass of what floats in Dark: the modal, the popover and the toast (C10). */
+@import "./glass.css";
+
 /* The fade of the overlays and the ripple of a press (M4, M5). */
 @import "./motion.css";
 
