@@ -47,7 +47,7 @@ func Chat(p Panel) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if p.Unavailable {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<p class=\"rounded-lg border border-border p-4 text-sm text-warning\" role=\"status\" data-testid=\"gtc-unavailable\">チャットに使う LLM が決まっていません。設定の「LLM の割り当て」で Prompt Planner のモデルを選ぶと使えます。それまでは「生成する」のフォームで作れます。</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<p class=\"rounded-lg border border-border bg-panel p-4 text-sm text-warning\" role=\"status\" data-testid=\"gtc-unavailable\">チャットに使う LLM が決まっていません。設定の「LLM の割り当て」で Prompt Planner のモデルを選ぶと使えます。それまでは「生成する」のフォームで作れます。</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

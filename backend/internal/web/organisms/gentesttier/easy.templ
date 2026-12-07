@@ -26,9 +26,9 @@ templ Easy(e EasyData, card templ.Component) {
 					"type": "radio", "name": FieldIntent, "value": i.ID, "checked": i.Selected,
 					"hx-get": paths.GenerationTestPart("easy-pick"), "hx-trigger": "change", "hx-target": "#" + PickID, "hx-swap": "outerHTML",
 					"hx-include": "#" + FormID + " [name=intent]," + "#" + FormID + " [name=ref]," + "#" + FormID + " [name=quality]:checked",
-				}, "flex flex-col gap-1 rounded-lg px-3 py-2 text-sm") {
+				}, "flex flex-col gap-1 rounded-lg bg-panel px-3 py-2 text-sm") {
 					<span class="text-ink">{ i.Label }</span>
-					<span class="text-xs text-mute">{ i.Hint }</span>
+					<span class="text-xs text-mute-on-soft">{ i.Hint }</span>
 				}
 			}
 		</div>
@@ -40,9 +40,9 @@ templ Easy(e EasyData, card templ.Component) {
 						"type": "radio", "name": FieldIntent, "value": i.ID, "checked": i.Selected,
 						"hx-get": paths.GenerationTestPart("easy-pick"), "hx-trigger": "change", "hx-target": "#" + PickID, "hx-swap": "outerHTML",
 						"hx-include": "#" + FormID + " [name=intent]," + "#" + FormID + " [name=ref]," + "#" + FormID + " [name=quality]:checked",
-					}, "flex flex-col gap-1 rounded-lg px-3 py-2 text-sm") {
+					}, "flex flex-col gap-1 rounded-lg bg-panel px-3 py-2 text-sm") {
 						<span class="text-ink">{ i.Label }</span>
-						<span class="text-xs text-mute">{ i.Hint }</span>
+						<span class="text-xs text-mute-on-soft">{ i.Hint }</span>
 					}
 				}
 			</div>

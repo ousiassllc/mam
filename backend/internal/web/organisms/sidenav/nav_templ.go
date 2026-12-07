@@ -28,8 +28,8 @@ const (
 	// LabelTheme names the button that switches between the Light and the Dark theme (static/src/components/theme).
 	LabelTheme = "ライト / ダークを切り替える"
 
-	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:bg-row-hover hover:text-ink focus-visible:focus-ring motion-reduce:transition-none"
-	idleClass   = " border-transparent text-ink"
+	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none"
+	idleClass   = " border-transparent text-ink hover:bg-row-hover"
 	activeClass = " border-accent bg-accent-soft text-ink"
 	// labelClass hides the text of an entry visually, not from assistive technology, when the menu is folded and on a narrow
 	// window (icons only there; the fold button is hidden too).

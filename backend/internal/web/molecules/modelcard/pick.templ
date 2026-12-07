@@ -24,7 +24,7 @@ templ Summary(c Card) {
 		@Tile(c.Icon)
 		<span class="flex min-w-0 flex-1 flex-col gap-1">
 			<span class="break-words text-sm text-ink" data-mp-name>{ c.Name }</span>
-			<span class="break-words text-xs text-mute" data-testid="model-meta">{ c.Meta }</span>
+			<span class="break-words text-xs text-mute-on-soft" data-testid="model-meta">{ c.Meta }</span>
 		</span>
 		if c.Commercial != nil {
 			<span class="shrink-0">

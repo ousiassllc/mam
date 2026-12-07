@@ -8,7 +8,7 @@ import (
 // matchRound is one round: the picture, how much it looks like the reference, what was fixed to get it, and what still differs.
 templ matchRound(r MatchRound, target int) {
 	<li
-		class={ "grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr]", templ.KV("border-success/40 bg-success/10", r.Best), templ.KV("border-border", !r.Best) }
+		class={ "grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr]", templ.KV("border-success/40 bg-success/10", r.Best), templ.KV("border-border bg-panel", !r.Best) }
 		data-testid="gt-match-round"
 		data-round={ itoa(r.N) }
 		data-status={ r.Status }

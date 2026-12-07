@@ -41,7 +41,7 @@
 | 入力欄のプレースホルダー | `--mute`・不透明度 1（`tokens.css` の `::placeholder`）。Light・Dark のどちらも `--surface`・`--bone` 上で AA 4.5:1 |
 | 枠・区切り | `border-border` / `divide-border` | §1・一覧 |
 | 据え置きの面（現在地・コード欄・チップ） | `bg-accent-soft` | ガイドの `--accent-soft` |
-| ホバー面 | `hover:bg-accent-soft`（ボタン・アイコンボタン） / `hover:bg-row-hover`（一覧・表の行、リンクのカード。ダークは `#262624`） / `hover:border-mute` / `peer-not-checked:hover:border-mute` | §1・`peer-not-checked:` は選ぶカード（選んだカードの枠をホバーで灰色に戻さない）。`/60` の薄めはガイドに無いので使わない |
+| ホバー面 | `hover:bg-accent-soft`（ボタン・アイコンボタン） / `hover:bg-row-hover`（一覧・表の行、リンクのカード、ナビの項目。ダークは `#262624`。ナビの現在地には付けない: 選択中の `#2a2a2a` を保つ） / `hover:border-mute` / `peer-not-checked:hover:border-mute` | §1・`peer-not-checked:` は選ぶカード（選んだカードの枠をホバーで灰色に戻さない）。`/60` の薄めはガイドに無いので使わない |
 | ホバーの文字 | `hover:text-ink` | §1 |
 | 主アクション（実ボタン） | `bg-accent` / `hover:bg-accent/85` / `text-bone` | `TonePrimary` |
 | リンク・アイコン強調 | `text-accent` / `decoration-mute`（リンクは `underline` を添える。下線の色は `tokens.css` の `:where(a, button).underline` が `--mute` にするので、`underline` だけでも `decoration-mute` と同じ） | §1・`Icon` 周り |
@@ -156,3 +156,4 @@
 | 2.17 | 2026-11-22 | §4 の `border-mute` の使う場所に、実行の確認カード 3 件（強調枠）を足した（`border-accent` だった。accent の枠は選択・現在位置だけ）。検査 `TestSources_ConfirmCardsHaveTheEmphasisBorder`（`a11y/gutter_emphasis_test.go`）を足した | #1206: 形・余白・線（S）の指摘 |
 | 2.18 | 2026-11-22 | §1 に、スクロールバーのトークン `--scrollbar-thumb*` と `color-mix()` は `tokens.css` だけに置くことを足した。§4.2 の末尾の `622ea73` を「622ea73 時点」と明記した | レビュー指摘: スクロールバーの値の置き場所が書かれていなかった |
 | 2.19 | 2026-12-07 | ダークの地・面を新しい値にそろえた（`--bone` = `#0e0e0e`・`--surface` = `#1c1c1a`。`#050505`・`#141414` を外した）。§1 にダークの地・面とガラスの節を足し、§3 に `bg-panel`・`bg-panel-nav`・`hover:bg-row-hover`・`text-mute-on-soft` を足して「トースト」の行を `glass-toast` に置き換えた（`bg-ink` / `text-bone` の組は他で使われない）。§4 の `bg-black` を `bg-letterbox` に置き換え、`@theme` の `--color-black` を外した | #1253 / #1254: 色（C）の指摘 |
+| 2.20 | 2026-12-07 | §3 の `bg-panel`・`text-mute-on-soft`・`hover:bg-row-hover` の適用漏れを直した（枠だけのカード・確認ボックス、`pick.Card` の `rounded-lg` 版と中の補助文字、設定のナビのホバー。サイドナビは現在地にホバーの面を付けない）。クラスの表は変えていない | #1253 / #1255: 色（C）の指摘 |
