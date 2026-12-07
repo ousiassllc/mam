@@ -209,3 +209,21 @@ func TestSources_GlassIsOnlyOnFloatingParts(t *testing.T) {
 	assert.Contains(t, string(panel), "bg-surface", "the in-flow panel of the picker is an opaque face")
 	assert.NotContains(t, string(panel), "glass")
 }
+
+// The Dark brand art is made of the Dark values (#0e0e0e page, #1c1c1a face): no old value (#050505, #141414, #141413) and no pure black survives in a
+// static/brand/*-dark.svg (the colour test of the sources reads templ / ts / css, never an SVG).
+func TestBrand_DarkSVGsHaveNoOldDarkValue(t *testing.T) {
+	files, err := filepath.Glob("../../../../static/brand/*-dark.svg")
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+	old := regexp.MustCompile(`(?i)#(?:050505|141414|141413|0{6}|0{3})\b|fill="black"|stroke="black"`)
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		require.NoError(t, err)
+		assert.Empty(t, old.FindAllString(string(raw), -1), "%s has an old Dark value", filepath.Base(file))
+	}
+	lockup, err := os.ReadFile("../../../../static/brand/lockup-dark.svg")
+	require.NoError(t, err)
+	assert.Contains(t, string(lockup), `fill="#0e0e0e"`, "the Dark lockup lies on the Dark page")
+	assert.Contains(t, string(lockup), `fill="#1c1c1a"`, "the Dark lockup's tile is the Dark face, as the Dark app icons")
+}
