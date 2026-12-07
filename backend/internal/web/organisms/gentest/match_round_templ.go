@@ -35,7 +35,7 @@ func matchRound(r MatchRound, target int) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var2 = []any{"grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr]", templ.KV("border-success/40 bg-success/10", r.Best), templ.KV("border-border", !r.Best)}
+		var templ_7745c5c3_Var2 = []any{"grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr]", templ.KV("border-success/40 bg-success/10", r.Best), templ.KV("border-border bg-panel", !r.Best)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

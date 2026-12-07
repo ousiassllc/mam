@@ -55,15 +55,15 @@ templ startForm(s ModelStart, templates []TemplateOption, errMsg string) {
 		<fieldset class="flex flex-col gap-2">
 			<legend class="text-xs text-mute">組み込みのテンプレートから始める（モデルのファイル名は、接続先にあるものに直してください）</legend>
 			for _, t := range templates {
-				@pick.Card(templ.Attributes{"type": "radio", "name": FieldTemplate, "value": t.ID, "checked": t.ID == s.TemplateID}, "flex flex-col gap-1 rounded-lg p-3 text-sm") {
+				@pick.Card(templ.Attributes{"type": "radio", "name": FieldTemplate, "value": t.ID, "checked": t.ID == s.TemplateID}, "flex flex-col gap-1 rounded-lg bg-panel p-3 text-sm") {
 					<span>
 						<span class="">{ t.Label }</span>
-						<span class="ml-1 text-xs text-mute">（{ mediaLabel(t.Media) }）</span>
+						<span class="ml-1 text-xs text-mute-on-soft">（{ mediaLabel(t.Media) }）</span>
 					</span>
 					<span class="text-sm text-ink">{ t.Description }</span>
 				}
 			}
-			@pick.Card(templ.Attributes{"type": "radio", "name": FieldTemplate, "value": "", "checked": s.TemplateID == ""}, "rounded-lg p-3 text-sm") {
+			@pick.Card(templ.Attributes{"type": "radio", "name": FieldTemplate, "value": "", "checked": s.TemplateID == ""}, "rounded-lg bg-panel p-3 text-sm") {
 				自分のワークフローを取り込む（下の欄に JSON を貼り付け）
 			}
 		</fieldset>
