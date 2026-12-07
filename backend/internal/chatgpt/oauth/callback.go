@@ -140,6 +140,9 @@ func page(w http.ResponseWriter, status int, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 	w.WriteHeader(status)
-	_, _ = fmt.Fprintf(w, "<!doctype html><meta charset=utf-8><title>%s</title><body style=\"font-family:sans-serif;margin:3em\"><h1>%s</h1><p>%s</p>",
+	// Dark follows the system with the --bone and --ink of the dark theme of tokens.css (C5, #1263); Light stays the browser default.
+	_, _ = fmt.Fprintf(w, `<!doctype html><meta charset=utf-8><meta name="color-scheme" content="light dark"><title>%s</title>`+
+		`<style>@media (prefers-color-scheme:dark){body{background:#0e0e0e;color:#ffffff}}</style>`+
+		`<body style="font-family:sans-serif;margin:3em"><h1>%s</h1><p>%s</p>`,
 		html.EscapeString(title), html.EscapeString(title), html.EscapeString(body))
 }
