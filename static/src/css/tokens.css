@@ -22,8 +22,9 @@
 
   /* Row hover (a list row, a link card): #e7e7e5 in Light as it was, #262624 in Dark (not the selected face --accent-soft). A button's hover stays hover:bg-accent-soft. */
   --row-hover: #e7e7e5;
-  /* Supporting text on a hovered row or a selected face: Dark --mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, #9b9b9e is 5.47:1 / 5.18:1. Light keeps --mute. */
-  --mute-on-soft: var(--mute);
+  /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
+     (both Dark blocks set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
+  --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
   /* The fill of a card, a panel, a list, a table (bg-panel) and the side navigation (bg-panel-nav): opaque --surface in Dark (guide C8), as they were in Light. */
   --panel: transparent;
   --panel-nav: var(--bone);
@@ -101,7 +102,6 @@
     --focus: #60a5fa;
 
     --row-hover: #262624;
-    --mute-on-soft: #9b9b9e;
     --panel: var(--surface);
     --panel-nav: var(--surface);
     --field: var(--surface);
@@ -136,7 +136,6 @@
   --focus: #60a5fa;
 
   --row-hover: #262624;
-  --mute-on-soft: #9b9b9e;
   --panel: var(--surface);
   --panel-nav: var(--surface);
   --field: var(--surface);

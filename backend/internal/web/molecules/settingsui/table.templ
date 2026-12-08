@@ -20,7 +20,7 @@ templ SettingsTable(bodyID, caption string, cols []Column) {
 	<div class="relative overflow-x-auto rounded-lg border border-border bg-panel focus-visible:focus-ring" tabindex="0" role="region" aria-label={ caption }>
 		<table class="w-full text-left text-sm">
 			<caption class="sr-only">{ caption }</caption>
-			<thead class="bg-surface text-xs text-mute">
+			<thead class="border-b border-border bg-surface text-xs text-mute">
 				<tr>
 					for _, col := range cols {
 						<th scope="col" class={ "px-3 py-2 font-semibold " + col.Class }>

@@ -16,7 +16,7 @@ import (
 )
 
 // A supporting text on a hovered or a selected face is --mute-on-soft, not --mute (C6; spec/components/color-rules.md §3): in Dark --mute is 4.46:1 on the hovered
-// row (#262624) and 4.22:1 on the selected face (#2a2a2a), below AA. Light resolves --mute-on-soft to --mute, so the Light look does not change.
+// row (#262624) and 4.22:1 on the selected face (#2a2a2a), below AA. --mute-on-soft is the mix of --mute and --ink in both themes (Light #5c5c5e: 5.39:1 on #e7e7e5, where --mute is 4.29:1).
 // The pale ground of a state colour (bg-success|warning|danger|info/10) is such a face too: it is color-mix(state 10%, the face behind), and on --surface (#1c1c1a)
 // it is #282b27 .. #2d2c24, where --mute is 4.13:1 .. 4.24:1.
 //

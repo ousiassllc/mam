@@ -8,7 +8,7 @@
 
 **用途ごとの許可クラスの網羅した表（と例外・検査）は [color-rules.md](color-rules.md)（#867 → #1036 でガイドのトークンへ移行）。この節の表はその一部で、食い違うときは color-rules.md が正。**
 
-`static/src/css/app.css` は `@import "tailwindcss"`・トークン（`tokens.css`。ライト / ダークの値と Tailwind の `@theme`、`focus-ring`）・スライダーの CSS（`slider.css`。下の表）と `@source` だけ。色は `tokens.css` のトークン（ガイドの値。独自のパレットは作らない）だけを使い、既定のパレット（`neutral-*` `indigo-*` など）は使えない。
+`static/src/css/app.css` は `@import "tailwindcss"`・トークン（`tokens.css`。ライト / ダークの値と Tailwind の `@theme`、`focus-ring`）・スライダーの CSS（`slider.css`。下の表）・チェックボックスの CSS（`checkbox.css`。下の表）と `@source` だけ。色は `tokens.css` のトークン（ガイドの値。独自のパレットは作らない）だけを使い、既定のパレット（`neutral-*` `indigo-*` など）は使えない。
 
 | 用途 | クラス | 備考 |
 |------|--------|------|
@@ -25,6 +25,7 @@
 | カードの枠 | `border-border` は飾り。カードはタイトルの文字とフォーカスの輪で見分ける | 入力欄の枠のコントラスト（`field_border_test`）の対象ではない |
 | スライダー（`input[type=range]`。#955） | アプリの**すべて**のスライダーが `static/src/css/slider.css` の共通の見た目（レール 4px・つまみ 16px の丸（6px は進捗バー O12 の高さで、スライダーではない）。塗り `--accent`・残り `--accent-soft`・つまみ `--surface` に `--border` 1px の縁）。`focus-visible`（`--focus` の輪）・無効（`--mute`）を持つ。色は [color-rules.md](color-rules.md) §4.1。値は `<output>` を横（参照画像・LoRA の強さ）か上（プロンプトマッチの目標）に置く（動画の再生位置は、下のタイムコードが値） | 要素は `<input type=range>` のまま（矢印キー・ドラッグ・範囲・刻み・初期値は変えない）。WebKit にレールの塗りの疑似要素が無いので、塗りは `--fill`（`components/slider/slider.ts` が値から書く。Lit は `sliderStyle()`）と `linear-gradient` で描く。新しいスライダーは class で見た目を足さず、幅・並べ方だけ書く |
 | 進捗バー（`<progress>`。ガイド O12） | アプリの**すべて**の `<progress>` が `static/src/css/progress.css` の共通の見た目（高さ 6px・角丸 full・レール `--accent-soft`・塗り `--accent`。ブラウザ標準の青い塗り・枠は `appearance: none` で消す）。`aria-label` で名前を付ける。Windows のハイコントラストはシステムの色（`Highlight`・`GrayText`）。予算のメーターだけ、塗りが状態色（[color-rules.md](color-rules.md) §4 の承認済みの例外）。Lit の独自の帯（動画プレイヤーの読み込み）も高さ 6px・角丸 full・`role="progressbar"` と `aria-valuenow` | 値のない（不明な）作業にはバーを出さない（[jobs-screen.md](jobs-screen.md)） |
+| チェックボックス（`input[type=checkbox]`。ガイド §4「フォーム」。#1268） | アプリの**すべて**のチェックボックスが `static/src/css/checkbox.css` の共通の見た目（18px・`rounded-sm`（`--r-sm`）・外枠 1px `--mute`・地は入力欄と同じ `--field`・オンは `--accent` の塗りに `--bone` のチェック。ブラウザ標準の 13 px 前後の箱は `appearance: none` で消す）。`components` レイヤーなので、`sr-only`（選ぶカードの見えない箱）・`mt-1` などのユーティリティが勝つ。無効は不透明度 .5（入力欄と同じ。O7）。フォーカスの輪は `tokens.css` の `@layer base` が出す。Windows のハイコントラストは標準の箱（`forced-colors`）。ラジオは対象外（`accent-color` のまま） | 色は `--mute` / `--accent` / `--bone` / `--field` のトークンだけ（[color-rules.md](color-rules.md)）。検査: `a11y/formstate/formstate_test.go` |
 
 ### 文字（Issue #1037）
 
@@ -74,6 +75,10 @@
 | トースト（O3） | 「保存しました」のような **1 行の短い成功の文だけ**。画面下中央（下から 24）・高さ 40・ピル・`glass-toast`（ライトは `--ink` 地に `--bone` 字、ダークはガラスに `--ink` 字）・同時に 1 つ（新しいものが前を置き換える）・3 秒で自動消去。閉じるボタンも持たない。サーバーが返す成功は `atoms.ToastOOB`（`#toast-region` の中身を置き換える） |
 | インラインアラート（O3） | エラー・業務エラー（403 / 409 / 423・予算超過・LOCK 違反など）・エラー詳細は、ページ上部（`#content` の先頭の `#alert-region`）に `atoms.Alert`（お知らせ / 成功 / 注意 / エラーの 4 種。アイコン＋見出し＋本文）で出す。閉じるまで残る（長い文を読み終えるため。WCAG 2.2.1）。同じ文は重ねない。サーバーは `atoms.ErrorAlertOOB`（`beforeend`）、スクリプトは `lib/alert.ts`（エラーは `#alert-template`、注意は `#alert-warning-template`） |
 | 接続の通知（O3） | 接続が切れた通知（`atoms.ConnectionNotice`）は、警告のアイコン＋文言＋ `border-warning/40` の枠と `bg-warning/10` の地（スナックバー。影なし）。トーストではない。左下に出し（`bottom-20 left-4`。トースト `bottom-6` の上で、重ならない）、幅は `max-w-[calc(100vw-2rem)]`・ボタンは `flex-wrap` で折り返す |
+| 入力欄の無効（O7。#1258） | `Input`・`Select`・`Textarea`（`atoms.fieldClass`）と Lit の入力・セレクト・テキストエリア（タイムラインのクリップ）の無効は不透明度 .5（`disabled:opacity-50`・`disabled:cursor-not-allowed`。ボタンの .4 とは別の値）。画面は欄ごとに別の値を足さない | `a11y/formstate/formstate_test.go` |
+| ボタン型の選択（チャットの選択肢・選択チップ。O7。#1265） | 無効は不透明度 .4（ボタンと同じ。`disabled:opacity-40` / `peer-disabled:opacity-40`）。`pick.Glow`（モデルのカード）はガイドに値が無いので .6 のまま | 〃 |
+| 設定の表の見出し行（§4「テーブル」。#1264） | `thead` に `border-b border-border`（下線 1px）。見出しは `text-xs text-mute font-semibold` | 〃 |
+| カードの中の入れ子の面（§4「カード」。#1266） | エラー・コマンドの `<pre>`（`modelmgr` のエンジン・ランタイムの失敗内容、FaceFusion の手順のコマンド）の地は `bg-bone`（カードの `--surface` と同色にしない）。Light は白のカードの上に bone、Dark は `--surface` の上に `--bone` | 〃 |
 | ボタン（O7） | `font-semibold`・`rounded-md`・無効は不透明度 .4（`disabled:opacity-40`・`disabled:cursor-not-allowed`。リンク型ボタン `LinkButton` / `LinkButtonFor`・Lit の行のボタン・`modelpick` の入力風のボタンも）・小は高さ 32（`min-h-8`）・標準は 40（`min-h-10`）。種類は主（`TonePrimary`）・サブ（`ToneNeutral`。透明＋ `border-border`）・ゴースト（`ToneGhost`）・危険（`ToneDanger`）。`<label>` でファイル選択を開くものなど、ボタンに見える `<button>` でない要素は `atoms.ButtonClass` / `SmallButtonClass` の class を使う |
 | アコーディオン（O8） | native の `<details>`。見出し `<summary>` は SemiBold・`text-sm text-ink`・フォーカスの輪の 1 つの class（`atoms.SummaryClass`）。`<summary>` は配置の class だけを足し、太さ・色は足さない（`a11y/texttest/typography_test` が、`<summary>` が `atoms.SummaryClass` を使うかを見る） |
 | スクロール領域（B1〜B6） | スクロールバーは `static/src/css/scrollbar.css` の 1 つの規則（幅・高さ 8px・矢印なし・丸い `--mute` のつまみ。強制カラー時は OS の標準）。スクロールする領域に、フォーカスできる要素が中に無い（読み取り専用・ボタンが出ない・文字だけ）ことがありうるときは、`tabindex="0"`・名前（`role="region"` と `aria-label`。ログは `role="log"`）・`focus-visible:focus-ring` を付ける。キーボードの ↑ ↓ PageUp PageDown Space Home End で動かせるようにするため（`SettingsTable` の囲み・`#chat-thread`・結果の比較表・Take の比較表・値の選択表・コマンドの `<pre>`） |
@@ -323,6 +328,7 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 | 0.47 | 2026-11-22 | §1 の余白の行に、枠付きのカードを並べる `grid` / `flex-wrap` の間は `gap-3`（密 12）か `gap-4`（標準 16）で、`gap-2`（8）にしないと書いた。単発生成の「やりたいこと」・保存したレシピ・ポーズ・参照画像のピッカー・入力画像の行・質問の選択カードの `gap-2` を `gap-3` にし、入力画像の行は `md:grid-cols-5` を `md:grid-cols-4` にした（カードに役割の選択と強さのスライダーがあり、5 列では幅が足りない）。`a11y/card_gap_test` に `TestSources_CardGridsAreNotGap2` を足した | #1215: 形・余白・線（S2） |
 | 0.48 | 2026-11-22 | 改訂履歴の版が重複していた（0.43 が 2 つ）ので、後ろの 0.43（ドロップ領域）以降を 0.46・0.47 に採番し直し、昇順にした（他の文書にこの文書の版番号を指す参照は無い） | レビュー指摘: 改訂履歴の版の重複と順序 |
 | 0.49 | 2026-12-08 | §9.1 の「?」ヘルプのパネルの例と「見た目」を、`bg-surface border border-border` から `glass`（ライトは今までと同じ見た目・ダークはガラス）に直した | #1253: 統合研磨（仕様と実装の乖離） |
+| 0.50 | 2026-12-08 | 入力欄の無効を .5・ボタン型の選択の無効を .4・設定の表の見出し行の下線・入れ子の `<pre>` の地 `bg-bone`・チェックボックスの共通の見た目（`checkbox.css`）を §1 に足した。Light も変わる（今回は Light も直す指定） | #1258 #1264 #1265 #1266 #1268 |
 
 ## 8. オーナーへの確認事項と決定（2026-10-25: すべて推奨する既定で決定）
 
