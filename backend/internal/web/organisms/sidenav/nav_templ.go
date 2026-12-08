@@ -196,7 +196,7 @@ func menu(s State, folded bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"group sticky top-0 flex h-screen w-14 shrink-0 flex-col gap-4 border-r border-border bg-panel-nav px-2 py-4 md:data-[folded=false]:w-56\"><div class=\"flex items-center justify-between gap-2 px-1 group-data-[folded=true]:justify-center max-md:justify-center\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"group sticky flex w-14 shrink-0 flex-col gap-4 bg-panel-nav glass-nav px-2 py-4 md:data-[folded=false]:w-56\"><div class=\"flex items-center justify-between gap-2 px-1 group-data-[folded=true]:justify-center max-md:justify-center\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

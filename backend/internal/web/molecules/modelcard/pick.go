@@ -40,7 +40,7 @@ func chooseState(c Card) string {
 	if c.Pick != nil && c.Pick.Current {
 		return "border-accent bg-accent-soft"
 	}
-	return "border-border bg-surface"
+	return "border-border bg-card"
 }
 
 // valuesJSON is Values as the attribute the script reads (data-mp-values).

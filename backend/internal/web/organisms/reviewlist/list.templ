@@ -188,7 +188,7 @@ templ reviewCard(projectID string, it Item, oob bool) {
 			<p class="text-sm text-mute">応答はまだ取り込まれていません。</p>
 		}
 		for _, r := range it.Item.Responses {
-			<section class="flex flex-col gap-2 rounded-md bg-surface p-3" aria-label={ "応答 " + r.ReviewerName }>
+			<section class="flex flex-col gap-2 rounded-md bg-card p-3" aria-label={ "応答 " + r.ReviewerName }>
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="text-sm">{ r.ReviewerName }</span>
 					@atoms.Badge(organisms.ReviewDecisionTone(r.Decision), r.Decision.Label())

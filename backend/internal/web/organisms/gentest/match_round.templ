@@ -19,7 +19,7 @@ templ matchRound(r MatchRound, target int) {
 				<img src={ r.ImageURL } alt={ "第 " + itoa(r.N) + " 回の生成結果" } class="h-full w-full rounded-md object-contain" loading="lazy"/>
 			</div>
 		} else {
-			<div class="flex h-40 w-full items-center justify-center rounded-md border border-border bg-surface sm:w-40">
+			<div class="flex h-40 w-full items-center justify-center rounded-md border border-border bg-card sm:w-40">
 				@atoms.BadgeWith(resulttile.Tone(r.Status), r.StatusText, templ.Attributes{"data-testid": "gt-match-round-status"})
 			</div>
 		}

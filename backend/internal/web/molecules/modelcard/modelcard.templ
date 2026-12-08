@@ -18,7 +18,7 @@ templ Tile(icon atoms.IconName) {
 // size, the commercial-use icon and the state. The children (a progress bar, a message, Actions) come under them; what in the children
 // is a control has to be raised above the click area (Actions does).
 templ Item(c Card) {
-	<li id={ c.ID } class={ "relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4 text-sm", pick.OpenFrame } data-card { c.Attrs... }>
+	<li id={ c.ID } class={ "relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 text-sm", pick.OpenFrame } data-card { c.Attrs... }>
 		<div class="flex items-start gap-3">
 			@Tile(c.Icon)
 			<div class="flex min-w-0 flex-1 flex-col gap-1">

@@ -21,7 +21,7 @@ const (
 templ MatchForm(c MatchCompose) {
 	<form
 		id={ ComposeID }
-		class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-6"
+		class="flex flex-col gap-6 rounded-lg border border-border bg-card p-6"
 		hx-post={ paths.GenerationTestPart("match", "estimate") }
 		hx-encoding="multipart/form-data"
 		hx-target={ "#" + ConfirmID }
@@ -136,7 +136,7 @@ templ MatchConfirmCleared() {
 templ MatchBox(b MatchBatch) {
 	<section
 		id={ MatchSlotID }
-		class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-6"
+		class="flex flex-col gap-6 rounded-lg border border-border bg-card p-6"
 		data-testid="gt-match"
 		data-state={ b.StateTone }
 		if !b.Finished {
@@ -220,7 +220,7 @@ templ matchBestPrompt(b MatchBatch) {
 				}
 			</div>
 		</div>
-		<textarea id="gt-match-best-text" readonly rows="3" class="w-full resize-y rounded-md border border-border bg-surface p-2 text-sm text-ink focus-visible:focus-ring" data-testid="gt-match-best-text">{ b.BestPrompt }</textarea>
+		<textarea id="gt-match-best-text" readonly rows="3" class="w-full resize-y rounded-md border border-border bg-surface face-dense p-2 text-sm text-ink focus-visible:focus-ring" data-testid="gt-match-best-text">{ b.BestPrompt }</textarea>
 	</div>
 }
 
@@ -230,7 +230,7 @@ templ MatchWords(f MatchWordsForm) {
 	<div id={ AdjustID } data-testid="gt-match-adjust" hx-swap-oob?={ f.OOB }>
 		if f.BatchID != "" {
 			<form
-				class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-6"
+				class="flex flex-col gap-2 rounded-lg border border-border bg-card p-6"
 				hx-post={ paths.GenerationTestPart("match", "batches", f.BatchID, "adjust") }
 				hx-target={ "#" + ConfirmID }
 				hx-swap="outerHTML"

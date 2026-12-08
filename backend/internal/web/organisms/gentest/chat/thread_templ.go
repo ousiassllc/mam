@@ -95,7 +95,7 @@ func chatPanel(p Panel) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-panel p-3 md:p-4\" role=\"log\" aria-live=\"polite\" aria-relevant=\"additions\" aria-label=\"チャットの会話\" tabindex=\"0\" data-testid=\"gtc-thread\"><article class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-surface px-3 py-2 text-sm\" data-testid=\"gtc-greeting\"><p class=\"whitespace-pre-wrap break-words\">何を作りたいか、話しかけてください。モデルの比べ方や、プロンプトの案、金額の見積りまでお手伝いします。見積りを見て「この内容で実行する」を押すまで、生成は始まりません。</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"flex max-h-[65vh] min-h-56 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-panel p-3 md:p-4\" role=\"log\" aria-live=\"polite\" aria-relevant=\"additions\" aria-label=\"チャットの会話\" tabindex=\"0\" data-testid=\"gtc-thread\"><article class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-card px-3 py-2 text-sm\" data-testid=\"gtc-greeting\"><p class=\"whitespace-pre-wrap break-words\">何を作りたいか、話しかけてください。モデルの比べ方や、プロンプトの案、金額の見積りまでお手伝いします。見積りを見て「この内容で実行する」を押すまで、生成は始まりません。</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -333,7 +333,7 @@ func entry(session string, m Message) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-surface px-3 py-2 text-sm\" data-testid=\"gtc-assistant\"><span class=\"sr-only\">アシスタント: </span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"flex max-w-full flex-col gap-3 self-start rounded-lg border border-border bg-card px-3 py-2 text-sm\" data-testid=\"gtc-assistant\"><span class=\"sr-only\">アシスタント: </span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

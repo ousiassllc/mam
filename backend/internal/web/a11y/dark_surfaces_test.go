@@ -59,8 +59,11 @@ func TestTokens_DarkSurfacesAreTheGuides(t *testing.T) {
 	assert.Equal(t, [3]float64{0x26, 0x26, 0x24}, hex("dark", "row-hover"), "the Dark hovered row is #262624")
 	assert.Equal(t, [3]float64{0x2a, 0x2a, 0x2a}, hex("dark", "accent-soft"), "the Dark selected face is #2a2a2a")
 	assert.Equal(t, hex("dark", "bone"), hex("dark", "letterbox"), "the margin of a video in Dark is --bone, never a pure black")
-	assert.Equal(t, hex("dark", "surface"), hex("dark", "panel"), "a card / panel / list / table is --surface in Dark")
-	assert.Equal(t, hex("dark", "surface"), hex("dark", "panel-nav"), "the side navigation is --surface in Dark")
+	// A card / panel / list is the soft glass in Dark (guide C13), the side navigation the floating glass (C10); the opaque --surface is for dense text only.
+	dark := block(t, darkAttrOpener)
+	for _, want := range []string{"--card: var(--surface-soft);", "--panel: var(--surface-soft);", "--panel-nav: var(--glass-bg);", "--soft-filter: blur(20px) saturate(1.4);", "--soft-border: var(--surface-soft-border);", "--soft-shadow: inset 0 1px 0 var(--surface-soft-highlight);"} {
+		assert.Contains(t, dark, want)
+	}
 
 	// Light is what it was: no fill on a card, the side navigation is --bone, the margin of a video is black, the hovered row #e7e7e5.
 	assert.Equal(t, [3]float64{0xe7, 0xe7, 0xe5}, hex("light", "row-hover"))
@@ -164,10 +167,10 @@ func TestTokens_GlassIsTheGuidesAndFallsBackToTheSurface(t *testing.T) {
 		assert.Contains(t, light, want)
 	}
 	assert.Contains(t, tokensCSS(t), "--shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);", "the Light modal's shadow is --shadow-modal")
-	for _, utility := range []string{"glass", "glass-modal", "glass-bar", "glass-toast"} {
+	for _, utility := range []string{"glass", "glass-modal", "glass-bar", "glass-toast", "glass-nav"} {
 		assert.Contains(t, css, "@utility "+utility+" {")
 	}
-	assert.Equal(t, 4, strings.Count(css, "-webkit-backdrop-filter: var(--glass-filter);"), "each glass utility says the prefixed property too")
+	assert.Equal(t, 5, strings.Count(css, "-webkit-backdrop-filter: var(--glass-filter);"), "each glass utility (and glass-nav) says the prefixed property too")
 }
 
 // The glass is for what floats (guide C10): the modal's <dialog>, the model picker's <dialog>, the help popover and the toast. A card, a panel, a list, a table, the side
@@ -206,7 +209,7 @@ func TestSources_GlassIsOnlyOnFloatingParts(t *testing.T) {
 	}
 	panel, err := os.ReadFile("../molecules/modelpick/panel.templ")
 	require.NoError(t, err)
-	assert.Contains(t, string(panel), "bg-surface", "the in-flow panel of the picker is an opaque face")
+	assert.Contains(t, string(panel), "bg-card", "the in-flow panel of the picker is the soft glass of a panel, not the floating glass")
 	assert.NotContains(t, string(panel), "glass")
 }
 

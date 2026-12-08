@@ -27,12 +27,14 @@ func Render(t *testing.T, c templ.Component) string {
 	return sb.String()
 }
 
-// ReadTokens is static/src/css/tokens.css, the one place the values of the design tokens (colours, type, sizes) are written; the sources only name them.
+// ReadTokens is static/src/css/tokens.css followed by tokens-dark.css, the places where the values of the design tokens (colours, type, sizes) are written; the sources only name them.
 func ReadTokens(t *testing.T) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(testenv.ModuleRoot(t), "static", "src", "css", "tokens.css"))
 	require.NoError(t, err)
-	return string(raw)
+	dark, err := os.ReadFile(filepath.Join(testenv.ModuleRoot(t), "static", "src", "css", "tokens-dark.css"))
+	require.NoError(t, err)
+	return string(raw) + string(dark)
 }
 
 // ColorSources walks the sources Tailwind reads for class names: the Go and templ files of the web package and the

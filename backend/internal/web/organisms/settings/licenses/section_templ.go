@@ -138,7 +138,7 @@ func item(it Item) templ.Component {
 			templ_7745c5c3_Var6 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<li class=\"min-w-0\"><details class=\"min-w-0 rounded-lg border border-border bg-surface\" data-testid=\"license-entry\" hx-get=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<li class=\"min-w-0\"><details class=\"min-w-0 rounded-lg border border-border bg-surface face-dense\" data-testid=\"license-entry\" hx-get=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -20,7 +20,7 @@ export interface SelectionView {
 /** The picked parts, the buttons that join them and the box to say it in words. `tabindex="-1"`: where the focus goes when the button it was on is gone. */
 export function renderSelection(view: SelectionView) {
   const { selection } = view;
-  return html`<div class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3" tabindex="-1" data-selection>
+  return html`<div class="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" tabindex="-1" data-selection>
     ${
       selection.length === 0
         ? html`<p class="text-xs text-mute">Take の帯をドラッグして区間を選ぶと、選んだ順につなぎます。</p>`

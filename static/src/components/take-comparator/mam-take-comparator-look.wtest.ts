@@ -118,7 +118,7 @@ describe('mam-take-comparator: the look (lit-widgets-guide §4, #1092)', () => {
 
     const panel = el.querySelector<HTMLElement>('[data-selection]')!;
     const style = getComputedStyle(panel);
-    expect(panel.className).to.contain('bg-surface');
+    expect(panel.className).to.contain('bg-card');
     expect(style.backgroundColor).to.not.equal('rgba(0, 0, 0, 0)');
     expect(parseFloat(style.borderTopLeftRadius)).to.be.greaterThan(0);
 
