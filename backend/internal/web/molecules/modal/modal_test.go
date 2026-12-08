@@ -84,7 +84,8 @@ func TestFrame_KeepsItsTitleStuckAtTheTopOfTheScrollingDialog(t *testing.T) {
 	h2 := html[strings.Index(html, `<h2 id="mam-modal-title"`):]
 	h2 = h2[:strings.Index(h2, ">")]
 	assert.Contains(t, h2, "sticky top-0")
-	assert.Contains(t, h2, "bg-surface", "the body scrolls under an opaque title")
+	assert.Contains(t, h2, "glass-bar", "the body scrolls under the title: --surface in Light, the blurred glass in Dark")
+	assert.NotContains(t, h2, "bg-surface", "a flat fill would not be the glass in Dark")
 	assert.Less(t, strings.Index(html, "結果"), strings.Index(html, "<p>本文</p>"))
 }
 

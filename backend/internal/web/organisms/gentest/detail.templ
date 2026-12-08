@@ -160,10 +160,10 @@ templ DetailSection(d Detail, inModal bool) {
 // the modal closes on a `data-modal-close` element). A video is not, because a click on it plays and pauses it; the page has nothing to close.
 templ detailMedia(c resulttile.Card, inModal bool) {
 	if c.FileURL != "" && c.Video {
-		<video class="max-h-[70vh] w-full rounded-md bg-black object-contain" src={ c.FileURL } controls preload="metadata"></video>
+		<video class="max-h-[70vh] w-full rounded-md bg-letterbox object-contain" src={ c.FileURL } controls preload="metadata"></video>
 	} else if c.FileURL != "" {
 		<img
-			class={ "max-h-[70vh] w-full rounded-md bg-black object-contain", templ.KV("cursor-zoom-out", inModal) }
+			class={ "max-h-[70vh] w-full rounded-md bg-letterbox object-contain", templ.KV("cursor-zoom-out", inModal) }
 			src={ c.FileURL }
 			alt={ c.Prompt }
 			data-modal-close?={ inModal }

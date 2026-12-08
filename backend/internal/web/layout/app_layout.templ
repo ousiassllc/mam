@@ -57,6 +57,7 @@ templ AppLayoutAt(title, csrfToken, canonical string, nav sidenav.State) {
 			<script type="module" src={ paths.StaticApp }></script>
 		</head>
 		<body class="min-h-screen overscroll-none bg-bone text-ink">
+			@Ground()
 			@Shell(nav) {
 				{ children... }
 			}
@@ -87,11 +88,23 @@ templ Shell(nav sidenav.State) {
 	if !nav.Hidden {
 		<a href="#content" class="sr-only rounded-md bg-accent-soft px-3 py-2 text-sm text-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-toast focus-visible:focus-ring">本文へ</a>
 	}
-	<div class="flex min-h-screen">
+	<div class="relative flex min-h-screen">
 		@sidenav.Nav(nav)
 		<div id="content" class="min-w-0 flex-1">
 			<div id="alert-region" class="sticky top-0 z-sticky flex flex-col gap-2 px-4 pt-4 empty:hidden md:px-6"></div>
 			{ children... }
 		</div>
+	</div>
+}
+
+// Ground is the ground of Dark (static/src/css/ground.css; guide §1 "ダーク背景"): the lights at the top right and the bottom left, the fades at the top and the bottom and the grain, in one fixed container that
+// ignores the pointer. It is first in <body>, so the shell (positioned, after it) lies over it; Light does not draw it (display: none).
+templ Ground() {
+	<div class="ground" aria-hidden="true" data-testid="ground">
+		<div class="ground-light-top"></div>
+		<div class="ground-light-bottom"></div>
+		<div class="ground-fade-top"></div>
+		<div class="ground-fade-bottom"></div>
+		<div class="ground-grain"></div>
 	</div>
 }

@@ -20,8 +20,8 @@ const (
 	// LabelTheme names the button that switches between the Light and the Dark theme (static/src/components/theme).
 	LabelTheme = "ライト / ダークを切り替える"
 
-	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring motion-reduce:transition-none"
-	idleClass   = " border-transparent text-ink"
+	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none"
+	idleClass   = " border-transparent text-ink hover:bg-row-hover"
 	activeClass = " border-accent bg-accent-soft text-ink"
 	// labelClass hides the text of an entry visually, not from assistive technology, when the menu is folded and on a narrow
 	// window (icons only there; the fold button is hidden too).
@@ -61,7 +61,7 @@ templ menu(s State, folded bool) {
 		data-cookie-folded={ navstate.Folded }
 		data-label-fold={ LabelFold }
 		data-label-open={ LabelOpen }
-		class="group sticky top-0 flex h-screen w-14 shrink-0 flex-col gap-4 border-r border-border bg-bone px-2 py-4 md:data-[folded=false]:w-56"
+		class="group sticky flex w-14 shrink-0 flex-col gap-4 bg-panel-nav glass-nav px-2 py-4 md:data-[folded=false]:w-56"
 	>
 		<div class="flex items-center justify-between gap-2 px-1 group-data-[folded=true]:justify-center max-md:justify-center">
 			@brand()
@@ -74,7 +74,7 @@ templ menu(s State, folded bool) {
 				title={ foldLabel(folded) }
 				data-testid="sidenav-toggle"
 				data-ripple
-				class="rounded-md p-2 text-mute transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring max-md:hidden motion-reduce:transition-none"
+				class="rounded-md p-2 text-mute transition-colors hover:bg-row-hover hover:text-ink focus-visible:focus-ring max-md:hidden motion-reduce:transition-none"
 			>
 				<span class="group-data-[folded=true]:hidden">
 					@atoms.Icon(atoms.IconPanelClose, "size-icon-md")
@@ -87,9 +87,11 @@ templ menu(s State, folded bool) {
 		<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden">
 			@list(Screens(), s.mark, "sidenav-screens", "")
 			if s.ModelManager != nil {
-				<div class="flex flex-col gap-1 border-t border-border pt-3">
-					<p id="sidenav-mm" class="truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only">モデルマネージャー</p>
-					@mmList(*s.ModelManager)
+				<div class="flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3">
+					<p id="sidenav-mm" class="shrink-0 truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only">モデルマネージャー</p>
+					<div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="sidenav-mm-scroll" data-scroll-fade>
+						@mmList(*s.ModelManager)
+					</div>
 				</div>
 			}
 			if s.Project != nil {
@@ -107,7 +109,7 @@ templ menu(s State, folded bool) {
 			aria-label={ LabelTheme }
 			title={ LabelTheme }
 			data-testid="theme-toggle"
-			class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-mute transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring motion-reduce:transition-none max-md:justify-center"
+			class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-mute transition-colors hover:bg-row-hover hover:text-ink focus-visible:focus-ring motion-reduce:transition-none max-md:justify-center"
 		>
 			@atoms.Icon(atoms.IconTheme, "size-icon-md")
 			<span class="max-md:sr-only group-data-[folded=true]:sr-only">{ LabelTheme }</span>

@@ -12,7 +12,7 @@ import (
 templ ProposalCard(p Proposal) {
 	<section
 		id={ ID(p.ID) }
-		class="flex flex-col gap-3 rounded-lg border border-mute p-3 md:p-4"
+		class="flex flex-col gap-3 rounded-lg border border-mute bg-panel p-3 md:p-4"
 		data-testid="gtc-proposal"
 		data-state={ p.State }
 		if p.Swap {
@@ -33,7 +33,7 @@ templ ProposalCard(p Proposal) {
 				<li class="rounded-md bg-accent-soft px-2 py-1">
 					<span class="whitespace-pre-wrap break-words">{ t.Text }</span>
 					if t.Negative != "" {
-						<span class="block whitespace-pre-wrap break-words text-xs text-mute">ネガティブ: { t.Negative }</span>
+						<span class="block whitespace-pre-wrap break-words text-xs text-mute-on-soft">ネガティブ: { t.Negative }</span>
 					}
 				</li>
 			}
@@ -107,7 +107,7 @@ templ ProposalCard(p Proposal) {
 templ ResultBlock(r Result) {
 	<section
 		id={ ResultID(r.BatchID) }
-		class="flex flex-col gap-3 rounded-lg border border-border p-3 md:p-4"
+		class="flex flex-col gap-3 rounded-lg border border-border bg-panel p-3 md:p-4"
 		data-testid="gtc-result"
 		data-state={ r.State }
 		if !r.Finished {

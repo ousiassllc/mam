@@ -112,7 +112,7 @@ templ partField(p Part) {
 // installSteps is how to install FaceFusion by hand: the five steps of its official guide (https://docs.facefusion.io/installation), each command in a block of its
 // own. It is open while FaceFusion is not found. mam fetches nothing: it says so before the steps.
 templ installSteps(d Data) {
-	<details id={ StepsID } class="rounded-lg border border-border px-3 py-2" data-testid="mm-facefusion-steps" open?={ !d.Ready }>
+	<details id={ StepsID } class="rounded-lg border border-border bg-panel px-3 py-2" data-testid="mm-facefusion-steps" open?={ !d.Ready }>
 		<summary class={ atoms.SummaryClass }>FaceFusion の入れ方</summary>
 		<div class="mt-2 flex flex-col gap-3 text-sm">
 			<p class="text-ink">
@@ -157,5 +157,5 @@ templ installSteps(d Data) {
 
 // command is one command to copy: a block of its own that can be reached by the keyboard and read by its name.
 templ command(text string) {
-	<pre class="overflow-x-auto rounded-md bg-surface px-3 py-2 text-sm focus-visible:focus-ring" tabindex="0" role="region" aria-label={ "コマンド: " + text } data-testid="mm-facefusion-cmd"><code>{ text }</code></pre>
+	<pre class="overflow-x-auto rounded-md bg-surface face-dense px-3 py-2 text-sm focus-visible:focus-ring" tabindex="0" role="region" aria-label={ "コマンド: " + text } data-testid="mm-facefusion-cmd"><code>{ text }</code></pre>
 }

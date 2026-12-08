@@ -159,7 +159,7 @@ func TestCardItem_MarksComeBeforeTheStateAndAreBadgesWithWords(t *testing.T) {
 	}
 	html := render(t, settingsui.CardItem(card))
 
-	assert.Contains(t, html, `class="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-4 chosen"`)
+	assert.Contains(t, html, `class="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 chosen"`)
 	assert.Less(t, strings.Index(html, "非公式"), strings.Index(html, "商用注意"))
 	assert.Less(t, strings.Index(html, "商用注意"), strings.Index(html, "オフ"))
 

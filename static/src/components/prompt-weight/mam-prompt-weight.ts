@@ -167,7 +167,7 @@ export class MamPromptWeight extends LitElement {
     const notes = facts ? (this.notice ? [...notesOf(facts), this.notice] : notesOf(facts)) : [];
     const noteID = `${this.id || 'gt-weight'}-note`;
     return html`<div
-      class=${r ? 'flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs text-ink' : 'sr-only'}
+      class=${r ? 'flex flex-col gap-2 rounded-md border border-border bg-card p-2 text-xs text-ink' : 'sr-only'}
       data-testid="gt-weight-bar"
       @mousedown=${(e: Event) => e.preventDefault()}
     >

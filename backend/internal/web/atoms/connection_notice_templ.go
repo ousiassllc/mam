@@ -11,7 +11,9 @@ import templruntime "github.com/a-h/templ/runtime"
 // ConnectionNotice is the one definition of the "connection lost" notice's markup, shown when a
 // WebSocket has used up its reconnection attempts. The page shell embeds it once as
 // <template id="connection-notice-template">; static/src/components/lib/ui/connection-notice.ts clones
-// it, fills data-connection-lost-message and wires the two buttons (data-action).
+// it, fills data-connection-lost-message and wires the two buttons (data-action). The notice floats over the page (position: fixed) and its
+// warning colour is a 10% tint, so the outer element is the opaque face of Dark (bg-panel: --surface in Dark, transparent in Light) and the tinted box
+// is inside it; the script clones the outer element (firstElementChild) and marks it data-connection-lost.
 func ConnectionNotice() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -33,7 +35,7 @@ func ConnectionNotice() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pointer-events-auto flex max-w-full flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning\" role=\"alert\" data-connection-lost=\"\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pointer-events-auto max-w-full rounded-md bg-panel\" role=\"alert\" data-connection-lost=\"\"><div class=\"flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -53,7 +55,7 @@ func ConnectionNotice() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

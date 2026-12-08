@@ -8,15 +8,15 @@ import (
 
 // ProjectList lists the Projects, newest first.
 templ ProjectList(projects []domain.Project) {
-	<ul id="project-list" class="mt-4 divide-y divide-border rounded-lg border border-border">
+	<ul id="project-list" class="mt-4 divide-y divide-border rounded-lg border border-border bg-panel">
 		if len(projects) == 0 {
 			<li class="px-4 py-6 text-center text-sm text-ink">まだプロジェクトがありません。上の入力欄から作りたい動画を伝えてください。</li>
 		}
 		for _, p := range projects {
 			<li>
-				<a class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-accent-soft" href={ templ.SafeURL(paths.Project(p.ID)) }>
+				<a class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-row-hover" href={ templ.SafeURL(paths.Project(p.ID)) }>
 					<span class="truncate" title={ p.Name }>{ p.Name }</span>
-					<span class="flex shrink-0 items-center gap-3 text-xs text-mute">
+					<span class="flex shrink-0 items-center gap-3 text-xs text-mute-on-soft">
 						@atoms.Badge(stateTone(p.State), stateLabel(p.State))
 						<time datetime={ p.CreatedAt.Format("2006-01-02T15:04:05Z07:00") }>{ p.CreatedAt.Local().Format("2006/01/02 15:04") }</time>
 					</span>

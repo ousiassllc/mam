@@ -138,7 +138,7 @@ func Panel(u Used) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if len(u.Rows) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<details class=\"rounded-lg border border-border p-3 text-sm\" data-testid=\"gt-used\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<details class=\"rounded-lg border border-border bg-panel p-3 text-sm\" data-testid=\"gt-used\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

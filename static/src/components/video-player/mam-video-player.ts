@@ -225,7 +225,7 @@ export class MamVideoPlayer extends LitElement {
     return html`
       <div class="flex flex-col gap-1" @keydown=${this.onKey}>
         <video
-          class="max-h-80 w-full rounded-md border border-border bg-black"
+          class="max-h-80 w-full rounded-md border border-border bg-letterbox"
           src=${this.videoSrc}
           poster=${this.poster || nothing}
           preload="metadata"

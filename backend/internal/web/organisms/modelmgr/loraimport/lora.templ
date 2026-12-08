@@ -65,7 +65,7 @@ templ pickForm(p Panel) {
 			data-testid="mm-lora-zone"
 		>
 			<label for="mm-lora-file" class={ atoms.ButtonClass(atoms.TonePrimary), "cursor-pointer peer-focus-visible:focus-ring" } data-ripple data-testid="mm-lora-choose">ファイルを追加</label>
-			<span class="text-mute">またはここに .safetensors のファイルをドロップ（{ p.MaxText } まで）</span>
+			<span class="text-mute-on-soft">またはここに .safetensors のファイルをドロップ（{ p.MaxText } まで）</span>
 			<span class="text-sm text-ink">手元に保存した LoRA を、この PC の中の Nefos Video に取り込みます。ネットには送りません。取り込んだだけでは生成は始まりません。</span>
 		</div>
 		<p class="mt-2 text-sm text-danger" role="alert" data-lora-error data-testid="mm-lora-client-error" hidden></p>
@@ -89,7 +89,7 @@ templ stagedForm(s Staged) {
 		data-testid="mm-lora-staged"
 	>
 		<input type="hidden" name={ FieldToken } value={ s.Token }/>
-		<div class="flex flex-col gap-1 rounded-lg border border-border p-3 text-sm" data-testid="mm-lora-file-facts">
+		<div class="flex flex-col gap-1 rounded-lg border border-border bg-panel p-3 text-sm" data-testid="mm-lora-file-facts">
 			<p class="break-all">{ s.OriginalName }</p>
 			<p class="text-sm text-mute"><span class="font-mono tabular-nums">{ s.Size }</span>・SHA-256 { s.SHA256 }…</p>
 			if s.Title != "" {
@@ -200,7 +200,7 @@ func licenseWords(it Item) string {
 
 // itemCard is one LoRA the user added: what is known of it (未設定 / 不明 where nothing is), the form that edits it, and the delete button.
 templ itemCard(it Item) {
-	<li class="flex flex-col gap-2 rounded-lg border border-border p-3" data-testid="mm-lora-item" data-path={ it.Path } data-commercial={ it.License.Answer() }>
+	<li class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-3" data-testid="mm-lora-item" data-path={ it.Path } data-commercial={ it.License.Answer() }>
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<span class="flex flex-wrap items-center gap-2">
 				<strong class="break-all text-sm">{ it.Name }</strong>

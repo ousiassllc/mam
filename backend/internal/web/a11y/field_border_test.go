@@ -21,30 +21,42 @@ import (
 
 // tokenValue is the colour of a design token (--mute, --bone, ...) in a theme, read from static/src/css/tokens.css, the one place
 // the values are written: the `:root` block is the Light theme and the `:root[data-theme="dark"]` block the Dark one (a token the
-// Dark block does not set is the same in both).
+// Dark block does not set is the same in both). A value that is var(--other) is followed to that token.
 func tokenValue(t *testing.T, theme, name string) [3]float64 {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
-	require.NoError(t, err)
-	css := string(raw)
+	css := tokensCSS(t)
 	blocks := []string{css[strings.Index(css, ":root {"):]}
 	if theme == "dark" {
 		blocks = []string{css[strings.Index(css, `:root[data-theme="dark"] {`):], blocks[0]}
 	}
 	for _, block := range blocks {
 		block = block[:strings.Index(block, "}")]
-		if m := regexp.MustCompile(`--` + name + `:\s*#([0-9a-fA-F]{6});`).FindStringSubmatch(block); m != nil {
-			var rgb [3]float64
-			for i := range rgb {
-				v, err := strconv.ParseUint(m[1][2*i:2*i+2], 16, 8)
-				require.NoError(t, err)
-				rgb[i] = float64(v)
-			}
-			return rgb
+		m := regexp.MustCompile(`--` + name + `:\s*(?:#([0-9a-fA-F]{6})|var\(--([a-z-]+)\));`).FindStringSubmatch(block)
+		if m == nil {
+			continue
 		}
+		if m[2] != "" {
+			return tokenValue(t, theme, m[2])
+		}
+		var rgb [3]float64
+		for i := range rgb {
+			v, err := strconv.ParseUint(m[1][2*i:2*i+2], 16, 8)
+			require.NoError(t, err)
+			rgb[i] = float64(v)
+		}
+		return rgb
 	}
 	t.Fatalf("tokens.css has no --%s for the %s theme", name, theme)
 	return [3]float64{}
+}
+
+func tokensCSS(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
+	require.NoError(t, err)
+	dark, err := os.ReadFile("../../../../static/src/css/tokens-dark.css")
+	require.NoError(t, err)
+	return string(raw) + string(dark)
 }
 
 func luminance(channel float64) float64 {
@@ -67,7 +79,7 @@ func contrast(a, b [3]float64) float64 {
 
 var (
 	borderRe = regexp.MustCompile(`\bborder-(mute|border|danger)(/\d+)?\b`)
-	bgRe     = regexp.MustCompile(`\bbg-(bone|surface)\b`)
+	bgRe     = regexp.MustCompile(`\bbg-(bone|surface|field)\b`)
 )
 
 // assertFieldBorder fails when class draws a field border under 3:1 (WCAG 1.4.11) on its own fill, or on the surface
@@ -145,5 +157,29 @@ func TestModelPickField_BorderIs3To1WhenInvalid(t *testing.T) {
 // cards and dividers) is not a field border.
 func TestTokens_MuteIsAFieldBorderInBothThemes(t *testing.T) {
 	assertFieldBorder(t, "border-mute bg-surface", "mute on surface")
+	assertFieldBorder(t, "border-mute bg-field", "mute on field")
 	assert.Less(t, contrast(tokenValue(t, "light", "border"), tokenValue(t, "light", "surface")), 3.0, "--border is a hairline, not a field edge")
+}
+
+// A field is --field: --bone in Light as it was, the card's own --surface in Dark, so it does not dip below the card it sits in (guide §4 "フォーム": --surface
+// ground; #1257). Computed from tokens.css, so no reload is needed to see it. A new <input> / <select> / <textarea> (templ, Go or Lit) or a field-bordered
+// control (border-mute, fieldBorder) on --bone would bring the dip back.
+func TestFields_AreTheFieldFillNotThePage(t *testing.T) {
+	assert.Equal(t, tokenValue(t, "light", "bone"), tokenValue(t, "light", "field"), "the Light field did not change")
+	assert.Equal(t, tokenValue(t, "dark", "surface"), tokenValue(t, "dark", "field"), "the Dark field is the face of the card it sits in")
+	assert.Contains(t, tokensCSS(t), "--color-field: var(--field);")
+	tag := regexp.MustCompile(`(?s)<(?:input|select|textarea)\b[^<]*`)
+	edge := regexp.MustCompile(`border-mute|border-danger|fieldBorder\(`)
+	for _, path := range uisrc.ColorSources(t) {
+		src, err := os.ReadFile(path)
+		require.NoError(t, err)
+		for _, m := range tag.FindAllString(string(src), -1) {
+			assert.NotContains(t, m, "bg-bone", "%s: an input on the page's --bone: use bg-field", path)
+		}
+		for n, line := range strings.Split(string(src), "\n") {
+			if edge.MatchString(line) {
+				assert.NotContains(t, line, "bg-bone", "%s:%d: a field edge on the page's --bone: use bg-field", path, n+1)
+			}
+		}
+	}
 }

@@ -16,6 +16,10 @@ const (
 // LINK_BUTTON of static/src/components/lib/ui/button.ts, for the Lit parts (a11y/shape_test.go holds the two together).
 const linkButtonClass = "text-sm text-mute underline transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
 
+// linkButtonOnSoftClass is linkButtonClass for a button that stands on the selected face or a hovered row: the text is --mute-on-soft there (C6; the numbers are in
+// tokens.css, Light keeps --mute). a11y/shape_test.go holds it to linkButtonClass with that one word changed.
+const linkButtonOnSoftClass = "text-sm text-mute-on-soft underline transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+
 func buttonClass(tone ButtonTone, small bool) string {
 	// SemiBold, --r-md, disabled at opacity .4; a small button is 32 high and the others 40 (the UI guide, O7).
 	base := "inline-flex items-center justify-center rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none "
@@ -90,6 +94,11 @@ templ SmallButtonFor(tone ButtonTone, label, subject string, attrs templ.Attribu
 // LinkButtonFor is the LinkButton of one row of a list, named after the row like SmallButtonFor.
 templ LinkButtonFor(label, subject string, attrs templ.Attributes) {
 	<button class={ linkButtonClass } aria-label={ RowLabel(label, subject) } { attrs... }>{ label }</button>
+}
+
+// LinkButtonOnSoftFor is the LinkButtonFor of a row that lies on the selected face (a Take under the selected Shot card) or a hovered row: its text is --mute-on-soft (C6).
+templ LinkButtonOnSoftFor(label, subject string, attrs templ.Attributes) {
+	<button class={ linkButtonOnSoftClass } aria-label={ RowLabel(label, subject) } { attrs... }>{ label }</button>
 }
 
 // SmallButtonLinkFor is a link that looks like the SmallButtonFor of one row of a list (the page the row opens): its

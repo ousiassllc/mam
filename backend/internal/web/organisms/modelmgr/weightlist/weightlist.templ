@@ -46,7 +46,7 @@ templ List(w Weights) {
 
 templ item(a Asset) {
 	{{ stTone, stLabel := assetStateBadge(a.State) }}
-	<li class="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3" data-testid="mm-runtime-asset" data-commercial={ a.License.Commercial } data-state={ a.State }>
+	<li class="flex flex-col gap-1 rounded-lg border border-border bg-card p-3" data-testid="mm-runtime-asset" data-commercial={ a.License.Commercial } data-state={ a.State }>
 		<div class="flex flex-wrap items-center gap-2">
 			<span class="text-ink">{ a.Name }</span>
 			if !a.Required {

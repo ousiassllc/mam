@@ -423,7 +423,7 @@ func IssuedModal(t NewToken) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" aria-label=\"発行したトークン\" spellcheck=\"false\" autocomplete=\"off\" data-testid=\"mcp-issued-value\" class=\"min-w-0 flex-1 select-all rounded-md border border-border bg-bone px-2 py-2 font-mono text-sm text-ink focus-visible:focus-ring\"> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" aria-label=\"発行したトークン\" spellcheck=\"false\" autocomplete=\"off\" data-testid=\"mcp-issued-value\" class=\"min-w-0 flex-1 select-all rounded-md border border-border bg-field px-2 py-2 font-mono text-sm text-ink focus-visible:focus-ring\"> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

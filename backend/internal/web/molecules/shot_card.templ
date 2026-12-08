@@ -154,7 +154,7 @@ templ TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bo
 		<span class="flex shrink-0 items-center gap-2">
 			if t.Usable() {
 				if t.Selectable() {
-					@atoms.LinkButtonFor("選択", takeName(t, n), templ.Attributes{
+					@atoms.LinkButtonOnSoftFor("選択", takeName(t, n), templ.Attributes{
 						"type":      "button",
 						"hx-post":   takeActionURL(t.ID, "select"),
 						"hx-target": shotTarget(t.ShotID),
@@ -162,7 +162,7 @@ templ TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bo
 						"hx-vals":   selectedVals(selected),
 					})
 				}
-				@atoms.LinkButtonFor("除外", takeName(t, n), templ.Attributes{
+				@atoms.LinkButtonOnSoftFor("除外", takeName(t, n), templ.Attributes{
 					"type":       "button",
 					"hx-delete":  paths.Take(t.ID),
 					"hx-target":  shotTarget(t.ShotID),
@@ -213,7 +213,7 @@ func storyboardRows(f domain.ShotStoryboard) [][2]string {
 templ ShotCard(d ShotCardData) {
 	<li
 		id={ "shot-" + d.Shot.ID }
-		class={ "rounded-lg border p-3", templ.KV("border-accent bg-accent-soft", d.Selected), templ.KV("border-border bg-surface", !d.Selected) }
+		class={ "rounded-lg border p-3", templ.KV("border-accent bg-accent-soft", d.Selected), templ.KV("border-border bg-card", !d.Selected) }
 		if d.Selected {
 			aria-current="true"
 		}
@@ -234,7 +234,7 @@ templ ShotCard(d ShotCardData) {
 				hx-swap="outerHTML"
 				hx-push-url="true"
 			>{ shotName(d.Shot) }</a>
-			<span class="flex items-center gap-2 text-xs text-mute">
+			<span class="flex items-center gap-2 text-xs text-mute-on-soft">
 				<a href={ templ.SafeURL(inspectorURL(d.Shot.ID)) } class="underline hover:text-ink">Inspector</a>
 				<span>{ secondsText(d.Shot.Duration) }</span>
 				if d.Shot.State == domain.ShotGenerating {
@@ -255,7 +255,7 @@ templ ShotCard(d ShotCardData) {
 		if d.Selected && d.Storyboard != nil {
 			<dl class="mt-2 grid grid-cols-[4rem_1fr] gap-x-2 gap-y-1 text-sm">
 				for _, row := range storyboardRows(*d.Storyboard) {
-					<dt class="text-mute">{ row[0] }</dt>
+					<dt class="text-mute-on-soft">{ row[0] }</dt>
 					<dd class="whitespace-pre-wrap break-words">{ row[1] }</dd>
 				}
 			</dl>
@@ -273,10 +273,10 @@ templ ShotCard(d ShotCardData) {
 				}
 			</ul>
 			if len(d.Takes) > 1 {
-				<a href={ templ.SafeURL(takeComparisonURL(d.Shot.ID)) } class="mt-1 inline-block text-sm text-mute underline hover:text-ink">Take 比較</a>
+				<a href={ templ.SafeURL(takeComparisonURL(d.Shot.ID)) } class="mt-1 inline-block text-sm text-mute-on-soft underline hover:text-ink">Take 比較</a>
 			}
 		} else if d.Selected {
-			<p class="mt-2 text-sm text-mute">Take はまだありません。</p>
+			<p class="mt-2 text-sm text-mute-on-soft">Take はまだありません。</p>
 		}
 	</li>
 }

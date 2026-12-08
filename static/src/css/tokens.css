@@ -4,7 +4,8 @@
  * a Tailwind palette class or a raw colour anywhere else fails backend/internal/web/a11y/color_allowlist_test.go.
  *
  * The theme: Light is `:root`; Dark is `[data-theme="dark"]`, and `prefers-color-scheme: dark` while the page has no data-theme of its
- * own (the cookie of the theme button, backend/internal/web/themestate, writes one). The values are the guide's, for both.
+ * own (the cookie of the theme button, backend/internal/web/themestate, writes one). The values are the guide's, for both; Dark is tokens-dark.css (the two blocks say the same:
+ * a11y/dark_surfaces_test.go compares them).
  */
 
 :root {
@@ -18,6 +19,44 @@
   --accent: #050505;
   --accent-soft: #e7e7e5;
   --focus: #4a72d0;
+
+  /* Row hover (a list row, a link card): #e7e7e5 in Light as it was, #262624 in Dark (not the selected face --accent-soft). A button's hover stays hover:bg-accent-soft. */
+  --row-hover: #e7e7e5;
+  /* Supporting text on a hovered row or a selected face: Dark --mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, #9b9b9e is 5.47:1 / 5.18:1. Light keeps --mute. */
+  --mute-on-soft: var(--mute);
+  /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
+     --card the white --surface, --panel no fill, and no filter, edge or highlight. Only the dense faces (a log, a code block, a long field, a long table, the license text) stay the opaque --surface. */
+  --card: var(--surface);
+  --panel: transparent;
+  --soft-border: var(--border);
+  --soft-shadow: none;
+  --soft-filter: none;
+  /* The opaque face of a dense text (face-dense, glass.css): no edge and no highlight in Light, as it was; --surface-border and --surface-highlight in Dark. */
+  --dense-border: var(--border);
+  --dense-ring: none;
+  --dense-highlight: none;
+  /* The side navigation floats (glass-nav, glass.css): the fill of Light as it was (--bone, the edge on its right only, flush to the screen), the glass in Dark (inset from the screen edges, all four edges). */
+  --panel-nav: var(--bone);
+  --nav-inset: 0px;
+  --nav-radius: 0px;
+  --nav-border: var(--border);
+  --nav-border-width: 0 1px 0 0;
+  /* The ground of Dark (ground.css) is not drawn in Light. */
+  --ground-display: none;
+  /* The fill of an input, a select, a textarea and the button of the model picker (bg-field; guide §4 "フォーム": --surface): --bone in Light as it was, the opaque --surface in Dark, so a field in a card does not dip below it. */
+  --field: var(--bone);
+  /* The margin of a video or a picture (bg-letterbox): black in Light, --bone in Dark, never a pure black there (guide C8). */
+  --letterbox: #000000;
+  /* Glass (guide C10; glass.css): the parts that float, in Dark only. Light resolves each to what the part was: --surface, --border, --shadow-modal (none for a popover), no filter, the --ink toast. */
+  --glass-bg: var(--surface);
+  --glass-border: var(--border);
+  --glass-shadow: none;
+  --glass-shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);
+  --glass-filter: none;
+  --glass-bar-bg: var(--surface);
+  --toast-bg: var(--ink);
+  --toast-fg: var(--bone);
+  --toast-border: none;
 
   --success: #3d5c4a;
   --warning: #7a6a3a;
@@ -36,7 +75,7 @@
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 35%, var(--mute));
   --scrollbar-thumb-active: color-mix(in srgb, var(--ink) 65%, var(--mute));
 
-  /* The scrim behind a modal (O1): black in both themes. */
+  /* The scrim behind a modal (O1): black in both themes (a veil over the page, not a surface). */
   --scrim: rgb(0 0 0 / 0.7);
 
   /* Motion (M1): hover is colour / background only, in --motion-base. */
@@ -64,46 +103,8 @@
   --gap-inline: 0.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    --ink: #ffffff;
-    --bone: #050505;
-    --mute: #8b8b8e;
-    --surface: #141414;
-    --border: #2a2a2a;
-    --accent: #f5f5f4;
-    --accent-soft: #2a2a2a;
-    --focus: #60a5fa;
-
-    --success: #8fafa0;
-    --warning: #c4b87a;
-    --danger: #c49a9a;
-    --info: #9aabbc;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --ink: #ffffff;
-  --bone: #050505;
-  --mute: #8b8b8e;
-  --surface: #141414;
-  --border: #2a2a2a;
-  --accent: #f5f5f4;
-  --accent-soft: #2a2a2a;
-  --focus: #60a5fa;
-
-  --success: #8fafa0;
-  --warning: #c4b87a;
-  --danger: #c49a9a;
-  --info: #9aabbc;
-}
-
 /* Tailwind: the guide's tokens are the only colours (the default palette is switched off), so a class of a palette shade
-   (a neutral, an indigo, ...) does not compile. black is the letterbox of a video and the scrim of a modal, which are black in both themes. */
+   (a neutral, an indigo, ...) does not compile, and neither does a pure black class: the margin of a video is bg-letterbox (black in Light, --bone in Dark; guide C8). */
 @theme inline {
   --color-*: initial;
   --color-ink: var(--ink);
@@ -118,7 +119,12 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
-  --color-black: #000000;
+  --color-row-hover: var(--row-hover);
+  --color-mute-on-soft: var(--mute-on-soft);
+  --color-panel-nav: var(--panel-nav);
+  /* bg-panel / bg-card are utilities of glass.css (a fill and the soft glass in Dark), so the theme names no colour for them. */
+  --color-field: var(--field);
+  --color-letterbox: var(--letterbox);
 }
 
 /* The fonts of the guide (T1; the files are dist/fonts.css, written by static/fonts.mjs): Sora for Latin text, Noto Sans JP for
@@ -238,30 +244,4 @@
 @utility size-icon-xl {
   width: var(--icon-xl);
   height: var(--icon-xl);
-}
-
-/* The layers of the page (O4): a utility per layer, so that no source writes a bare z-10. */
-@utility z-dropdown {
-  z-index: var(--z-dropdown);
-}
-
-@utility z-sticky {
-  z-index: var(--z-sticky);
-}
-
-@utility z-drawer {
-  z-index: var(--z-drawer);
-}
-
-/* Inside one part, above a sibling that covers it (the click area of a card): not a layer of the page. */
-@utility z-raised {
-  z-index: 1;
-}
-
-@utility z-modal {
-  z-index: var(--z-modal);
-}
-
-@utility z-toast {
-  z-index: var(--z-toast);
 }

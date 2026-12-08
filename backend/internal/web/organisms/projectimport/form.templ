@@ -14,7 +14,7 @@ type Data struct {
 templ Form(d Data) {
 	<form
 		id="project-import-form"
-		class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm"
+		class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-panel p-3 text-sm"
 		hx-post={ paths.ProjectImport() }
 		hx-encoding="multipart/form-data"
 		hx-target="this"

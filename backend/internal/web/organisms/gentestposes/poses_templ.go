@@ -72,7 +72,7 @@ func Dialog() templ.Component {
 			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog data-gt-pose-dialog aria-labelledby=\"gt-pose-title\" data-testid=\"gt-pose-dialog\" class=\"m-auto w-[min(56rem,94vw)] max-h-[88vh] overflow-y-auto rounded-xl shadow-modal border border-border bg-surface p-4 text-ink\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><h2 id=\"gt-pose-title\" class=\"text-sm font-semibold\">ポーズを選ぶ</h2>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog data-gt-pose-dialog aria-labelledby=\"gt-pose-title\" data-testid=\"gt-pose-dialog\" class=\"m-auto w-[min(56rem,94vw)] max-h-[88vh] overflow-y-auto rounded-xl glass-modal p-4 text-ink\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><h2 id=\"gt-pose-title\" class=\"text-sm font-semibold\">ポーズを選ぶ</h2>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -338,7 +338,7 @@ func InstallPanel(w Wire, in Install) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, l := range in.Licenses {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<li class=\"flex flex-col gap-1 rounded-lg border border-border p-2\"><p class=\"flex flex-wrap items-center gap-2 text-ink\"><span class=\"\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<li class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-2\"><p class=\"flex flex-wrap items-center gap-2 text-ink\"><span class=\"\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -959,7 +959,7 @@ func adultSection(w Wire, a AdultOffer) templ.Component {
 			templ_7745c5c3_Var45 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<section class=\"flex flex-col gap-2 rounded-lg border border-border p-3 text-sm\" data-testid=\"gt-pose-adult\"><h3 class=\"text-sm font-semibold text-ink\">成人向けのポーズ（sexy・二人）</h3>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<section class=\"flex flex-col gap-2 rounded-lg border border-border bg-panel p-3 text-sm\" data-testid=\"gt-pose-adult\"><h3 class=\"text-sm font-semibold text-ink\">成人向けのポーズ（sexy・二人）</h3>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1060,7 +1060,7 @@ func adultSection(w Wire, a AdultOffer) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, l := range a.Licenses {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "<li class=\"flex flex-col gap-1 rounded-lg border border-border p-2\"><p class=\"flex flex-wrap items-center gap-2 text-ink\"><span class=\"\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "<li class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-2\"><p class=\"flex flex-wrap items-center gap-2 text-ink\"><span class=\"\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1371,7 +1371,7 @@ func card(w Wire, c Card) templ.Component {
 			templ_7745c5c3_Var66 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "<li class=\"flex flex-col gap-1 rounded-lg border border-border p-2 text-sm\" data-testid=\"gt-pick\" data-pose-card><img class=\"aspect-[3/4] w-full rounded-md bg-surface object-contain\" src=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "<li class=\"flex flex-col gap-1 rounded-lg border border-border bg-panel p-2 text-sm\" data-testid=\"gt-pick\" data-pose-card><img class=\"aspect-[3/4] w-full rounded-md bg-surface object-contain\" src=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

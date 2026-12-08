@@ -82,7 +82,7 @@ func CardItem(c Card) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var2 = []any{"flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-4", c.Class}
+		var templ_7745c5c3_Var2 = []any{"flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4", c.Class}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

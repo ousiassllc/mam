@@ -20,7 +20,7 @@ export interface SelectionView {
 /** The picked parts, the buttons that join them and the box to say it in words. `tabindex="-1"`: where the focus goes when the button it was on is gone. */
 export function renderSelection(view: SelectionView) {
   const { selection } = view;
-  return html`<div class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3" tabindex="-1" data-selection>
+  return html`<div class="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" tabindex="-1" data-selection>
     ${
       selection.length === 0
         ? html`<p class="text-xs text-mute">Take の帯をドラッグして区間を選ぶと、選んだ順につなぎます。</p>`
@@ -28,7 +28,7 @@ export function renderSelection(view: SelectionView) {
             ${selection.map(
               (s, i) => html`<li class="flex items-center gap-1 rounded-sm bg-accent-soft px-2 py-1" data-segment>
                 <span>${describeSegments([s], view.clips)}</span>
-                <button type="button" class="inline-flex min-h-6 min-w-6 items-center justify-center rounded-md text-mute transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" aria-label="区間 ${i + 1} を外す" data-action="remove-segment" data-ripple @click=${() => view.removeSegment(i)}>${icon('close')}</button>
+                <button type="button" class="inline-flex min-h-6 min-w-6 items-center justify-center rounded-md text-mute-on-soft transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" aria-label="区間 ${i + 1} を外す" data-action="remove-segment" data-ripple @click=${() => view.removeSegment(i)}>${icon('close')}</button>
               </li>`,
             )}
           </ol>

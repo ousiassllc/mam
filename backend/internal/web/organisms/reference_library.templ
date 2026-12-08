@@ -91,7 +91,7 @@ templ ReferenceLibraryList(d ReferenceLibraryData) {
 		} else {
 			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				for _, it := range d.Items {
-					<li class="flex flex-col gap-2 rounded-lg border border-border p-3">
+					<li class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-3">
 						<img
 							src={ paths.Project(d.Project.ID, "assets", it.AssetID) }
 							alt={ it.Name }
@@ -128,7 +128,7 @@ templ ReferenceLibraryList(d ReferenceLibraryData) {
 templ referenceUploadForm(d ReferenceLibraryData, oob bool) {
 	<form
 		id="reference-upload-form"
-		class="flex flex-col gap-2 rounded-lg border border-border p-3"
+		class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-3"
 		hx-post={ paths.Project(d.Project.ID, "references") }
 		hx-encoding="multipart/form-data"
 		hx-target="#reference-library"

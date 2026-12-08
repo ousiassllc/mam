@@ -52,7 +52,7 @@ func TakeTracePanel(t domain.TakeTrace) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" aria-label=\"Generation Trace\" class=\"flex flex-col gap-3 rounded-lg border border-border p-3 text-sm\"><dl class=\"grid gap-x-4 gap-y-1 md:grid-cols-[10rem_1fr]\"><dt class=\"text-xs text-mute\">Prompt version</dt><dd>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" aria-label=\"Generation Trace\" class=\"flex flex-col gap-3 rounded-lg border border-border bg-panel p-3 text-sm\"><dl class=\"grid gap-x-4 gap-y-1 md:grid-cols-[10rem_1fr]\"><dt class=\"text-xs text-mute\">Prompt version</dt><dd>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

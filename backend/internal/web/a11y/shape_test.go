@@ -132,7 +132,7 @@ func TestSources_CardsAreRoundedLg(t *testing.T) {
 		src := string(raw)
 		for _, m := range card.FindAllStringIndex(src, -1) {
 			tag := src[m[0]:m[1]]
-			if hasClass(tag, "rounded-md") && hasClass(tag, "border-border") && hasClass(tag, "bg-surface") && padded.MatchString(tag) {
+			if hasClass(tag, "rounded-md") && hasClass(tag, "border-border") && (hasClass(tag, "bg-surface") || hasClass(tag, "bg-card") || hasClass(tag, "bg-panel")) && padded.MatchString(tag) {
 				t.Errorf("%s:%d: a bordered surface with padding is a card: rounded-lg (S1)", path, strings.Count(src[:m[0]], "\n")+1)
 			}
 		}
@@ -259,6 +259,10 @@ func TestSources_LinkButtonLookIsWrittenOnce(t *testing.T) {
 		}
 	}
 	assert.ElementsMatch(t, strings.Fields(declared[1]), words, "LINK_BUTTON of lib/ui/button.ts is linkButtonClass of atoms/button.templ")
+	// The one for a button on the selected face or a hovered row (LinkButtonOnSoftFor) is the same look with --mute-on-soft for --mute (C6).
+	onSoft := regexp.MustCompile(`linkButtonOnSoftClass = "([^"]*)"`).FindStringSubmatch(string(templ))
+	require.NotNil(t, onSoft, "atoms/button.templ declares linkButtonOnSoftClass")
+	assert.Equal(t, strings.ReplaceAll(declared[1], "text-mute ", "text-mute-on-soft "), onSoft[1], "linkButtonOnSoftClass is linkButtonClass with text-mute-on-soft")
 
 	copied := regexp.MustCompile(`\btext-mute\b[^"'` + "`" + `]*\bunderline\b[^"'` + "`" + `]*\bhover:text-ink\b[^"'` + "`" + `]*\bdisabled:`)
 	for _, path := range uisrc.ColorSources(t) {
