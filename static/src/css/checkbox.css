@@ -43,10 +43,14 @@ input[type="checkbox"]:disabled {
   opacity: 0.5;
 }
 
-/* Windows high contrast: the system draws the box, the tick and the state. */
+/* Windows high contrast: the system draws the box, the tick and the state, so the tick drawn here is off. */
 @media (forced-colors: active) {
   input[type="checkbox"] {
     appearance: auto;
     -webkit-appearance: auto;
+  }
+
+  input[type="checkbox"]::before {
+    display: none;
   }
 }

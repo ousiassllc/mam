@@ -130,6 +130,7 @@ func TestCheckbox_IsTheGuidesBox(t *testing.T) {
 		"background-color: var(--accent);",
 		"opacity: 0.5;",
 		"@media (forced-colors: active)",
+		"display: none;",
 	} {
 		assert.Contains(t, css, want)
 	}
