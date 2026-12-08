@@ -281,7 +281,7 @@ func menu(s State, folded bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if s.ModelManager != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3\"><p id=\"sidenav-mm\" class=\"shrink-0 truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only\">モデルマネージャー</p><div class=\"min-h-0 flex-1 overflow-y-auto overflow-x-hidden\" data-testid=\"sidenav-mm-scroll\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3\"><p id=\"sidenav-mm\" class=\"shrink-0 truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only\">モデルマネージャー</p><div class=\"min-h-0 flex-1 overflow-y-auto overflow-x-hidden\" data-testid=\"sidenav-mm-scroll\" data-scroll-fade>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

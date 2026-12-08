@@ -144,10 +144,11 @@ func TestNav_TheModelManagerHasASecondLevel(t *testing.T) {
 }
 
 // A second level that does not fit scrolls inside its own box, under the heading and above the theme button: the list (every entry of it) is in the scroller, not
-// beside it, so the last entries never lie under the button that closes the menu (#1269: the third entry showed 4px over it in Dark).
+// beside it, so the last entries never lie under the button that closes the menu (#1269: the third entry showed 4px over it in Dark). The scroller thins out at its bottom edge
+// while there is more below (data-scroll-fade, scroll-fade.ts), in Light and in Dark alike, so that a cut entry reads as "the list goes on".
 func TestNav_TheSecondLevelScrollsInsideItsOwnBox(t *testing.T) {
 	out := render(t.Context(), t, sidenav.InModelManager("", mmcat.All()))
-	scroller := regexp.MustCompile(`(?s)<div class="[^"]*overflow-y-auto[^"]*" data-testid="sidenav-mm-scroll">(.*?)</ul>`).FindStringSubmatch(out)
+	scroller := regexp.MustCompile(`(?s)<div class="[^"]*overflow-y-auto[^"]*" data-testid="sidenav-mm-scroll" data-scroll-fade>(.*?)</ul>`).FindStringSubmatch(out)
 	if assert.Len(t, scroller, 2, "no scroller around the second level") {
 		assert.Contains(t, scroller[1], `id="sidenav-mm-views"`)
 		assert.Equal(t, 1+len(mmcat.All()), strings.Count(scroller[1], `data-testid="sidenav-item"`))

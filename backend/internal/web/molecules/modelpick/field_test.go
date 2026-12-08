@@ -59,15 +59,17 @@ func TestPickerBodyOpensOnTheSearchBoxButABarInAPageDoesNot(t *testing.T) {
 	assert.NotContains(t, page, "autofocus")
 }
 
-// The picker's dialog has no sticky title (the modal's Frame has one with a ground), so the cards scroll under its sticky close button: the button is the opaque face of
-// Dark (bg-surface, never the see-through soft glass bg-panel; it is the dialog's own --surface in Light, where the look is unchanged), and the title does not stick (Light keeps scrolling it away).
-func TestHost_TheStickyCloseButtonHasAGroundInDarkOnly(t *testing.T) {
+// The picker's dialog has no sticky title (the modal's Frame has one with a ground), so the cards scroll under its sticky close button. The button is the icon alone, as the modal's × is:
+// no plate, the face (--accent-soft) on hover only, and the glass of glass-bar only while model-pick.ts says content is under it (data-under). The title does not stick (Light keeps scrolling it away).
+func TestHost_TheStickyCloseButtonIsTheIconAloneWithGlassOnlyUnderContent(t *testing.T) {
 	var sb strings.Builder
 	require.NoError(t, modelpick.Host().Render(context.Background(), &sb))
 	button := regexp.MustCompile(`<button[^>]*data-mp-close[^>]*>`).FindString(sb.String())
 	require.NotEmpty(t, button)
-	assert.Regexp(t, `class="[^"]*\bbg-surface\b`, button, "the cards pass under the button: Dark gives it the opaque --surface")
-	assert.NotRegexp(t, `\bbg-panel\b`, button, "the soft glass would show the cards through")
+	assert.Regexp(t, `class="[^"]*\bhover:bg-accent-soft\b`, button, "the face shows on hover")
+	assert.Regexp(t, `class="[^"]*\bdata-\[under=true\]:glass-bar\b`, button, "the glass is for the cards passing under it")
+	assert.Regexp(t, `\bdata-\[under=true\]:hover:bg-accent-soft\b`, button, "the glass must not hide the hover face")
+	assert.NotRegexp(t, `\bbg-(surface|panel|card)\b`, button, "no plate while nothing is under it")
 
 	sb.Reset()
 	require.NoError(t, modelpick.PickerBody(modelpick.Picker{Title: "モデルを選ぶ"}).Render(context.Background(), &sb))
