@@ -22,7 +22,7 @@
 body
 ├ a "本文へ"            … 見えない。フォーカスが来たときだけ出る。#content へ飛ぶ（メニューを飛ばす）
 └ div.flex
-   ├ nav#sidenav[aria-label="メニュー"][data-folded]   … sticky・画面の高さ・中だけスクロール
+   ├ nav#sidenav[aria-label="メニュー"][data-folded]   … sticky・画面の高さ・中だけスクロール（モデルマネージャーの 2 階層目は、入りきらないとき `div[data-testid=sidenav-mm-scroll]` の中だけスクロールする。主な画面の一覧は動かさず、テーマの切り替えボタンの上に収める）
    │   ├ Nefos Video のロゴ（開いている間はタイルなしのマーク（輪の高さ 18px。画像は 27px 四方。輪と文字の見た目の間は約 8px で、`gap-1` と画像の余白でそうなる）＋「Nefos Video」の文字（Sora Light・font-weight 300・16px）、たたんだとき・狭い画面ではタイルつきのマーク（アプリアイコン）だけ。ライト用とダーク用の 2 枚をテーマで出し分ける。#1171） ＋ たたむ/開くボタン（aria-expanded・aria-controls・名前が状態で変わる）
    │   ├ ul#sidenav-screens   … 主な画面
    │   ├ （Project の画面だけ）Project 名（見出し代わり）＋ ul#sidenav-views[aria-labelledby=sidenav-project]
@@ -100,3 +100,4 @@ body
 | 1.5 | 2026-11-11 | §5 の単発生成の行の「4 つのページのリンク」を、タブ 6 つ（チャットで作るを足した）に直した（実装の `generationNav` に合わせた） | PR #1141 のレビュー指摘 |
 | 1.6 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない）。#1171: ヘッダーを Nefos Video のロゴ（タイルなしのマーク `mark-{light,dark}.svg` と「Nefos Video」の文字、折りたたみ時は `icon-32-{light,dark}.png`）に差し替え |
 | 1.7 | 2026-11-22 | `Main` の余白を `md:p-8`（32）から `md:p-6`（24）に改めた。アラート領域の左右も `md:px-6` | #1178: ガターはモバイル 16・デスクトップ 24（S5） |
+| 1.8 | 2026-12-08 | モデルマネージャーの 2 階層目（`ul#sidenav-mm-views`）を、残りの高さを使う `div[data-testid=sidenav-mm-scroll]`（`overflow-y-auto`）で包んだ。項目が入りきらないとき、メニュー全体でなくこの中だけがスクロールし、見出し「モデルマネージャー」は動かない | #1269: ダークで 3 つ目の項目が切り替えボタンの上に 4px しか出ていなかった |

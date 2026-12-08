@@ -87,9 +87,11 @@ templ menu(s State, folded bool) {
 		<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden">
 			@list(Screens(), s.mark, "sidenav-screens", "")
 			if s.ModelManager != nil {
-				<div class="flex flex-col gap-1 border-t border-border pt-3">
-					<p id="sidenav-mm" class="truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only">モデルマネージャー</p>
-					@mmList(*s.ModelManager)
+				<div class="flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3">
+					<p id="sidenav-mm" class="shrink-0 truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only">モデルマネージャー</p>
+					<div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="sidenav-mm-scroll">
+						@mmList(*s.ModelManager)
+					</div>
 				</div>
 			}
 			if s.Project != nil {
