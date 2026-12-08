@@ -105,16 +105,16 @@ func TestNestedPanels_AreBoneNotTheCardSurface(t *testing.T) {
 	assert.Regexp(t, `<pre class="[^"]*\bbg-bone\b[^"]*"[^>]*data-testid="mm-facefusion-cmd"`, read(t, "backend", "internal", "web", "organisms", "modelmgr", "companion", "facefusion", "section.templ"), "the command block of the FaceFusion steps")
 }
 
-// A button-like choice (a chat option, a chip) is dimmed to .4 when it is disabled, as a button is (O7).
-func TestDisabledChoices_AreDimmedLikeAButton(t *testing.T) {
+// A button-like choice (a chat option, a chip) is dimmed to .6 when it is disabled: at .4 its title is 2.8:1 in Light and its supporting text 1.8:1 (a button's .4 holds only a bold label), at .6 they are 5.3:1 and 2.6:1.
+func TestDisabledChoices_AreDimmedToKeepTheirText(t *testing.T) {
 	for _, file := range []string{
 		"organisms/gentest/chat/thread.templ",
 		"organisms/settings/credentials/provider.templ",
 		"organisms/settings/audio/card.templ",
 	} {
 		src := read(t, "backend", "internal", "web", filepath.FromSlash(file))
-		assert.Regexp(t, `disabled:opacity-40`, src, file)
-		assert.NotRegexp(t, `disabled:opacity-60`, src, file)
+		assert.Regexp(t, `disabled:opacity-60`, src, file)
+		assert.NotRegexp(t, `disabled:opacity-40`, src, file)
 	}
 }
 

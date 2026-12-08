@@ -76,7 +76,7 @@
 | インラインアラート（O3） | エラー・業務エラー（403 / 409 / 423・予算超過・LOCK 違反など）・エラー詳細は、ページ上部（`#content` の先頭の `#alert-region`）に `atoms.Alert`（お知らせ / 成功 / 注意 / エラーの 4 種。アイコン＋見出し＋本文）で出す。閉じるまで残る（長い文を読み終えるため。WCAG 2.2.1）。同じ文は重ねない。サーバーは `atoms.ErrorAlertOOB`（`beforeend`）、スクリプトは `lib/alert.ts`（エラーは `#alert-template`、注意は `#alert-warning-template`） |
 | 接続の通知（O3） | 接続が切れた通知（`atoms.ConnectionNotice`）は、警告のアイコン＋文言＋ `border-warning/40` の枠と `bg-warning/10` の地（スナックバー。影なし）。トーストではない。左下に出し（`bottom-20 left-4`。トースト `bottom-6` の上で、重ならない）、幅は `max-w-[calc(100vw-2rem)]`・ボタンは `flex-wrap` で折り返す |
 | 入力欄の無効（O7。#1258） | `Input`・`Select`・`Textarea`（`atoms.fieldClass`）と Lit の入力・セレクト・テキストエリア（タイムラインのクリップ）の無効は不透明度 .5（`disabled:opacity-50`・`disabled:cursor-not-allowed`。ボタンの .4 とは別の値）。画面は欄ごとに別の値を足さない | `a11y/formstate/formstate_test.go` |
-| ボタン型の選択（チャットの選択肢・選択チップ。O7。#1265） | 無効は不透明度 .4（ボタンと同じ。`disabled:opacity-40` / `peer-disabled:opacity-40`）。`pick.Glow`（モデルのカード）はガイドに値が無いので .6 のまま | 〃 |
+| ボタン型の選択（チャットの選択肢・選択チップ。O7。#1265） | 無効は不透明度 .6（`disabled:opacity-60` / `peer-disabled:opacity-60`。ボタンの .4 では、題が Light で 2.81:1・補足が約 1.7:1 になり読めない。.6 で題は Light 5.35:1 以上、補足は 2.5:1 以上。有効な選択肢との違いは、不透明度と枠の濃さ）。`pick.Glow`（モデルのカード）はガイドに値が無いので .6 のまま | 〃 |
 | 設定の表の見出し行（§4「テーブル」。#1264） | `thead` に `border-b border-border`（下線 1px）。見出しは `text-xs text-mute font-semibold` | 〃 |
 | カードの中の入れ子の面（§4「カード」。#1266） | エラー・コマンドの `<pre>`（`modelmgr` のエンジン・ランタイムの失敗内容、FaceFusion の手順のコマンド）の地は `bg-bone`（カードの `--surface` と同色にしない）。Light は白のカードの上に bone、Dark は `--surface` の上に `--bone` | 〃 |
 | ボタン（O7） | `font-semibold`・`rounded-md`・無効は不透明度 .4（`disabled:opacity-40`・`disabled:cursor-not-allowed`。リンク型ボタン `LinkButton` / `LinkButtonFor`・Lit の行のボタン・`modelpick` の入力風のボタンも）・小は高さ 32（`min-h-8`）・標準は 40（`min-h-10`）。種類は主（`TonePrimary`）・サブ（`ToneNeutral`。透明＋ `border-border`）・ゴースト（`ToneGhost`）・危険（`ToneDanger`）。`<label>` でファイル選択を開くものなど、ボタンに見える `<button>` でない要素は `atoms.ButtonClass` / `SmallButtonClass` の class を使う |
@@ -409,3 +409,4 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 | プロジェクトの設定 | Production Template・Quality Policy・ディスク・Brand / Safety Constraints・Brand Templates・プロジェクトバンドルの区画の説明 | h2・フォーム・状態・結果 |
 
 初回ガイド（`organisms/onboarding/`。[onboarding-screen.md](onboarding-screen.md)）は #866 の対象外で、変えない。ただし「API キーとログイン」の区画（`credentials.Section`・`chatgpt.SectionIf`）を共有しているため、そこに入る「?」は初回ガイドにも出る（同じ部品・同じ動き。§9）。
+| 0.51 | 2026-12-08 | ボタン型の選択（チャットの選択肢・選択チップ）の無効を .4 から .6 に上げた（題が Light 2.81:1・補足が約 1.7:1 で薄すぎた。.6 で題は 3:1 以上、補足は 2.5:1 以上）。ボタンの .4 と入力欄の .5 は変えない | #1272: #1265 の無効な選択肢が薄すぎる |
