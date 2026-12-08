@@ -1,9 +1,10 @@
 /*
- * The fade of a scrolling box that goes on below (`data-scroll-fade`, scroll-fade.ts): while there is more to scroll to, the last 2rem of the box thins out to nothing, so that an item
- * cut by the edge reads as "the list continues" and not as a mistake. Static: the script only sets / removes `data-fade-end`, which is why Light and Dark behave the same. A box that
- * fits whole, or one that is scrolled to its end, has no fade. The mask is alpha only (black is not a colour that is seen).
+ * The fade of a scrolling box that goes on below (`data-scroll-fade`, scroll-fade.ts): while there is more to scroll to, the last `--fade-size` of the box thins out (down to the alpha of --scroll-fade-floor, .6, not to
+ * nothing: the --ink text of an entry still reads at 4.5:1 or more at the edge, in Light and in Dark), so that an item cut by the edge reads as "the list continues" and not as a mistake. Static: the script only sets / removes `data-fade-end` and, for a box with
+ * `data-scroll-peek`, sizes the box so that the fade lies on the top of the next item and not on the text of the last whole one (`--fade-size` is the part of the next item that shows).
+ * Light and Dark behave the same. A box that fits whole, or one that is scrolled to its end, has no fade. The mask is alpha only (black is not a colour that is seen).
  */
 [data-scroll-fade][data-fade-end] {
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
-  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--fade-size, 1rem)), var(--scroll-fade-floor));
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--fade-size, 1rem)), var(--scroll-fade-floor));
 }

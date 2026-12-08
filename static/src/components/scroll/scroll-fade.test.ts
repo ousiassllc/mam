@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasMoreBelow } from './scroll-fade';
+import { hasMoreBelow, snappedHeight } from './scroll-fade';
 
 describe('hasMoreBelow', () => {
   it('is false for a box that fits whole', () => {
@@ -14,5 +14,22 @@ describe('hasMoreBelow', () => {
   it('is false once scrolled to the end, also at a fractional position', () => {
     expect(hasMoreBelow({ scrollTop: 122, clientHeight: 302, scrollHeight: 424 })).toBe(false);
     expect(hasMoreBelow({ scrollTop: 121.4, clientHeight: 302, scrollHeight: 424 })).toBe(false);
+  });
+});
+
+describe('snappedHeight', () => {
+  // The entries of the side menu: 40px high, 8px apart (a pitch of 48); the peek is 28px.
+  it('shows whole entries and the top of the next one, the most that fits', () => {
+    expect(snappedHeight(92, 424, 48, 28)).toBe(76); // 1 whole entry + 28 (the box of 92 would have cut the second one across its text)
+    expect(snappedHeight(124, 424, 48, 28)).toBe(124); // 2 whole + 28: exact
+    expect(snappedHeight(150, 424, 48, 28)).toBe(124);
+    expect(snappedHeight(171, 424, 48, 28)).toBe(124);
+    expect(snappedHeight(172, 424, 48, 28)).toBe(172);
+  });
+
+  it('leaves the box whole when the content fits or there is no room for an entry and the peek', () => {
+    expect(snappedHeight(430, 424, 48, 28)).toBeNull();
+    expect(snappedHeight(70, 424, 48, 28)).toBeNull();
+    expect(snappedHeight(300, 424, 0, 28)).toBeNull(); // fewer than two entries: no pitch
   });
 });

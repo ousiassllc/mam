@@ -70,6 +70,9 @@
   --overlay-deep: #5a0000;
   --overlay-pale: #ff8c96;
 
+  /* The least that the fade of a scrolling list (scroll-fade.css) leaves of the entry at the edge: the alpha of its mask, so 60% of the --ink text at worst, which still reads at 4.5:1 or more (Light 5.5:1, Dark 7.3:1). */
+  --scroll-fade-floor: color-mix(in srgb, black 60%, transparent);
+
   /* The thumb of a scrollbar (B2, guide §10, scrollbar.css): --mute, and on hover / drag --ink mixed in at 35% / 65% (darker in Light,
      lighter in Dark). Written here once: this is the one place that writes a colour mix, and they follow --ink and --mute of the theme. */
   --scrollbar-thumb: var(--mute);
