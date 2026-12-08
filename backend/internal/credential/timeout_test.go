@@ -3,6 +3,7 @@ package credential_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -86,4 +87,60 @@ func TestSettings_RendersWhenTheKeyStoreNeverAnswers(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	assert.Contains(t, rec.Body.String(), `data-testid="credential-unavailable"`)
 	assert.Contains(t, rec.Body.String(), `<h1`, "the rest of the screen is still there")
+}
+
+// A store that did not answer is not asked again for the cooldown: a screen that asks for the key of every model costs one timeout, not one per model (#1270).
+func TestWithCooldown_AfterATimeoutGetAndHasFailAtOnce(t *testing.T) {
+	t.Parallel()
+	inner := credentialtest.NewBlocking(t)
+	store := credential.WithCooldown(inner, testTimeout, time.Minute)
+
+	_, err := store.Has("kling")
+	require.ErrorIs(t, err, credential.ErrUnavailable)
+
+	start := time.Now()
+	for _, provider := range []string{"kling", "seedance", "anthropic", "openai"} {
+		_, err = store.Has(provider)
+		require.ErrorIs(t, err, credential.ErrUnavailable)
+		_, err = store.Get(provider)
+		require.ErrorIs(t, err, credential.ErrUnavailable)
+	}
+	assert.Less(t, time.Since(start), testTimeout, "the cooldown answers without waiting for the store")
+	assert.Equal(t, 1, inner.Calls(), "the store was asked once")
+}
+
+// Set and Delete are what a person did on purpose (after unlocking the store, say): they always ask it, and an answer ends the cooldown.
+func TestWithCooldown_SetAsksTheStoreAndAnAnswerEndsTheCooldown(t *testing.T) {
+	t.Parallel()
+	inner := &lockedStore{Store: credentialtest.New(), locked: make(chan struct{})}
+	t.Cleanup(inner.unlock)
+	store := credential.WithCooldown(inner, testTimeout, time.Hour)
+
+	_, err := store.Get("kling")
+	require.ErrorIs(t, err, credential.ErrUnavailable)
+
+	inner.unlock()
+	require.NoError(t, store.Set("kling", "sk-one"))
+	got, err := store.Get("kling")
+	require.NoError(t, err, "the answered Set ended the cooldown")
+	assert.Equal(t, "sk-one", got)
+}
+
+// lockedStore hangs every call until unlock, then passes them to the store: a Secret Service before and after it is unlocked.
+type lockedStore struct {
+	credential.Store
+	locked chan struct{}
+	once   sync.Once
+}
+
+func (l *lockedStore) unlock() { l.once.Do(func() { close(l.locked) }) }
+
+func (l *lockedStore) Set(provider, key string) error {
+	<-l.locked
+	return l.Store.Set(provider, key)
+}
+
+func (l *lockedStore) Get(provider string) (string, error) {
+	<-l.locked
+	return l.Store.Get(provider)
 }

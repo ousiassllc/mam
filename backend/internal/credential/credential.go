@@ -40,8 +40,12 @@ type Store interface {
 // DefaultTimeout (a Secret Service waiting for an unlock prompt) fails with ErrUnavailable.
 type Keyring struct{ Store }
 
+// osKeyring is the one time-limited view of the OS secure storage of the process: every Keyring shares it, so that a store
+// that did not answer is known to all of them (WithCooldown) and not found out again, one timeout each, by every part of the app (#1270).
+var osKeyring = WithTimeout(osStore{}, DefaultTimeout)
+
 // NewKeyring returns the OS secure storage Store.
-func NewKeyring() *Keyring { return &Keyring{Store: WithTimeout(osStore{}, DefaultTimeout)} }
+func NewKeyring() *Keyring { return &Keyring{Store: osKeyring} }
 
 var _ Store = (*Keyring)(nil)
 
