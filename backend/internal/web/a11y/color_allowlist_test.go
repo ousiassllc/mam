@@ -38,12 +38,13 @@ var colorAllowlist = map[string][]string{
 }
 
 var colorExceptions = map[string][]string{
-	"field border":   {"border-mute", "border-danger"},
-	"video backdrop": {"bg-letterbox"},
-	"reserved edge":  {"border-transparent"},
-	"meter fill":     {"accent-danger", "accent-warning", "accent-success"},
-	"overlay fill":   {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
-	"hover on glass": {"data-[under=true]:hover:bg-accent-soft"},
+	"field border":         {"border-mute", "border-danger"},
+	"video backdrop":       {"bg-letterbox"},
+	"reserved edge":        {"border-transparent"},
+	"meter fill":           {"accent-danger", "accent-warning", "accent-success"},
+	"overlay fill":         {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
+	"hover on glass":       {"data-[under=true]:hover:bg-accent-soft"},
+	"ink on an off option": {"group-disabled:text-ink", "in-data-answered:text-ink"},
 }
 
 func classSet(groups map[string][]string) map[string]bool {

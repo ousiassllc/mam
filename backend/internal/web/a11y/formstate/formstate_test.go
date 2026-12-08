@@ -118,6 +118,13 @@ func TestDisabledChoices_AreDimmedToKeepTheirText(t *testing.T) {
 	}
 }
 
+// The supporting text of a chat option is --ink when the option is off (a disabled card, or a group that was answered): the --mute-on-soft of a live card thinned to .6 was measured at 2.07:1 in Light and 2.34:1 in Dark (small thin glyphs), under the 2.5:1 that any card's supporting text keeps.
+func TestDisabledChatOption_SupportingTextTakesTheInk(t *testing.T) {
+	src := read(t, "backend", "internal", "web", "organisms", "gentest", "chat", "thread.templ")
+	assert.Regexp(t, `text-mute-on-soft group-disabled:text-ink in-data-answered:text-ink">\{ o\.Detail \}`, src)
+	assert.Regexp(t, `class="group flex [^"]*disabled:opacity-60`, src)
+}
+
 // The checkbox is the guide's (§4 "フォーム": 18px, --r-sm, an outer edge of --mute) from one stylesheet that the page loads, and a high-contrast mode keeps the system's.
 func TestCheckbox_IsTheGuidesBox(t *testing.T) {
 	css := read(t, "static", "src", "css", "checkbox.css")
