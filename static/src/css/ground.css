@@ -12,6 +12,9 @@
   z-index: var(--z-base);
   display: var(--ground-display);
   overflow: hidden;
+  /* The grain below is laid over with overlay, which mixes with what is under it inside this container (position: fixed makes a stacking context): without a ground colour of its own the base is transparent,
+     the grain lands as plain white and the ground reads about 11 levels lighter than --bone. The colour is --bone, the same as the body; Light does not draw the container. */
+  background-color: var(--bone);
   pointer-events: none;
 }
 

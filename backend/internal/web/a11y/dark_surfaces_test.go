@@ -247,6 +247,21 @@ func TestSources_AStickyCloseButtonHasAGround(t *testing.T) {
 	assert.Equal(t, 2, checked, "the modal's and the model picker's dialogs")
 }
 
+// The grain of the ground is laid over with mix-blend-mode: overlay, which mixes with what is under it inside the container (a fixed box is a stacking context). A container
+// with no ground colour of its own leaves a transparent base, the grain lands as plain white and the ground reads about #191919 instead of #0e0e0e (#1269: median 25, grain
+// strength 2.7 measured on the shot). So the container itself paints --bone, and the grain stays overlay.
+func TestSources_TheGroundPaintsItsOwnBoneUnderTheGrain(t *testing.T) {
+	raw, err := os.ReadFile("../../../../static/src/css/ground.css")
+	require.NoError(t, err)
+	css := string(raw)
+	container := regexp.MustCompile(`(?s)\n\.ground \{(.*?)\n\}`).FindStringSubmatch(css)
+	require.Len(t, container, 2, "ground.css has a .ground rule")
+	assert.Contains(t, container[1], "background-color: var(--bone);")
+	grain := regexp.MustCompile(`(?s)\n\.ground-grain \{(.*?)\n\}`).FindStringSubmatch(css)
+	require.Len(t, grain, 2, "ground.css has a .ground-grain rule")
+	assert.Contains(t, grain[1], "mix-blend-mode: overlay;")
+}
+
 // The Dark brand art is made of the Dark values (#0e0e0e page, #1c1c1a face): no old value (#050505, #141414, #141413) and no pure black survives in a
 // static/brand/*-dark.svg (the colour test of the sources reads templ / ts / css, never an SVG).
 func TestBrand_DarkSVGsHaveNoOldDarkValue(t *testing.T) {
