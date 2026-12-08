@@ -67,7 +67,7 @@ export function markCurrent(body: ParentNode, field: Element | null): void {
     card.classList.toggle('border-accent', current);
     card.classList.toggle('bg-accent-soft', current);
     card.classList.toggle('border-border', !current);
-    card.classList.toggle('bg-surface', !current);
+    card.classList.toggle('bg-card', !current);
   }
 }
 

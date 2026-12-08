@@ -11,12 +11,24 @@
     :root:not([data-theme="light"]) {
       --glass-bg: var(--surface);
       --glass-bar-bg: var(--surface);
+      --panel-nav: var(--surface);
+      --nav-border: var(--surface-border);
+      --card: var(--surface);
+      --panel: var(--surface);
+      --soft-border: var(--surface-border);
+      --soft-shadow: inset 0 1px 0 var(--surface-highlight);
     }
   }
 
   :root[data-theme="dark"] {
     --glass-bg: var(--surface);
     --glass-bar-bg: var(--surface);
+    --panel-nav: var(--surface);
+    --nav-border: var(--surface-border);
+    --card: var(--surface);
+    --panel: var(--surface);
+    --soft-border: var(--surface-border);
+    --soft-shadow: inset 0 1px 0 var(--surface-highlight);
   }
 }
 
@@ -53,4 +65,57 @@
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* The side navigation (guide C10: the sidebar floats): the --panel-nav fill (bg-panel-nav, as a class) with the glass blur, edge and shadow in Dark, inset from the screen edges so that the ground shows
+   around it. Light resolves every token to what the navigation was: flush to the screen, --bone, an edge on its right only, no radius, no filter, no shadow. The sticky offset and the height
+   follow the inset. */
+@utility glass-nav {
+  top: var(--nav-inset);
+  height: calc(100vh - 2 * var(--nav-inset));
+  margin: var(--nav-inset) 0 var(--nav-inset) var(--nav-inset);
+  border-style: solid;
+  border-width: var(--nav-border-width);
+  border-color: var(--nav-border);
+  border-radius: var(--nav-radius);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* The soft glass (guide C13) of a card, a panel and a list in Dark: the --card / --panel fill, the soft edge and top highlight, blur(20px) saturate(1.4). The faces that are dense text (a log, a code block,
+   a long field, a long table) are not these: they stay the opaque bg-surface. Light: bg-card is the white --surface and bg-panel no fill, as they were. A part that has its own
+   border colour (border-mute, a state) keeps it; a border-border one takes the soft edge (the same --border in Light). */
+@utility bg-card {
+  background-color: var(--card);
+  box-shadow: var(--soft-shadow);
+  backdrop-filter: var(--soft-filter);
+  -webkit-backdrop-filter: var(--soft-filter);
+
+  &.border-border {
+    border-color: var(--soft-border);
+  }
+}
+
+@utility bg-panel {
+  background-color: var(--panel);
+  box-shadow: var(--soft-shadow);
+  backdrop-filter: var(--soft-filter);
+  -webkit-backdrop-filter: var(--soft-filter);
+
+  &.border-border {
+    border-color: var(--soft-border);
+  }
+}
+
+/* The opaque face (guide C13: edge --surface-border, top highlight --surface-highlight) of what is dense text: a log, a code block, a long read-only field, the text of a licence. It
+   goes with bg-surface (face-dense bg-surface). Light has no edge and no highlight, as it was. A face that has a border-border takes the weak edge; one without a border gets the edge as an inset ring,
+   which takes no space. */
+@utility face-dense {
+  box-shadow: var(--dense-ring);
+
+  &.border-border {
+    border-color: var(--dense-border);
+    box-shadow: var(--dense-highlight);
+  }
 }

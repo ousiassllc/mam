@@ -101,7 +101,7 @@ templ Section(l List) {
 		if len(l.Rows) > 0 {
 			<ul class="flex flex-col gap-3">
 				for _, r := range l.Rows {
-					<li class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3" data-testid="jobs-item" data-state={ r.StateText }>
+					<li class="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" data-testid="jobs-item" data-state={ r.StateText }>
 						@row(r)
 					</li>
 				}

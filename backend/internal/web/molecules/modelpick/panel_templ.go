@@ -52,7 +52,7 @@ func Panel(b Filter, oob bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"z-dropdown flex max-h-[70vh] flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-4\" role=\"group\" aria-label=\"詳細フィルター\" hidden data-mp-panel data-testid=\"model-pick-panel\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"z-dropdown flex max-h-[70vh] flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-card p-4\" role=\"group\" aria-label=\"詳細フィルター\" hidden data-mp-panel data-testid=\"model-pick-panel\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

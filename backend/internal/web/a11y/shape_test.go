@@ -132,7 +132,7 @@ func TestSources_CardsAreRoundedLg(t *testing.T) {
 		src := string(raw)
 		for _, m := range card.FindAllStringIndex(src, -1) {
 			tag := src[m[0]:m[1]]
-			if hasClass(tag, "rounded-md") && hasClass(tag, "border-border") && hasClass(tag, "bg-surface") && padded.MatchString(tag) {
+			if hasClass(tag, "rounded-md") && hasClass(tag, "border-border") && (hasClass(tag, "bg-surface") || hasClass(tag, "bg-card") || hasClass(tag, "bg-panel")) && padded.MatchString(tag) {
 				t.Errorf("%s:%d: a bordered surface with padding is a card: rounded-lg (S1)", path, strings.Count(src[:m[0]], "\n")+1)
 			}
 		}

@@ -20,7 +20,9 @@ func tokenOf(t *testing.T, opener, name string) string {
 	t.Helper()
 	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
 	require.NoError(t, err)
-	css := string(raw)
+	dark, err := os.ReadFile("../../../../static/src/css/tokens-dark.css")
+	require.NoError(t, err)
+	css := string(raw) + string(dark)
 	start := strings.Index(css, opener)
 	require.GreaterOrEqual(t, start, 0, "tokens.css has %q", opener)
 	block := css[start:]

@@ -50,7 +50,7 @@ describe('mam-timeline-editor: accessible names', () => {
     });
     const el = await editor();
 
-    expect(el.querySelector('[data-clip="a"]')!.classList.contains('bg-surface')).to.equal(true);
+    expect(el.querySelector('[data-clip="a"]')!.classList.contains('bg-card')).to.equal(true);
     const badge = el.querySelector('[data-kind="insert"]')!;
     for (const name of ['rounded-full', 'px-2', 'py-1', 'text-xs', 'border-info/40', 'bg-info/10', 'text-info']) {
       expect(badge.classList.contains(name), name).to.equal(true);

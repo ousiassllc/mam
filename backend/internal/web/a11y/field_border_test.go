@@ -65,7 +65,9 @@ func tokensCSS(t *testing.T) string {
 	t.Helper()
 	raw, err := os.ReadFile("../../../../static/src/css/tokens.css")
 	require.NoError(t, err)
-	return string(raw)
+	dark, err := os.ReadFile("../../../../static/src/css/tokens-dark.css")
+	require.NoError(t, err)
+	return string(raw) + string(dark)
 }
 
 func luminance(channel float64) float64 {

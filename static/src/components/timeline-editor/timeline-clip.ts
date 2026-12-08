@@ -41,7 +41,7 @@ export function renderClipRow(c: EditClip, i: number, body: EditTimelineBody, vi
   const { locked } = view;
   const t = c.transition;
   return html`<li
-    class="flex flex-col gap-2 rounded-lg border bg-surface p-3 ${view.over ? 'border-accent' : 'border-border'} ${view.dragging ? 'opacity-50' : ''}"
+    class="flex flex-col gap-2 rounded-lg border bg-card p-3 ${view.over ? 'border-accent' : 'border-border'} ${view.dragging ? 'opacity-50' : ''}"
     data-clip=${c.shot_id}
     draggable=${locked ? 'false' : 'true'}
     @dragstart=${(e: DragEvent) => view.dragStart(i, e)}

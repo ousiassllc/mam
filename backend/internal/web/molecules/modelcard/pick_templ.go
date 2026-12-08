@@ -346,7 +346,7 @@ func PickItem(c Card) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var16 = []any{"flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 pr-8 text-sm", pick.GlowFrame}
+			var templ_7745c5c3_Var16 = []any{"flex flex-col gap-2 rounded-lg border border-border bg-card p-3 pr-8 text-sm", pick.GlowFrame}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var16...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

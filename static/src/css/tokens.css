@@ -4,8 +4,8 @@
  * a Tailwind palette class or a raw colour anywhere else fails backend/internal/web/a11y/color_allowlist_test.go.
  *
  * The theme: Light is `:root`; Dark is `[data-theme="dark"]`, and `prefers-color-scheme: dark` while the page has no data-theme of its
- * own (the cookie of the theme button, backend/internal/web/themestate, writes one). The values are the guide's, for both; the two Dark blocks say the same
- * (a11y/dark_surfaces_test.go compares them).
+ * own (the cookie of the theme button, backend/internal/web/themestate, writes one). The values are the guide's, for both; Dark is tokens-dark.css (the two blocks say the same:
+ * a11y/dark_surfaces_test.go compares them).
  */
 
 :root {
@@ -23,11 +23,27 @@
   /* Row hover (a list row, a link card): #e7e7e5 in Light as it was, #262624 in Dark (not the selected face --accent-soft). A button's hover stays hover:bg-accent-soft. */
   --row-hover: #e7e7e5;
   /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
-     (both Dark blocks set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
+     (the Dark blocks of tokens-dark.css set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
   --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
-  /* The fill of a card, a panel, a list, a table (bg-panel) and the side navigation (bg-panel-nav): opaque --surface in Dark (guide C8), as they were in Light. */
+  /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
+     --card the white --surface, --panel no fill, and no filter, edge or highlight. Only the dense faces (a log, a code block, a long field, a long table, the license text) stay the opaque --surface. */
+  --card: var(--surface);
   --panel: transparent;
+  --soft-border: var(--border);
+  --soft-shadow: none;
+  --soft-filter: none;
+  /* The opaque face of a dense text (face-dense, glass.css): no edge and no highlight in Light, as it was; --surface-border and --surface-highlight in Dark. */
+  --dense-border: var(--border);
+  --dense-ring: none;
+  --dense-highlight: none;
+  /* The side navigation floats (glass-nav, glass.css): the fill of Light as it was (--bone, the edge on its right only, flush to the screen), the glass in Dark (inset from the screen edges, all four edges). */
   --panel-nav: var(--bone);
+  --nav-inset: 0px;
+  --nav-radius: 0px;
+  --nav-border: var(--border);
+  --nav-border-width: 0 1px 0 0;
+  /* The ground of Dark (ground.css) is not drawn in Light. */
+  --ground-display: none;
   /* The fill of an input, a select, a textarea and the button of the model picker (bg-field; guide §4 "フォーム": --surface): --bone in Light as it was, the opaque --surface in Dark, so a field in a card does not dip below it. */
   --field: var(--bone);
   /* The margin of a video or a picture (bg-letterbox): black in Light, --bone in Dark, never a pure black there (guide C8). */
@@ -88,74 +104,6 @@
   --gap-inline: 0.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    --ink: #ffffff;
-    --bone: #0e0e0e;
-    --mute: #8b8b8e;
-    --surface: #1c1c1a;
-    --border: #2a2a2a;
-    --accent: #f5f5f4;
-    --accent-soft: #2a2a2a;
-    --focus: #60a5fa;
-
-    --row-hover: #262624;
-    --panel: var(--surface);
-    --panel-nav: var(--surface);
-    --field: var(--surface);
-    --letterbox: var(--bone);
-    --glass-bg: rgb(20 20 18 / 0.42);
-    --glass-border: rgb(255 255 255 / 0.18);
-    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 12px 32px rgb(0 0 0 / 0.35);
-    --glass-shadow-modal: var(--glass-shadow);
-    --glass-filter: blur(28px) saturate(1.7);
-    --glass-bar-bg: transparent;
-    --toast-bg: var(--glass-bg);
-    --toast-fg: var(--ink);
-    --toast-border: 1px solid var(--glass-border);
-
-    --success: #8fafa0;
-    --warning: #c4b87a;
-    --danger: #c49a9a;
-    --info: #9aabbc;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --ink: #ffffff;
-  --bone: #0e0e0e;
-  --mute: #8b8b8e;
-  --surface: #1c1c1a;
-  --border: #2a2a2a;
-  --accent: #f5f5f4;
-  --accent-soft: #2a2a2a;
-  --focus: #60a5fa;
-
-  --row-hover: #262624;
-  --panel: var(--surface);
-  --panel-nav: var(--surface);
-  --field: var(--surface);
-  --letterbox: var(--bone);
-  --glass-bg: rgb(20 20 18 / 0.42);
-  --glass-border: rgb(255 255 255 / 0.18);
-  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 12px 32px rgb(0 0 0 / 0.35);
-  --glass-shadow-modal: var(--glass-shadow);
-  --glass-filter: blur(28px) saturate(1.7);
-  --glass-bar-bg: transparent;
-  --toast-bg: var(--glass-bg);
-  --toast-fg: var(--ink);
-  --toast-border: 1px solid var(--glass-border);
-
-  --success: #8fafa0;
-  --warning: #c4b87a;
-  --danger: #c49a9a;
-  --info: #9aabbc;
-}
-
 /* Tailwind: the guide's tokens are the only colours (the default palette is switched off), so a class of a palette shade
    (a neutral, an indigo, ...) does not compile, and neither does a pure black class: the margin of a video is bg-letterbox (black in Light, --bone in Dark; guide C8). */
 @theme inline {
@@ -174,8 +122,8 @@
   --color-info: var(--info);
   --color-row-hover: var(--row-hover);
   --color-mute-on-soft: var(--mute-on-soft);
-  --color-panel: var(--panel);
   --color-panel-nav: var(--panel-nav);
+  /* bg-panel / bg-card are utilities of glass.css (a fill and the soft glass in Dark), so the theme names no colour for them. */
   --color-field: var(--field);
   --color-letterbox: var(--letterbox);
 }

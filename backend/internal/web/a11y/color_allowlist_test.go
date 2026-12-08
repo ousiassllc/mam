@@ -21,7 +21,7 @@ import (
 // or, when it carries a meaning the table has no row for, added to the exceptions with its reason in the spec.
 var colorAllowlist = map[string][]string{
 	"page":            {"bg-bone", "text-ink"},
-	"card and modal":  {"bg-surface", "bg-panel", "bg-panel-nav", "border-border"},
+	"card and modal":  {"bg-surface", "bg-card", "bg-panel", "bg-panel-nav", "border-border"},
 	"input field":     {"bg-field"},
 	"supporting text": {"text-mute", "text-mute-on-soft"},
 	"border":          {"border-border", "divide-border"},
@@ -59,7 +59,7 @@ func classSet(groups map[string][]string) map[string]bool {
 // current, or an arbitrary value that is a colour. Sizes such as text-[10px] are not colours.
 var colorUtility = regexp.MustCompile(`^(?:bg|text|border(?:-[xyselrtb])?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|accent|caret|decoration|placeholder|shadow|inset-shadow|drop-shadow|from|via|to|selection|marker)-` +
 	`(?:(?:neutral|slate|gray|zinc|stone|taupe|mauve|mist|olive|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}` +
-	`|ink|bone|mute-on-soft|mute|surface|field|panel-nav|panel|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
+	`|ink|bone|mute-on-soft|mute|surface|field|panel-nav|panel|card|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
 	`|white|black|transparent|current|inherit|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|hwb|color:|var\()[^\]]*\])` +
 	`(?:/\d+|/\[[^\]]*\])?$`)
 
@@ -69,6 +69,9 @@ var rawColor = regexp.MustCompile(`#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|\b(?:rgb
 
 // tokensFile is the one source that writes colours as values: the design tokens of both themes.
 const tokensFile = "tokens.css"
+
+// tokensDarkFile is the Dark values of those tokens, the other file that writes colours as values.
+const tokensDarkFile = "tokens-dark.css"
 
 // Every colour utility of the UI sources is in the allowlist or the exceptions of spec/components/color-rules.md.
 // A new class for a meaning the table already has is a change to the table, not to the screen (#867); a Tailwind palette
@@ -86,7 +89,7 @@ func TestSources_ColorUtilitiesAreInTheAllowlist(t *testing.T) {
 					t.Errorf("%s:%d: %q is not in the colour allowlist of spec/components/color-rules.md: map it onto the table (same meaning, same class) or list it there as an exception with its reason", path, n+1, token)
 				}
 			}
-			if m := rawColor.FindString(line); m != "" && filepath.Base(path) != tokensFile {
+			if m := rawColor.FindString(line); m != "" && filepath.Base(path) != tokensFile && filepath.Base(path) != tokensDarkFile {
 				t.Errorf("%s:%d: %q is a colour written outside a Tailwind palette class: use a class of spec/components/color-rules.md", path, n+1, m)
 			}
 		}
@@ -95,7 +98,7 @@ func TestSources_ColorUtilitiesAreInTheAllowlist(t *testing.T) {
 
 // The checker rejects what it should: the helper is not a pass-through.
 func TestColorUtility_RecognisesColoursAndNotSizes(t *testing.T) {
-	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "bg-panel", "bg-panel-nav", "bg-row-hover", "bg-letterbox", "text-mute", "text-mute-on-soft", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
+	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "bg-card", "bg-panel", "bg-panel-nav", "bg-row-hover", "bg-letterbox", "text-mute", "text-mute-on-soft", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
 		assert.True(t, colorUtility.MatchString(c), c)
 	}
 	for _, c := range []string{"text-[10px]", "text-sm", "border-2", "border-l-2", "bg-clip-text", "rounded-md", "ring-2", "shadow-lg", "outline-hidden", "divide-y", "bg-linear-to-r", "font-semibold", "text-xl", "border-collapse"} {

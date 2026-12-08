@@ -151,7 +151,7 @@ func frameClass(m domain.ThreadMessage) string {
 	if m.Role == domain.RoleUser {
 		return base + "ml-auto bg-accent-soft text-ink"
 	}
-	return base + "mr-auto border border-border bg-surface text-ink"
+	return base + "mr-auto border border-border bg-card text-ink"
 }
 
 type oobKey struct{}

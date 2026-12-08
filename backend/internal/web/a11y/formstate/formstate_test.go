@@ -102,7 +102,7 @@ func TestNestedPanels_AreBoneNotTheCardSurface(t *testing.T) {
 		assert.Contains(t, strings.Fields(m[1]), "bg-bone")
 		assert.NotContains(t, strings.Fields(m[1]), "bg-surface")
 	}
-	assert.Contains(t, read(t, "backend", "internal", "web", "organisms", "modelmgr", "companion", "facefusion", "section.templ"), `rounded-md bg-bone px-3 py-2 text-sm`, "the command block of the FaceFusion steps")
+	assert.Regexp(t, `<pre class="[^"]*\bbg-bone\b[^"]*"[^>]*data-testid="mm-facefusion-cmd"`, read(t, "backend", "internal", "web", "organisms", "modelmgr", "companion", "facefusion", "section.templ"), "the command block of the FaceFusion steps")
 }
 
 // A button-like choice (a chat option, a chip) is dimmed to .4 when it is disabled, as a button is (O7).

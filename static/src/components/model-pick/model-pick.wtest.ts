@@ -12,7 +12,7 @@ describe('the model picker puts the model of a card into its field (#1011)', () 
     <button type="button"><span data-mp-current><span data-testid="shown">gpt-5</span></span></button>
   </div>`;
   const card = (provider: string, model: string) =>
-    `<button type="button" data-mp-choose data-mp-values='${JSON.stringify({ provider, model })}' class="border-border bg-surface"><span data-testid="name">${model}</span></button>`;
+    `<button type="button" data-mp-choose data-mp-values='${JSON.stringify({ provider, model })}' class="border-border bg-card"><span data-testid="name">${model}</span></button>`;
 
   const field = () => host.querySelector<HTMLElement>('[data-model-pick-field]')!;
   const value = (name: string) => host.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value;
