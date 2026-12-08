@@ -43,6 +43,7 @@ var colorExceptions = map[string][]string{
 	"reserved edge":  {"border-transparent"},
 	"meter fill":     {"accent-danger", "accent-warning", "accent-success"},
 	"overlay fill":   {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
+	"hover on glass": {"data-[under=true]:hover:bg-accent-soft"},
 }
 
 func classSet(groups map[string][]string) map[string]bool {

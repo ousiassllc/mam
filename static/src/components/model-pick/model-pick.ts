@@ -18,12 +18,17 @@ import { whenFaded } from '../lib/ui/fade';
  *   card in the field, closes the dialog and sends `change` from the first input, so that the form that holds the field follows
  *   (a form that is drawn again for the model). The card of the model that is in the field now is marked (aria-pressed).
  * - Closing the dialog empties it and gives the focus back to the button that opened it.
+ * - The close button sticks to the top of the dialog while the body scrolls under it. It has no ground of its own; while a card or the bar
+ *   lies under it, it carries `data-under="true"` and the CSS gives it the glass of the modal's title bar (`glass-bar`).
  */
 
 const DIALOG = 'dialog[data-model-pick-dialog]';
 const BODY = '#mam-model-picker-body';
 const FAILURE = '#mam-model-picker-failure';
 const FIELD = '[data-model-pick-field]';
+const CLOSE = '[data-mp-close]';
+/** What can lie under the close button: the cards and the bar. The title does not reach it (pr-8). */
+const UNDER_CLOSE = '[data-model-pick-bar], [data-mp-cards] > li';
 
 interface SwapDetail {
   requestConfig?: { elt?: Element };
@@ -39,6 +44,19 @@ function dialog(): HTMLDialogElement | null {
 }
 
 const targetOf = (event: Event) => event.target as Element | null;
+
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+/** Sets `data-under` on the close button of the dialog: whether a card or the bar lies under it now. */
+export function syncCloseGround(dlg: HTMLDialogElement): void {
+  const button = dlg.querySelector<HTMLElement>(CLOSE);
+  if (!button) return;
+  const rect = button.getBoundingClientRect();
+  const under = [...dlg.querySelectorAll(UNDER_CLOSE)].some((el) => overlaps(rect, el.getBoundingClientRect()));
+  button.dataset.under = String(under);
+}
 
 /** The inputs a card sets in the field: key → input. */
 function fieldInputs(field: Element): Map<string, HTMLInputElement> {
@@ -156,12 +174,31 @@ export function installModelPick(root: Document = document): void {
       if (!dlg || !requester?.matches('[data-mp-open]')) return;
       markCurrent(el, field);
       if (!dlg.open) dlg.showModal();
+      syncCloseGround(dlg);
       return;
     }
     if (el.matches('[data-model-results]')) {
-      if (dialog()?.contains(el)) markCurrent(el, field);
+      const dlg = dialog();
+      if (dlg?.contains(el)) {
+        markCurrent(el, field);
+        syncCloseGround(dlg);
+      }
       el.dispatchEvent(new CustomEvent('model-pick-applied', { bubbles: true }));
     }
+  });
+
+  // scroll does not bubble: it is heard on the way down. The window changing height moves the cards under the button as well.
+  root.addEventListener(
+    'scroll',
+    (event) => {
+      const dlg = dialog();
+      if (dlg && event.target === dlg) syncCloseGround(dlg);
+    },
+    true,
+  );
+  window.addEventListener('resize', () => {
+    const dlg = dialog();
+    if (dlg?.open) syncCloseGround(dlg);
   });
 
   root.addEventListener('htmx:beforeHistorySave', () => {

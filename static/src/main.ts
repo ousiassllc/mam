@@ -33,6 +33,7 @@ import { initGentestEasy } from './components/gentest-tiers/easy';
 import { initGentestExposed } from './components/gentest-tiers/exposed';
 import { initGentestRecipe } from './components/gentest-tiers/recipe';
 import { installKeepScroll } from './components/scroll/keep-scroll';
+import { installScrollFade } from './components/scroll/scroll-fade';
 import { installPollGuard } from './components/poll/poll-guard';
 import { installExportPick } from './components/gentest/export/export-pick';
 import { installGentestChat } from './components/gentest-chat/chat';
@@ -122,6 +123,9 @@ initGentestExposed();
 initGentestRecipe();
 // The filter panel of the lists of models and the model picker (#1011): the funnel opens the panel, a card of the picker fills its field.
 installModelPick();
+
+// A scrolling box with `data-scroll-fade` (the model manager's second level in the side menu) thins out at its bottom edge while there is more below.
+installScrollFade();
 
 // A scrolling box that a swap draws again (the grid of a running generation, which polls) keeps where it was scrolled to (#940).
 installKeepScroll();
