@@ -28,6 +28,7 @@ describe('the checkbox (guide §4, #1268)', () => {
   });
 
   afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
     host.remove();
     stylesheet.remove();
   });
@@ -67,5 +68,17 @@ describe('the checkbox (guide §4, #1268)', () => {
     expect(style('card').width).to.equal('1px');
     expect(style('card').height).to.equal('1px');
     expect(style('card').position).to.equal('absolute');
+  });
+
+  it('draws the tick only when checked, in both themes', () => {
+    const tick = (id: string) => getComputedStyle(host.querySelector<HTMLElement>(`#${id}`)!, '::before');
+    for (const theme of ['light', 'dark']) {
+      document.documentElement.dataset.theme = theme;
+      expect(tick('on').transform, theme).to.equal('matrix(1, 0, 0, 1, 0, 0)'); // scale(1)
+      expect(tick('off').transform, theme).to.equal('matrix(0, 0, 0, 0, 0, 0)'); // scale(0): no tick
+      expect(tick('on').backgroundColor, theme).to.equal(token('--bone'));
+      expect(style('on').backgroundColor, theme).to.equal(token('--accent'));
+      expect(style('off').borderTopColor, theme).to.equal(token('--mute'));
+    }
   });
 });
