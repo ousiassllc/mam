@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { hasMoreBelow, snappedHeight } from './scroll-fade';
+import { hasMoreAbove, hasMoreBelow, snappedHeight } from './scroll-fade';
+
+describe('hasMoreAbove', () => {
+  it('is false at the top, also within the slack of a fractional position', () => {
+    expect(hasMoreAbove({ scrollTop: 0 })).toBe(false);
+    expect(hasMoreAbove({ scrollTop: 0.6 })).toBe(false);
+  });
+
+  it('is true once scrolled away from the top', () => {
+    expect(hasMoreAbove({ scrollTop: 2 })).toBe(true);
+    expect(hasMoreAbove({ scrollTop: 122 })).toBe(true);
+  });
+});
 
 describe('hasMoreBelow', () => {
   it('is false for a box that fits whole', () => {

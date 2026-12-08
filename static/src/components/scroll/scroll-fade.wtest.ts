@@ -1,8 +1,8 @@
 import { expect } from '@open-wc/testing';
 import '../../main';
 
-// A scrolling box with data-scroll-fade carries data-fade-end while there is more below what it shows (scroll-fade.css draws the fade from it; the test page has no stylesheet, so the attribute is what is checked).
-describe('the bottom fade of a scrolling box (data-scroll-fade)', () => {
+// A scrolling box with data-scroll-fade carries data-fade-start while there is more above what it shows and data-fade-end while there is more below (scroll-fade.css draws the fades from them; the test page has no stylesheet, so the attributes are what is checked).
+describe('the fade of a scrolling box (data-scroll-fade)', () => {
   let box: HTMLElement;
   const settle = () =>
     new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -33,6 +33,25 @@ describe('the bottom fade of a scrolling box (data-scroll-fade)', () => {
     box.scrollTop = box.scrollHeight;
     await settle();
     expect(box.hasAttribute('data-fade-end')).to.equal(false);
+  });
+
+  it('has the top fade only once scrolled away from the top, and the bottom one only until the end', async () => {
+    await mount(300);
+    expect(box.hasAttribute('data-fade-start')).to.equal(false); // at the top: no top fade
+
+    box.scrollTop = 50;
+    await settle();
+    expect(box.hasAttribute('data-fade-start')).to.equal(true);
+    expect(box.hasAttribute('data-fade-end')).to.equal(true); // in the middle: both
+
+    box.scrollTop = box.scrollHeight;
+    await settle();
+    expect(box.hasAttribute('data-fade-start')).to.equal(true);
+    expect(box.hasAttribute('data-fade-end')).to.equal(false); // at the end: the top one only
+
+    box.scrollTop = 0;
+    await settle();
+    expect(box.hasAttribute('data-fade-start')).to.equal(false);
   });
 
   describe('data-scroll-peek', () => {

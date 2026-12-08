@@ -1,11 +1,12 @@
 /**
- * The bottom fade of a scrolling box (`data-scroll-fade`; static/src/css/scroll-fade.css): the box carries `data-fade-end` while
- * there is more below what it shows, and loses it when it fits whole or is scrolled to its end. The CSS draws the fade from that
- * attribute alone.
+ * The fade of a scrolling box (`data-scroll-fade`; static/src/css/scroll-fade.css): the box carries `data-fade-start` while it is scrolled
+ * away from its top (there is more above what it shows) and `data-fade-end` while there is more below, and loses each when it fits whole or
+ * is at that end. The CSS draws the fades from those attributes alone, the same short fade at each edge.
  *
  * A box with `data-scroll-peek` (a list of entries, in a frame that is its parent and has the height) is also sized by the script: it shows whole entries and the top of
  * the next one (PEEK_EM), and the fade (`--fade-size`) lies on that top alone, never on the text of an entry that shows whole. Without it the edge of the box
  * lands anywhere: in the gap between two entries (no sign of the next one) or across the text of the last (the fade takes its contrast down).
+ * Scrolled to the end, the entry at the top is cut by the edge wherever the scroll position falls; the top fade makes that read as "the list continues above" too.
  *
  * The state is read on a scroll, when the box, its frame or its content changes size (a window that gets lower, a list that grows) and when
  * htmx brings new content (the side menu is drawn again with the page).
@@ -14,14 +15,19 @@
 const SELECTOR = '[data-scroll-fade]';
 
 /** The slack of a fractional scroll position (zoom, high-density screens). */
-const END_SLACK = 1;
+const EDGE_SLACK = 1;
 
 /** How much of the next entry shows under the last whole one, in em of the box: the top of the entry, with the first part of its text. */
 const PEEK_EM = 1.4;
 
+/** Whether a box has more to scroll to above what it shows. */
+export function hasMoreAbove(box: Pick<HTMLElement, 'scrollTop'>): boolean {
+  return box.scrollTop > EDGE_SLACK;
+}
+
 /** Whether a box has more to scroll to below what it shows. */
 export function hasMoreBelow(box: Pick<HTMLElement, 'scrollTop' | 'clientHeight' | 'scrollHeight'>): boolean {
-  return box.scrollHeight - box.clientHeight - box.scrollTop > END_SLACK;
+  return box.scrollHeight - box.clientHeight - box.scrollTop > EDGE_SLACK;
 }
 
 /**
@@ -54,6 +60,7 @@ function size(box: HTMLElement): void {
 
 function sync(box: HTMLElement): void {
   if (box.hasAttribute('data-scroll-peek')) size(box);
+  box.toggleAttribute('data-fade-start', hasMoreAbove(box));
   box.toggleAttribute('data-fade-end', hasMoreBelow(box));
 }
 
