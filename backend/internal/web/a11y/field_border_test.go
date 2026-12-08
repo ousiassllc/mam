@@ -21,7 +21,8 @@ import (
 
 // tokenValue is the colour of a design token (--mute, --bone, ...) in a theme, read from static/src/css/tokens.css, the one place
 // the values are written: the `:root` block is the Light theme and the `:root[data-theme="dark"]` block the Dark one (a token the
-// Dark block does not set is the same in both). A value that is var(--other) is followed to that token.
+// Dark block does not set is the same in both). A value that is var(--other) is followed to that token, and a color-mix(in srgb, var(--a) N%, var(--b))
+// is mixed from the two tokens of the theme and rounded to the 8-bit channel, as the browser paints it.
 func tokenValue(t *testing.T, theme, name string) [3]float64 {
 	t.Helper()
 	css := tokensCSS(t)
@@ -31,6 +32,16 @@ func tokenValue(t *testing.T, theme, name string) [3]float64 {
 	}
 	for _, block := range blocks {
 		block = block[:strings.Index(block, "}")]
+		if mix := regexp.MustCompile(`--` + name + `:\s*color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%, var\(--([a-z-]+)\)\);`).FindStringSubmatch(block); mix != nil {
+			share, err := strconv.ParseFloat(mix[2], 64)
+			require.NoError(t, err)
+			first, second := tokenValue(t, theme, mix[1]), tokenValue(t, theme, mix[3])
+			var rgb [3]float64
+			for i := range rgb {
+				rgb[i] = math.Round(first[i]*share/100 + second[i]*(100-share)/100)
+			}
+			return rgb
+		}
 		m := regexp.MustCompile(`--` + name + `:\s*(?:#([0-9a-fA-F]{6})|var\(--([a-z-]+)\));`).FindStringSubmatch(block)
 		if m == nil {
 			continue

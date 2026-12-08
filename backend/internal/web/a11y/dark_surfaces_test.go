@@ -80,15 +80,24 @@ func TestTokens_DarkSurfacesAreTheGuides(t *testing.T) {
 	assert.Contains(t, css, "--color-letterbox: var(--letterbox);")
 }
 
-// Supporting text on a hovered or selected face: --mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a in Dark, so the text that lies there is --mute-on-soft
-// (#9b9b9e: 5.47:1 / 5.18:1). Light keeps --mute (the Light look does not change).
+// Supporting text on a hovered or selected face is --mute-on-soft, which the guide defines as color-mix(in srgb, var(--mute) 85%, var(--ink)) in both themes: Light #5c5c5e,
+// Dark #9c9c9f. --mute is under AA on those faces (Light 4.29:1 on --accent-soft, Dark 4.46:1 on #262624 and 4.22:1 on #2a2a2a); the mix is over it.
 func TestTokens_MuteOnSoftIsReadableOnTheFaces(t *testing.T) {
-	assert.Equal(t, tokenValue(t, "light", "mute"), tokenValue(t, "light", "mute-on-soft"))
-	assert.Equal(t, [3]float64{0x9b, 0x9b, 0x9e}, tokenValue(t, "dark", "mute-on-soft"))
-	for _, bg := range []string{"row-hover", "accent-soft", "surface", "bone"} {
-		assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", "mute-on-soft"), tokenValue(t, "dark", bg)), 4.5, "text-mute-on-soft on %s in Dark", bg)
+	assert.Contains(t, block(t, ":root {"), "--mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));", "one definition, in the guide's words")
+	for _, opener := range []string{darkMediaOpener, darkAttrOpener} {
+		assert.NotContains(t, block(t, opener), "--mute-on-soft", "the Dark blocks do not write a value of their own: the mix follows the --mute and --ink of the theme (%s)", opener)
 	}
-	assert.Less(t, contrast(tokenValue(t, "dark", "mute"), tokenValue(t, "dark", "accent-soft")), 4.5, "the reason --mute-on-soft exists")
+	assert.Equal(t, [3]float64{0x5c, 0x5c, 0x5e}, tokenValue(t, "light", "mute-on-soft"))
+	assert.Equal(t, [3]float64{0x9c, 0x9c, 0x9f}, tokenValue(t, "dark", "mute-on-soft"))
+	assert.InDelta(t, 5.39, contrast(tokenValue(t, "light", "mute-on-soft"), tokenValue(t, "light", "accent-soft")), 0.01, "#5c5c5e on the Light selected face #e7e7e5")
+	assert.InDelta(t, 5.54, contrast(tokenValue(t, "dark", "mute-on-soft"), tokenValue(t, "dark", "row-hover")), 0.01, "#9c9c9f on the Dark hovered row #262624")
+	assert.InDelta(t, 5.24, contrast(tokenValue(t, "dark", "mute-on-soft"), tokenValue(t, "dark", "accent-soft")), 0.01, "#9c9c9f on the Dark selected face #2a2a2a")
+	for _, theme := range []string{"light", "dark"} {
+		for _, bg := range []string{"row-hover", "accent-soft", "surface", "bone"} {
+			assert.GreaterOrEqual(t, contrast(tokenValue(t, theme, "mute-on-soft"), tokenValue(t, theme, bg)), 4.5, "text-mute-on-soft on %s in %s", bg, theme)
+		}
+		assert.Less(t, contrast(tokenValue(t, theme, "mute"), tokenValue(t, theme, "accent-soft")), 4.5, "the reason --mute-on-soft exists (%s)", theme)
+	}
 }
 
 // rgba is a colour written as rgb(r g b / a) in a block of tokens.css.

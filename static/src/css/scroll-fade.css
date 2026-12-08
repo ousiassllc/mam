@@ -1,9 +1,33 @@
 /*
- * The fade of a scrolling box that goes on below (`data-scroll-fade`, scroll-fade.ts): while there is more to scroll to, the last 2rem of the box thins out to nothing, so that an item
- * cut by the edge reads as "the list continues" and not as a mistake. Static: the script only sets / removes `data-fade-end`, which is why Light and Dark behave the same. A box that
- * fits whole, or one that is scrolled to its end, has no fade. The mask is alpha only (black is not a colour that is seen).
+ * The fade of a scrolling box that goes on beyond its edges (`data-scroll-fade`, scroll-fade.ts): at each edge past which there is more to scroll to, the last `--fade-size` of the box thins out, so that an item cut by the edge reads as "the list continues" and not as a mistake.
+ * The two edges are built the same way (the same size, a mask that runs from the edge inwards) but do not end at the same alpha:
+ *  - the bottom thins out only down to the alpha of --scroll-fade-floor (.6, not to nothing): what lies there is the top of the next item that the box lets peek, and its --ink text still reads at 4.5:1 or more, in Light and in Dark;
+ *  - the top is fully transparent at the edge and opaque `--fade-size` in: the item cut by the top edge is cut at a different place on each scroll position, and a cut that only turns the whole of it paler shows as a pale line of text that stops dead.
+ * Static: the script only sets / removes `data-fade-start` (scrolled away from the top) and `data-fade-end` (more below) and, for a box with
+ * `data-scroll-peek`, sizes the box so that the bottom fade lies on the top of the next item and not on the text of the last whole one (`--fade-size` is the part of the next item that shows).
+ * Light and Dark behave the same. A box that fits whole has no fade; one at its top has no top fade, one scrolled to its end has no bottom fade. The mask is alpha only (black is not a colour that is seen).
  */
+[data-scroll-fade]:is([data-fade-start], [data-fade-end]) {
+  --scroll-fade-top: black;
+  --scroll-fade-bottom: black;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--scroll-fade-top),
+    black var(--fade-size, 1rem),
+    black calc(100% - var(--fade-size, 1rem)),
+    var(--scroll-fade-bottom)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    var(--scroll-fade-top),
+    black var(--fade-size, 1rem),
+    black calc(100% - var(--fade-size, 1rem)),
+    var(--scroll-fade-bottom)
+  );
+}
+[data-scroll-fade][data-fade-start] {
+  --scroll-fade-top: transparent;
+}
 [data-scroll-fade][data-fade-end] {
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
-  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+  --scroll-fade-bottom: var(--scroll-fade-floor);
 }

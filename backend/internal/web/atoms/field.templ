@@ -13,7 +13,7 @@ const (
 // fieldClass is the shared look of Input, Select and Textarea; layout adds placement classes
 // (width, flex) and nothing that changes colours or borders.
 func fieldClass(size FieldSize, layout string) string {
-	base := "rounded-md border border-mute bg-field text-ink focus-visible:focus-ring "
+	base := "rounded-md border border-mute bg-field text-ink focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 "
 	switch size {
 	case FieldSm:
 		base += "px-2 py-1 text-sm"

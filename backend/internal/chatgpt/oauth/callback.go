@@ -140,9 +140,12 @@ func page(w http.ResponseWriter, status int, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 	w.WriteHeader(status)
-	// Dark follows the system with the --bone and --ink of the dark theme of tokens.css (C5, #1263); Light stays the browser default.
+	// The page is the guide's: Sora + Noto Sans JP (--font-sans of tokens.css; a font the machine does not have falls back to sans-serif, because the
+	// CSP above lets no font file load), headings SemiBold (T1, T2), and the --bone and --ink of the Light theme, or of the Dark theme under a dark
+	// OS (C5, #1263, #1267). callback_test.go compares the values with tokens.css.
 	_, _ = fmt.Fprintf(w, `<!doctype html><meta charset=utf-8><meta name="color-scheme" content="light dark"><title>%s</title>`+
-		`<style>@media (prefers-color-scheme:dark){body{background:#0e0e0e;color:#ffffff}}</style>`+
-		`<body style="font-family:sans-serif;margin:3em"><h1>%s</h1><p>%s</p>`,
+		`<style>body{margin:3em;background:#f5f5f4;color:#050505;font-family:Sora,"Noto Sans JP",sans-serif}h1{font-weight:600}`+
+		`@media (prefers-color-scheme:dark){body{background:#0e0e0e;color:#ffffff}}</style>`+
+		`<body><h1>%s</h1><p>%s</p>`,
 		html.EscapeString(title), html.EscapeString(title), html.EscapeString(body))
 }

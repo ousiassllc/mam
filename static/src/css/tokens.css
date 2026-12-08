@@ -22,8 +22,9 @@
 
   /* Row hover (a list row, a link card): #e7e7e5 in Light as it was, #262624 in Dark (not the selected face --accent-soft). A button's hover stays hover:bg-accent-soft. */
   --row-hover: #e7e7e5;
-  /* Supporting text on a hovered row or a selected face: Dark --mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, #9b9b9e is 5.47:1 / 5.18:1. Light keeps --mute. */
-  --mute-on-soft: var(--mute);
+  /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
+     (the Dark blocks of tokens-dark.css set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
+  --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
   /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
      --card the white --surface, --panel no fill, and no filter, edge or highlight. Only the dense faces (a log, a code block, a long field, a long table, the license text) stay the opaque --surface. */
   --card: var(--surface);
@@ -68,6 +69,9 @@
      .55 opacity, each keeps 3:1 against the picture where it applies (a mid-tone picture cannot: no colour at .55 does); backend/internal/web/a11y/overlay_test.go checks it. */
   --overlay-deep: #5a0000;
   --overlay-pale: #ff8c96;
+
+  /* The least that the bottom fade of a scrolling list (scroll-fade.css) leaves of the entry at the edge (the top fade goes to nothing): the alpha of its mask, so 60% of the --ink text at worst, which still reads at 4.5:1 or more (Light 5.5:1, Dark 7.3:1). */
+  --scroll-fade-floor: color-mix(in srgb, black 60%, transparent);
 
   /* The thumb of a scrollbar (B2, guide §10, scrollbar.css): --mute, and on hover / drag --ink mixed in at 35% / 65% (darker in Light,
      lighter in Dark). Written here once: this is the one place that writes a colour mix, and they follow --ink and --mute of the theme. */

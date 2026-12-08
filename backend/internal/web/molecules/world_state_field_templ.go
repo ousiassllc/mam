@@ -114,7 +114,7 @@ func WorldStateField(d WorldStateFieldData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = atoms.Input(atoms.FieldMd, "w-full disabled:opacity-60", templ.Attributes{
+		templ_7745c5c3_Err = atoms.Input(atoms.FieldMd, "w-full", templ.Attributes{
 			"id":        d.ID,
 			"name":      d.Name,
 			"type":      "text",

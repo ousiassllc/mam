@@ -40,11 +40,15 @@ func bodyOf(t *testing.T, url string) (int, string) {
 	return res.StatusCode, string(b)
 }
 
-// The page the browser lands on after the sign-in takes the dark colours of tokens.css under a dark OS only; under a light OS
-// it stays the browser default, so Light does not change (C5, #1263).
-func TestCallback_PagesFollowTheDarkSystemWithTheTokensOfTheDarkTheme(t *testing.T) {
-	bone := tokenOf(t, `:root[data-theme="dark"] {`, "--bone")
-	ink := tokenOf(t, `:root[data-theme="dark"] {`, "--ink")
+// The page the browser lands on after the sign-in is the guide's (C5, #1263; T1, T2, #1267): the --bone and --ink of Light, and of Dark under a dark OS, from
+// tokens.css; Sora + Noto Sans JP as --font-sans says; headings SemiBold.
+func TestCallback_PagesTakeTheTokensOfBothThemesAndTheGuidesType(t *testing.T) {
+	lightBone, lightInk := tokenOf(t, `:root {`, "--bone"), tokenOf(t, `:root {`, "--ink")
+	darkBone, darkInk := tokenOf(t, `:root[data-theme="dark"] {`, "--bone"), tokenOf(t, `:root[data-theme="dark"] {`, "--ink")
+	tokens, err := os.ReadFile("../../../../static/src/css/tokens.css")
+	require.NoError(t, err)
+	fontSans := regexp.MustCompile(`--font-sans:\s*([^;]+);`).FindStringSubmatch(string(tokens))
+	require.NotNil(t, fontSans, "tokens.css has --font-sans")
 
 	listen := func(state string) (string, func()) {
 		cb, err := oauth.Listen([]int{0}, state)
@@ -70,7 +74,9 @@ func TestCallback_PagesFollowTheDarkSystemWithTheTokensOfTheDarkTheme(t *testing
 		status, body := bodyOf(t, c.url)
 		assert.Equal(t, c.status, status, c.name)
 		assert.Contains(t, body, `<meta name="color-scheme" content="light dark">`, c.name)
-		assert.Contains(t, body, "@media (prefers-color-scheme:dark){body{background:"+bone+";color:"+ink+"}}", c.name)
-		assert.Equal(t, 1, strings.Count(body, "background:"), "%s: the dark media query is the only place with a colour", c.name)
+		assert.Contains(t, body, "body{margin:3em;background:"+lightBone+";color:"+lightInk+";font-family:"+strings.ReplaceAll(fontSans[1], ", ", ",")+"}", c.name)
+		assert.Contains(t, body, "h1{font-weight:600}", c.name)
+		assert.Contains(t, body, "@media (prefers-color-scheme:dark){body{background:"+darkBone+";color:"+darkInk+"}}", c.name)
+		assert.NotContains(t, body, "sans-serif;margin", c.name, "the type is in the style, not a style attribute of the browser's default")
 	}
 }

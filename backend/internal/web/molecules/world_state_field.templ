@@ -35,7 +35,7 @@ templ WorldStateField(d WorldStateFieldData) {
 				@atoms.Badge(atoms.BadgeWarn, "LOCK")
 			}
 		</label>
-		@atoms.Input(atoms.FieldMd, "w-full disabled:opacity-60", templ.Attributes{
+		@atoms.Input(atoms.FieldMd, "w-full", templ.Attributes{
 			"id":        d.ID,
 			"name":      d.Name,
 			"type":      "text",

@@ -1,0 +1,56 @@
+/*
+ * The common look of every <input type="checkbox"> (guide §4 "フォーム": 18px, --r-sm = Tailwind's --radius-sm, an outer edge of --mute). The browser's own box (13px, its own
+ * colours) is switched off with appearance: none and drawn here from the tokens of the theme, so Light and Dark are the same shape: the box is the field
+ * fill (--field) with a --mute edge (3:1 on both themes, a11y/field_border_test.go), and checked it is the --accent fill with a --bone tick. Disabled is
+ * opacity .5 like every other field (O7). The file is in the components layer, so that a utility class on a checkbox (sr-only for the box of a card
+ * that is drawn as a button, size-*, mt-1, ...) still wins over it. A radio is not here: it keeps the browser's own look with accent-color.
+ */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--mute);
+  border-radius: var(--radius-sm);
+  background-color: var(--field);
+  vertical-align: middle;
+}
+
+input[type="checkbox"]::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  background-color: var(--bone);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+  transform: scale(0);
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Windows high contrast: the system draws the box, the tick and the state, so the tick drawn here is off. */
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+
+  input[type="checkbox"]::before {
+    display: none;
+  }
+}

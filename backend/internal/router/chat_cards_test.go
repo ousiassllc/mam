@@ -81,7 +81,7 @@ func TestComposer_HasModeAndQualityControlsAndStaysEnabledWhileGenerating(t *tes
 
 	composer := body[strings.Index(body, `id="chat-composer"`):]
 	textarea := composer[strings.Index(composer, "<textarea"):strings.Index(composer, "</textarea>")]
-	assert.NotContains(t, textarea, "disabled", "input stays possible while generating")
+	assert.NotRegexp(t, `\sdisabled[\s>=]`, textarea, "input stays possible while generating (the disabled: of its classes is a look, not the attribute)")
 	submit := composer[strings.Index(composer, `type="submit"`):]
 	assert.NotContains(t, submit[:strings.Index(submit, ">")], "disabled")
 
