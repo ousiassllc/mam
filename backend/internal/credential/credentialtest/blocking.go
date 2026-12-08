@@ -3,6 +3,7 @@ package credentialtest
 import (
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/ousiassllc/mam/backend/internal/credential"
@@ -13,6 +14,7 @@ import (
 type Blocking struct {
 	release chan struct{}
 	once    sync.Once
+	calls   atomic.Int32
 }
 
 var _ credential.Store = (*Blocking)(nil)
@@ -27,26 +29,33 @@ func NewBlocking(t testing.TB) *Blocking {
 
 var errReleased = errors.New("credentialtest: blocking store released")
 
+// Calls is how many calls the store has had (hung or released).
+func (b *Blocking) Calls() int { return int(b.calls.Load()) }
+
 // Set implements credential.Store.
 func (b *Blocking) Set(string, string) error {
+	b.calls.Add(1)
 	<-b.release
 	return errReleased
 }
 
 // Get implements credential.Store.
 func (b *Blocking) Get(string) (string, error) {
+	b.calls.Add(1)
 	<-b.release
 	return "", errReleased
 }
 
 // Delete implements credential.Store.
 func (b *Blocking) Delete(string) error {
+	b.calls.Add(1)
 	<-b.release
 	return errReleased
 }
 
 // Has implements credential.Store.
 func (b *Blocking) Has(string) (bool, error) {
+	b.calls.Add(1)
 	<-b.release
 	return false, errReleased
 }
