@@ -76,7 +76,7 @@ func TestSources_NoFieldHasADisabledOpacityOtherThanHalf(t *testing.T) {
 			}
 		}
 	}
-	assert.Positive(t, checked, "the walk found the fields of the timeline clip")
+	assert.GreaterOrEqual(t, checked, 5, "the walk found the fields of the timeline clip")
 }
 
 // The head row of a settings table has the rule under it (guide §4 "テーブル": 見出し行 ＋下線 1px).
