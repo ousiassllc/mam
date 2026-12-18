@@ -68,14 +68,14 @@ Nefos Video の Windows 版に含まれるサードパーティのソフトウ�
 | Go モジュール | go.mongodb.org/mongo-driver/v2 | v2.8.0 |
 | Go モジュール | go.uber.org/multierr | v1.11.0 |
 | Go モジュール | go4.org | v0.0.0-20260112195520-a5071408f32f |
-| Go モジュール | golang.org/x/crypto | v0.58.0 |
+| Go モジュール | golang.org/x/crypto | v0.60.0 |
 | Go モジュール | golang.org/x/image | v0.47.0 |
 | Go モジュール | golang.org/x/mod | v0.42.0 |
-| Go モジュール | golang.org/x/net | v0.61.0 |
+| Go モジュール | golang.org/x/net | v0.64.0 |
 | Go モジュール | golang.org/x/oauth2 | v0.35.0 |
-| Go モジュール | golang.org/x/sync | v0.24.0 |
-| Go モジュール | golang.org/x/sys | v0.49.0 |
-| Go モジュール | golang.org/x/text | v0.43.0 |
+| Go モジュール | golang.org/x/sync | v0.25.0 |
+| Go モジュール | golang.org/x/sys | v0.50.0 |
+| Go モジュール | golang.org/x/text | v0.44.0 |
 | Go モジュール | golang.org/x/time | v0.15.0 |
 | Go モジュール | google.golang.org/protobuf | v1.36.12 |
 | Go モジュール | gopkg.in/natefinch/lumberjack.v2 | v2.2.1 |
@@ -3430,7 +3430,7 @@ Go モジュール
 
 ~~~
 
-## golang.org/x/crypto v0.58.0
+## golang.org/x/crypto v0.60.0
 
 Go モジュール
 
@@ -3538,7 +3538,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## golang.org/x/net v0.61.0
+## golang.org/x/net v0.64.0
 
 Go モジュール
 
@@ -3610,7 +3610,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## golang.org/x/sync v0.24.0
+## golang.org/x/sync v0.25.0
 
 Go モジュール
 
@@ -3646,7 +3646,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## golang.org/x/sys v0.49.0
+## golang.org/x/sys v0.50.0
 
 Go モジュール
 
@@ -3682,7 +3682,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## golang.org/x/text v0.43.0
+## golang.org/x/text v0.44.0
 
 Go モジュール
 
