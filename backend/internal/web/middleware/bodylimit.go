@@ -36,6 +36,7 @@ var uploadRoutes = map[string]struct{}{
 	"POST /generation-test/recipes":                                   {},
 	"POST /generation-test/comfy/open":                                {},
 	"POST /generation-test/results/:id/face-swap":                     {},
+	"POST /generation-test/chat/files":                                {},
 	"POST /model-manager/loras/inspect":                               {},
 }
 
