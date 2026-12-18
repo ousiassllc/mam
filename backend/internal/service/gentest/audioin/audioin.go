@@ -44,3 +44,14 @@ func Stage(dir string, data []byte, newID func() string) (id, mime string, err e
 	}
 	return id, mime, nil
 }
+
+// Check refuses a stored file that is not an audio input: empty, over audiofile.MaxBytes, or of no kind of audio (id names it in the refusal).
+func Check(id, mime string, size int64) error {
+	if size == 0 || size > audiofile.MaxBytes {
+		return gterr.Invalid("音声ファイル %q は 1 バイト以上 %d MiB 以下にしてください", id, audiofile.MaxBytes>>20)
+	}
+	if !audiofile.Is(mime) {
+		return gterr.Invalid("音声ファイル %q は %s のどれかにしてください（今は %s）", id, KindsText, mime)
+	}
+	return nil
+}

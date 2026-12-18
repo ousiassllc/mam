@@ -1,4 +1,4 @@
-// Package failtext words the failure of the generation test that is its own: the prompts that could not be translated. The failures of the calls to
+// Package failtext words the failure of the generation test that is its own: the prompts that could not be translated, and the type of a file a refusal names. The failures of the calls to
 // a model are the common error (package apperr, errmap).
 package failtext
 
@@ -25,4 +25,15 @@ func Translate(err error) string {
 		return "プロンプトを英語に訳せませんでした: LLM の答えが翻訳になっていません" + tail
 	}
 	return "プロンプトを英語に訳せませんでした: LLM の呼び出しに失敗しました" + tail
+}
+
+// MimeLabel names the type of a result file for a refusal: GIF and SVG are the ones a model can make besides the three input types.
+func MimeLabel(mime string) string {
+	switch mime {
+	case "image/gif":
+		return "GIF"
+	case "image/svg+xml":
+		return "SVG"
+	}
+	return mime
 }

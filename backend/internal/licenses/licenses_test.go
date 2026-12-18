@@ -127,7 +127,7 @@ func TestThirdPartyNotices_EveryHeadingOfTheFileIsAnEntryWithItsText(t *testing.
 	assert.Contains(t, onnx.Body, "MIT License")
 	assert.Contains(t, onnx.Body, "ThirdPartyNotices.txt")
 	assert.Equal(t, "Go 標準ライブラリ", byTitle["Go standard library"].Group)
-	assert.Equal(t, "Go モジュール", byTitle["github.com/a-h/templ v0.3.1070"].Group)
+	assert.Equal(t, "Go モジュール", byTitle["github.com/a-h/templ v0.3.1100"].Group)
 	assert.Equal(t, "npm パッケージ", byTitle["lit 3.3.3"].Group)
 	for _, title := range []string{"GPT-SoVITS（利用者が取得する別プログラム）", "MuseTalk 1.5（利用者が取得する別プログラム）", "GPT-SoVITS と MuseTalk の重み・依存ファイル（利用者が取得するもの）"} {
 		e, ok := byTitle[title]

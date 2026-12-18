@@ -13,6 +13,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/audiofile"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest/audioin"
+	"github.com/ousiassllc/mam/backend/internal/service/gentest/failtext"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest/gterr"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest/poses"
 
@@ -140,7 +141,7 @@ func (s *Service) ResolveInput(ctx context.Context, ref RefInput) (Source, error
 			return Source{}, err
 		}
 		if _, ok := inputTypes[res.MimeType]; !ok { // a GIF or an SVG of GPT Image 2.6: no model of mam takes it as an input, and the face and upscale tools read pixels
-			return Source{}, gterr.Invalid("履歴の結果 %q は %s のため入力画像にできません（入力にできるのは PNG・JPEG・WebP の結果だけ）", ref.ID, mimeLabel(res.MimeType))
+			return Source{}, gterr.Invalid("履歴の結果 %q は %s のため入力画像にできません（入力にできるのは PNG・JPEG・WebP の結果だけ）", ref.ID, failtext.MimeLabel(res.MimeType))
 		}
 		path, mime = filepath.Join(s.dir(), res.FilePath), res.MimeType
 	case FromBatchInput:
@@ -167,28 +168,14 @@ func (s *Service) ResolveInput(ctx context.Context, ref RefInput) (Source, error
 // checkInputFile refuses a file of the wrong size or kind for its role: an audio input is a WAV, MP3, FLAC, OGG or M4A of at most audiofile.MaxBytes, any other input an image.
 func checkInputFile(ref RefInput, mime string, size int64) error {
 	switch {
-	case ref.Role == RoleAudio && (size == 0 || size > audiofile.MaxBytes):
-		return gterr.Invalid("音声ファイル %q は 1 バイト以上 %d MiB 以下にしてください", ref.ID, audiofile.MaxBytes>>20)
-	case ref.Role == RoleAudio && !audiofile.Is(mime):
-		return gterr.Invalid("音声ファイル %q は %s のどれかにしてください（今は %s）", ref.ID, audioin.KindsText, mime)
 	case ref.Role == RoleAudio:
+		return audioin.Check(ref.ID, mime, size)
 	case size == 0 || size > MaxImageBytes:
 		return gterr.Invalid("入力画像 %q は 1 バイト以上 %d MiB 以下にしてください", ref.ID, MaxImageBytes>>20)
 	case inputTypes[mime] == "":
 		return gterr.Invalid("入力画像 %q は PNG・JPEG・WebP にしてください（今は %s）", ref.ID, mime)
 	}
 	return nil
-}
-
-// mimeLabel names the type of a result file for a refusal: GIF and SVG are the ones a model can make besides the three input types.
-func mimeLabel(mime string) string {
-	switch mime {
-	case "image/gif":
-		return "GIF"
-	case "image/svg+xml":
-		return "SVG"
-	}
-	return mime
 }
 
 // poseFile finds the picture of the pose library (a refusal that says what to do when the library is not installed).
