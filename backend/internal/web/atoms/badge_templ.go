@@ -15,10 +15,13 @@ type BadgeTone string
 // Badge tones.
 const (
 	BadgeNeutral BadgeTone = "neutral"
-	BadgeInfo    BadgeTone = "info"
-	BadgeWarn    BadgeTone = "warn"
-	BadgeOK      BadgeTone = "ok"
-	BadgeError   BadgeTone = "error"
+	// BadgeMuted is the quietest label: a light ground with the muted ink (the "キー未登録" beside a model that cannot be used now), for a state that is a fact
+	// of the table and not an alarm.
+	BadgeMuted BadgeTone = "muted"
+	BadgeInfo  BadgeTone = "info"
+	BadgeWarn  BadgeTone = "warn"
+	BadgeOK    BadgeTone = "ok"
+	BadgeError BadgeTone = "error"
 )
 
 func badgeClass(tone BadgeTone) string {
@@ -37,6 +40,8 @@ func badgeColors(tone BadgeTone) string {
 		return "border border-success/40 bg-success/10 text-success"
 	case BadgeError:
 		return "border border-danger/40 bg-danger/10 text-danger"
+	case BadgeMuted:
+		return "border border-transparent bg-accent-soft text-mute"
 	}
 	return "border border-transparent bg-accent-soft text-ink"
 }
@@ -132,7 +137,7 @@ func BadgeWith(tone BadgeTone, text string, attrs templ.Attributes) templ.Compon
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/atoms/badge.templ`, Line: 42, Col: 53}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/atoms/badge.templ`, Line: 47, Col: 53}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -219,7 +224,7 @@ func BadgeIcon(tone BadgeTone, icon IconName, text string, attrs templ.Attribute
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/atoms/badge.templ`, Line: 49, Col: 14}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/atoms/badge.templ`, Line: 54, Col: 14}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {

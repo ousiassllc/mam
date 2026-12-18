@@ -6,10 +6,13 @@ type BadgeTone string
 // Badge tones.
 const (
 	BadgeNeutral BadgeTone = "neutral"
-	BadgeInfo    BadgeTone = "info"
-	BadgeWarn    BadgeTone = "warn"
-	BadgeOK      BadgeTone = "ok"
-	BadgeError   BadgeTone = "error"
+	// BadgeMuted is the quietest label: a light ground with the muted ink (the "キー未登録" beside a model that cannot be used now), for a state that is a fact
+	// of the table and not an alarm.
+	BadgeMuted BadgeTone = "muted"
+	BadgeInfo  BadgeTone = "info"
+	BadgeWarn  BadgeTone = "warn"
+	BadgeOK    BadgeTone = "ok"
+	BadgeError BadgeTone = "error"
 )
 
 func badgeClass(tone BadgeTone) string {
@@ -28,6 +31,8 @@ func badgeColors(tone BadgeTone) string {
 		return "border border-success/40 bg-success/10 text-success"
 	case BadgeError:
 		return "border border-danger/40 bg-danger/10 text-danger"
+	case BadgeMuted:
+		return "border border-transparent bg-accent-soft text-mute"
 	}
 	return "border border-transparent bg-accent-soft text-ink"
 }
