@@ -41,7 +41,7 @@ func badgeColors(tone BadgeTone) string {
 	case BadgeError:
 		return "border border-danger/40 bg-danger/10 text-danger"
 	case BadgeMuted:
-		return "border border-transparent bg-accent-soft text-mute"
+		return "border border-transparent bg-accent-soft text-mute-on-soft"
 	}
 	return "border border-transparent bg-accent-soft text-ink"
 }

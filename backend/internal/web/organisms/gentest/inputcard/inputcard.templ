@@ -18,7 +18,7 @@ templ List(cards []Card) {
 
 // item is an input of a batch: a picture for an image, a player for audio (a speech-to-video model's input; there is no picture to draw).
 templ item(in Card) {
-	<li class={ "flex flex-col gap-1 text-xs", templ.KV("w-32", !in.Audio), templ.KV("w-64", in.Audio) } data-testid="gt-input">
+	<li class={ "flex flex-col gap-1 text-sm", templ.KV("w-32", !in.Audio), templ.KV("w-64", in.Audio) } data-testid="gt-input">
 		if in.Audio {
 			@audioinput.Player(in.URL)
 		} else {

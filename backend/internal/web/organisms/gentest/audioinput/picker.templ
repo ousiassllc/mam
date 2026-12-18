@@ -25,11 +25,11 @@ templ ProjectPicker(pickerURL string, projects []Project) {
 // Picks lists the audio files of a Project: each has a player (nothing is fetched until it is played) and an "追加" button that appends its row to the inputs.
 templ Picks(picks []Pick, empty string, rows Rows) {
 	if len(picks) == 0 {
-		<p class="text-xs text-mute" data-testid="gt-audio-picker-empty">{ empty }</p>
+		<p class="text-sm text-mute" data-testid="gt-audio-picker-empty">{ empty }</p>
 	}
 	<ul class="flex flex-col gap-2">
 		for _, p := range picks {
-			<li class="flex flex-col gap-1 rounded-lg border border-border p-2 text-xs" data-testid="gt-audio-pick">
+			<li class="flex flex-col gap-1 rounded-lg border border-border p-2 text-sm" data-testid="gt-audio-pick">
 				<span class="break-words text-ink">{ p.Label }</span>
 				@Player(p.URL)
 				@atoms.SmallButtonFor(atoms.ToneNeutral, "追加", p.Label, templ.Attributes{

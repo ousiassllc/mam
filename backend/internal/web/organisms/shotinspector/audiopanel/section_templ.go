@@ -50,7 +50,7 @@ func Section(d Data) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" aria-label=\"音声\" class=\"flex flex-col gap-2\" data-shot-audio><h3 class=\"text-sm font-semibold\">音声</h3><p class=\"text-sm text-mute\">音声をつなぐと、この Shot は音声から動画を作るモデル（Wan 2.2 S2V など）で作られます。動画の長さは音声の長さになり、元になる絵として Keyframe か参照画像が要ります。 つなぎ替えは次の生成から効き、できあがった Take は変わりません。")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" aria-label=\"音声\" class=\"flex flex-col gap-2\" data-shot-audio><h3 class=\"text-sm font-semibold\">音声</h3><p class=\"text-sm text-ink\">音声をつなぐと、この Shot は音声から動画を作るモデル（Wan 2.2 S2V など）で作られます。動画の長さは音声の長さになり、元になる絵として Keyframe か参照画像が要ります。 つなぎ替えは次の生成から効き、できあがった Take は変わりません。")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -229,7 +229,7 @@ func tieForm(d Data) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(d.Choices) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"text-sm text-mute\" data-audio-empty>つなげる音声がまだありません。プロジェクトのチャットに音声ファイル（")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"text-sm text-ink\" data-audio-empty>つなげる音声がまだありません。プロジェクトのチャットに音声ファイル（")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

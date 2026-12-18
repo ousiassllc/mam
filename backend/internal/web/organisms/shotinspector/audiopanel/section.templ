@@ -14,7 +14,7 @@ templ Section(d Data) {
 	if d.ShotID != "" {
 		<section id={ ID } aria-label="音声" class="flex flex-col gap-2" data-shot-audio>
 			<h3 class="text-sm font-semibold">音声</h3>
-			<p class="text-sm text-mute">
+			<p class="text-sm text-ink">
 				音声をつなぐと、この Shot は音声から動画を作るモデル（Wan 2.2 S2V など）で作られます。動画の長さは音声の長さになり、元になる絵として Keyframe か参照画像が要ります。
 				つなぎ替えは次の生成から効き、できあがった Take は変わりません。{ d.limitText() }
 			</p>
@@ -57,7 +57,7 @@ templ current(d Data) {
 // tieForm picks an audio asset of the Project; with none, it says how to get one in.
 templ tieForm(d Data) {
 	if len(d.Choices) == 0 {
-		<p class="text-sm text-mute" data-audio-empty>
+		<p class="text-sm text-ink" data-audio-empty>
 			つなげる音声がまだありません。プロジェクトのチャットに音声ファイル（{ Formats() }、{ strconv.Itoa(MaxMiB) } MiB まで）を添付すると、プロジェクトの音声として取り込まれます。そのあとで、ここで選べます。
 		</p>
 	} else {

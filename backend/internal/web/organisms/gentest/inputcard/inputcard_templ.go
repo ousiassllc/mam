@@ -75,7 +75,7 @@ func item(in Card) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 = []any{"flex flex-col gap-1 text-xs", templ.KV("w-32", !in.Audio), templ.KV("w-64", in.Audio)}
+			var templ_7745c5c3_Var3 = []any{"flex flex-col gap-1 text-sm", templ.KV("w-32", !in.Audio), templ.KV("w-64", in.Audio)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var3...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

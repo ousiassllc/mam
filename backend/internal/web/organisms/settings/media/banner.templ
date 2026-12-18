@@ -29,8 +29,8 @@ func shortageText(s KeyShortage) string {
 // models it would let the assignment use), and the one button to the screen that registers the keys. The state is told by the icon
 // and the words, in the ink of the page: a thin line at the left, no colour of a state.
 templ keyBanner(b KeyBanner) {
-	<section class="flex gap-3 rounded-md border border-border border-l-2 bg-surface p-3 text-sm" role="status" data-testid="model-assignment-key-banner">
-		@atoms.Icon(atoms.IconKey, "mt-1 h-5 w-5 shrink-0 text-mute")
+	<section class="flex gap-3 rounded-lg border border-border border-l-2 bg-surface p-3 text-sm" role="status" data-testid="model-assignment-key-banner">
+		@atoms.Icon(atoms.IconKey, "mt-1 size-icon-md shrink-0 text-mute")
 		<div class="flex min-w-0 flex-1 flex-col gap-2">
 			<p class="font-semibold text-ink" data-testid="model-assignment-key-banner-title">{ bannerTitle(b) }</p>
 			<ul class="flex flex-col gap-1 text-ink" data-testid="model-assignment-key-shortages">
@@ -51,7 +51,7 @@ templ keyBanner(b KeyBanner) {
 // quietNote is a note of the section in the ink of the page with a small icon (the age gate, the file fixed by a start-up option): no colour of a state.
 templ quietNote(testID, text string) {
 	<div class="flex items-start gap-2 text-sm text-ink" role="status" data-testid={ testID }>
-		@atoms.Icon(atoms.IconInfo, "h-5 w-5 shrink-0 text-mute")
+		@atoms.Icon(atoms.IconInfo, "size-icon-md shrink-0 text-mute")
 		<p class="min-w-0 break-words">{ text }</p>
 	</div>
 }
