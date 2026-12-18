@@ -98,6 +98,9 @@ describe('the note under the LoRA choice (#1119)', () => {
     // The mark is the Iconoir icon, not a glyph in the text (I1).
     expect(warn?.querySelector('svg[aria-hidden="true"]')).to.not.equal(null);
     expect(warn?.textContent).to.not.contain('⚠');
+    expect(warn?.className, 'a mismatch of the base model is in the ink of the page, not yellow (#1163)').to.equal(
+      'flex items-start gap-1 text-ink',
+    );
     qwen.checked = false;
     qwen.dispatchEvent(new Event('change', { bubbles: true }));
     expect(warns()).to.have.length(0);
