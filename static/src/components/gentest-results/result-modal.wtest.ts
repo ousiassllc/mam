@@ -75,7 +75,7 @@ describe('a tile of the history opens the detail of the result in the modal (#10
     expect(inModal('gt-detail-time')!.textContent).to.equal('2026-11-02 10:00');
     expect(inModal('gt-sent-prompt')!.textContent).to.equal('a fox 0');
     expect(inModal('gt-params')!.textContent).to.contain('縦横比');
-    expect(dialog().querySelector('img')!.getAttribute('src')).to.contain('data:image/svg+xml');
+    expect(dialog().querySelector('img')!.getAttribute('src')).to.contain('live-tile.svg');
     expect(inModal('gt-download'), 'the download').not.to.equal(null);
     expect(inModal('gt-delete'), 'the delete').not.to.equal(null);
     expect(inModal('gt-favorite'), 'the favorite').not.to.equal(null);

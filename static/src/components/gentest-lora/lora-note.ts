@@ -70,7 +70,8 @@ function draw(note: HTMLElement, lines: NoteLine[]): void {
     ...lines.map((line) => {
       const li = document.createElement('li');
       const warn = line.tone === 'warn';
-      li.className = warn ? 'flex items-start gap-1 text-warning' : 'text-mute';
+      // A mismatch of the base model is in the ink of the page (#1163); only a commercial caution stays yellow.
+      li.className = warn ? `flex items-start gap-1 ${line.commercial ? 'text-warning' : 'text-ink'}` : 'text-mute';
       if (warn) li.setAttribute('role', 'alert');
       render(html`${warn ? icon('warning') : nothing}<span>${line.text}</span>`, li);
       return li;

@@ -1,7 +1,6 @@
 package web_test
 
 import (
-	"net/url"
 	"strconv"
 	"testing"
 
@@ -24,16 +23,16 @@ const (
 	liveBatchID      = "b1"
 )
 
-func liveSVG(color string) string {
-	return "data:image/svg+xml," + url.PathEscape(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="`+color+`"/></svg>`)
-}
+// liveTile is a picture the wtest server serves. It is not a data: URL: templ drops every scheme but http(s), mailto, tel and ftp from a URL
+// attribute (about:invalid#TemplFailedSanitizationURL), so a data: URL would not draw.
+const liveTile = "/src/components/testdata/live-tile.svg"
 
 // liveCard is result n of a batch of which `done` results have finished (in order): the others run.
 func liveCard(n, done int) resulttile.Card {
 	c := resulttile.Card{ID: "r" + strconv.Itoa(n), Model: "モデル", Prompt: "プロンプト", Status: "running", StatusText: "生成中"}
 	c.Detail = "/generation-test/results/" + c.ID
 	if n < done {
-		c.Status, c.StatusText, c.FileURL = "succeeded", "完了", liveSVG("#4f46e5")
+		c.Status, c.StatusText, c.FileURL = "succeeded", "完了", liveTile
 	}
 	return c
 }

@@ -6,6 +6,8 @@
 
 **説明の出し方（Issue #866）**: 各分類の h2 の説明と、区画・カードの説明の長文は、常時表示せず、見出し（カードはタイトル）の横の「?」ボタンで開くヘルプに入れる（[shared-ui-parts.md](shared-ui-parts.md) §9・§10。分類ごとの対応は §10 の表）。操作のラベル・状態・結果・エラー・確認（`role="alert"`・`hx-confirm`）・操作の前提（LLM の「反映にはアプリの再起動が必要です」）はヘルプに入れず、見えたままにする。以下の各節で「説明」と書いたものは、ヘルプの中身のことである。
 
+**警告の形（Issue #1160。#1157 と同じ）**: 設定画面（`/settings/*`）に黄色（`text-warning`・`border-warning/60`・`bg-warning/10`・`BadgeWarn`）の警告を置かない。**原因ごとに 1 つのバナー**（`settingsui.Banner`。左に小さいアイコン＋細い左線 `border-l-2 border-border`・見出し `text-ink` 太字・1 件 1 行の本文 `text-ink`・補足 `text-mute`・直すボタンは 1 つ。`role` は止まるものが `alert`、そのほかは `status`）か、短い 1 文（`settingsui.Note`。アイコン＋ `text-ink`）にする。行・カードごとの状態（未設定・未導入・この PC では使えない・重みが未取得・確認できない）は、`BadgeMuted`（薄い地に `text-mute`）のチップにする。例: LLM の割り当ての「使えないプロバイダー」は 1 つのバナー（1 割り当て 1 行・「設定を開く」は行き先ごとに 1 つ）、API プロバイダーの同じキー不足のモデルが 2 件以上ならバナー 1 つ、音声の同じ提供元の確認できない重みは 1 つのバナー、再起動の案内（`#restart-panel`）もバナー。**黄色のまま残すのは、商用利用・非公式の印（`Mark` の `BadgeWarn`、`atoms.commercial*`）と、接続テストの結果のチップ**だけ。モデルマネージャー（`/models`）の画面は、この Issue の範囲外（別の画面）。サイドバー下の「ライト / ダーク」ボタンは、開いたメニュー（224px）で 1 行に収まる短い文言（`sidenav.TextTheme`。読み上げ名と `title` は「ライト / ダークを切り替える」のまま）にする。
+
 ## 1. API キーとログイン（`/settings/api-keys`）
 
 ### 1.0 API プロバイダーの選択（動画モデル。Issue #1136。`/settings/api-keys` の先頭）
@@ -96,22 +98,21 @@ Kling などのクラウド動画モデルを、**どこの API で呼ぶか**�
 
 | 列 | 内容 |
 |----|------|
-| Agent（行見出し） | `labels` の名称（例: 「Writer（脚本）」） |
-| 用途 | 1 行の説明（`labels` の括弧の中ではなく、`model-adapters.md` §2 の選定理由から短く。文言は §7 の質問 2） |
-| プライマリ | 「anthropic / claude-…」（要約。折り返す） |
+| Agent（行見出し） | `labels` の名称（例: 「Writer（脚本）」）。**その下に用途を補足で置く**（`text-xs text-mute`・`data-testid="llm-purpose"`。「画像・動画モデル」の表の用途の補足と同じ形。`labels` の括弧の中ではなく、`model-adapters.md` §2 の選定理由から短く。文言は §7 の質問 2）。用途の列はない。行見出しの幅は `max-w-xs` で抑える |
+| プライマリ | 「anthropic / claude-…」（要約。**折り返さない**: `whitespace-nowrap`。列は、用途の列をなくしたぶん広い） |
 | 代替 | 同上 |
 | 変更 | `Badge`: 「既定」（neutral）／「変更あり」（info）。既定の判定は `Route == Default` |
 | 操作 | 「編集」（`SmallButtonFor`、`aria-label`「編集: Writer（脚本）」） |
 
 - 使われていない Agent（`Unused`: Orchestrator・Final QC）は、今と同じく折りたたみ（`<details>`「現在は使われません」）に入れ、表の下に置く。折りたたみの中の表も同じ列・同じ編集。
-- 14 行で、1440×900 では 1 画面に収まらず main がスクロールする。「用途」列は `xl:`（1280 px）以上でだけ出し、狭いときは行見出しの下に 1 行で出す（実装で変更: 当初は `lg:` の案だったが、サイドナビで表が約 700 px に狭まる 1024×700 の実画面で、`lg:` ではモデル名が割れて読みにくかった。2026-10-25 に両方を撮って比べた）。
+- 14 行で、1440×900 では 1 画面に収まらず main がスクロールする。用途は列にせず、どの幅でも行見出し（Agent 名）の下の補足に置く（Issue #1164。以前は `xl:` 以上でだけ「用途」列を出し、狭いときは補足にしていたが、Agent の列が細くなって 4〜5 行に折れ、モデル名も割れていた。列をひとつ減らしてプライマリ・代替に幅を回し、モデル名は折り返さない）。
 - 実装（2026-10-25）: 全体の「既定に戻す」は「すべて既定に戻す」（`hx-confirm`。`DELETE /settings/llm`）。モーダルの 422 は `llmassign.InvalidError` の `Role`・`Field` で問題の欄に `aria-invalid`・`autofocus`。「再起動で反映」の印（`Badge` warn）は保存した直後の行だけ。『この Agent を既定に戻す』の確認なしは `destructive_confirm_test` の例外に理由つきで足した。用途の 1 行（§7 の質問 2）は `model-adapters.md` §2 の選定理由から要約した（`handler/settings/llm/purposes.go`）。`PUT /settings/llm`（全体）は MCP のツールとテストのために残し、応答は表の区画（`#llm-assignment-panel`）。
 - ローカル LLM サーバー（#1008。**#1104 で、欄はモデルマネージャーへ移った**。状態: 実装済み）: 表の下に、欄を持たない `molecules.ToolCardItem` のカード 1 枚「ローカル LLM サーバー」を置く。1 行の状態（`data-testid="llm-local-state"`。「今は <名前> に呼び出します」。`use` の読み取りだけ。値は local-llm.md §11）と、「モデルマネージャーで設定する」のリンク（`data-testid="llm-local-link"`。`paths.ModelManagerPart("local-llm")`）。ベース URL・API キー・キーの削除・Ollama のメモリ降ろし・「この PC の llama.cpp を使う」・接続テストの欄とルート（`PUT /settings/llm/local`・`POST /settings/llm/local/test`）は、モデルマネージャーの `local-llm`（`#mm-llm-connection`・`#mm-llm-use`）へ移して設定からは外す（[model-manager-screen.md](model-manager-screen.md)「ローカル LLM の統合（#1104）」）。「API キーとログイン」のカードは変えない。#1008 当時の記述（欄・`use_managed`・`use_managed_present`）は `spec/architecture/local-llm.md` §5.1・§10.1 の移し先の欄に読み替える。詳細は `spec/architecture/local-llm.md` §5・§11
 
 モーダル（`GET /settings/llm/agents/:agent/edit`。`:agent` は `llmassign.Agents()` の名前。未知は 404）:
 
 - 見出し: 「<Agent 名> の LLM」。説明に用途と「保存すると、次の呼び出しからすぐ使われます」。
-- 欄: プライマリ・代替。**各 1 つの「モデル選択の欄」**（Issue #1011。[../architecture/model-manager/model-filter.md](../architecture/model-manager/model-filter.md) §8.3 の `settings-llm`）: 選んだプロバイダーとモデルをカードの要約で見せるボタン（「変更」）で、押すとモデル選択のモーダル（バー・詳細パネル・カードの一覧）が開き、カードを押すと `<role>.provider`・`<role>.model` の隠し `<input>` に入る。**既定の値を横に出す**（「既定: anthropic / claude-…」。`text-mute`）。候補は `llmmodels.Service.Candidates`（#988。API の一覧、取れなければ Nefos Video の既定候補）で、API キーのないプロバイダー・ログインしていないもの（#1013）は初期状態では隠し、「使えないものも表示」で理由と設定画面への導線つきで出す。保存済みの割り当てが使えないプロバイダーを指していても残し、欄の下に警告を出す（保存はできる）。一覧にない名前は `<role>.model_custom`（入れると優先）。割り当ての表の上には、使えないプロバイダーを指す割り当ての警告（`llmmodels.Service.Warnings`）を出す。
+- 欄: プライマリ・代替。**各 1 つの「モデル選択の欄」**（Issue #1011。[../architecture/model-manager/model-filter.md](../architecture/model-manager/model-filter.md) §8.3 の `settings-llm`）: 選んだプロバイダーとモデルをカードの要約で見せるボタン（「変更」）で、押すとモデル選択のモーダル（バー・詳細パネル・カードの一覧）が開き、カードを押すと `<role>.provider`・`<role>.model` の隠し `<input>` に入る。**既定の値を横に出す**（「既定: anthropic / claude-…」。`text-mute`）。候補は `llmmodels.Service.Candidates`（#988。API の一覧、取れなければ Nefos Video の既定候補）で、API キーのないプロバイダー・ログインしていないもの（#1013）は初期状態では隠し、「使えないものも表示」で理由と設定画面への導線つきで出す。保存済みの割り当てが使えないプロバイダーを指していても残し、欄の下に警告を出す（保存はできる）。一覧にない名前は `<role>.model_custom`（入れると優先）。割り当ての表の上には、API キーが足りない割り当てのバナー（`data-testid="llm-key-banner"`。画像・動画の #1158 と同じ形）を出す。見出しは「API キーが足りないため、Agent 12件のうち N 件で使えません。k 件は代替モデルで動いています」（12 は動く Agent の数で、「現在は使われません」の Agent は数えない。N はプライマリも代替も使えずキーが足りない Agent、k はプライマリのキーが足りず代替で動く Agent。k=0 なら後ろの文はなし、N=0 で k>0 なら「一部は代替モデルで動いています」だけ）。キーごとは 1 行（例「Anthropic（Claude）のキーを入れると、Director・Storyboard など 5 件が使えるようになります」。Agent 名は 2 つまで＋件数。キー名は API キー画面の表記「OpenAI」「Anthropic（Claude）」「Google（Gemini）」）で、ボタンは「API キーを設定」1 つ。**行で数えるのは、いま止まっている Agent（N）と代替で動いている Agent（k）のうち、そのキーを入れるとプライマリに戻れる Agent だけ**（プライマリのプロバイダーがそのキー）。見出しの N＋k と、行の件数の合計が合う。プライマリがもう動いている Agent（例: プライマリが OpenAI の Producer・Writer）は、代替が Anthropic でキーがなくても、数えず、例の Agent 名にも出さない。数えた結果が 0 件になるキーの行は出さない（#1158 の「数えない用途しか解けないキーの行は隠す」と同じ）。表のプライマリ列・代替列は、キーがないモデルの名前の下に `BadgeMuted`「キー未登録」を出し、プライマリが使えず代替で動く行は、用途の下に「代替で動きます: 主モデルが使えないため、代替モデル … を使います」を出す。キー以外の理由（ログインしていない・ローカルサーバーが答えない）の割り当ては、これまでどおり別のバナー（`llmmodels.Service.Warnings`）に出す。
 - ボタン: 「保存」（`PUT /settings/llm/agents/:agent`）、「この Agent を既定に戻す」（`DELETE /settings/llm/agents/:agent`。`hx-confirm` なし。モーダルの中の操作で、いつでもやり直せるため。§7 の質問 3）、「キャンセル」。
 - 成功: 行を OOB で差し替え、閉じる。**行の要約が新しい値になる**（#1006 以降は保存した割り当てが実行中のクライアントにすぐ渡るので、行に「再起動で反映」の印は出さない）。422: 理由（`InvalidError.Message`。例「Writer（脚本） のプライマリ: モデル名を入力してください」）と入力を残す。画像・動画のモーダルの 422 は、理由が欄を名指すとき（`modelsettings.InvalidError.Field` が主モデル・代替モデル・テイク数）、その欄に `aria-invalid`・`aria-describedby`・`autofocus` を付けてフォーカスを移す（LLM のモーダルと同じ）。表の「編集」の列は右寄せで、2 つの表で同じ位置に揃える。409（`Pinned`）: 固定の注意。
 - **Pinned の扱い**: 固定のとき `GET …/edit` は 409 の断片（理由と「閉じる」）。`PUT`・`DELETE` も 409（今の全体の保存と同じ）。表の「編集」は出さない。
@@ -122,12 +123,16 @@ Kling などのクラウド動画モデルを、**どこの API で呼ぶか**�
 
 - 実装（2026-10-25）: 表は 2 つ（`media-images`・`media-policies`。見出しは `h3`）、行のモーダルは `GET …/images/:purpose/edit`・`…/policies/:policy/edit`、保存は `PUT …/images/:purpose`・`…/policies/:policy`（**その行だけ**検査して書く。`SaveImage`・`SavePolicy`。他の行が年齢確認で使えないモデルを指していても、この行の保存は止まらない）。成功の応答は行・`#model-status`（年齢確認の注意とすべて既定に戻す。保存で変わるので同じ応答で OOB）・トースト。反映は即時で、モーダルを開くたびに最新の選択肢（ローカルのモデルを含む）を読む。全体の保存 `PUT /settings/models`・`DELETE /settings/models` は残す（応答は `#model-assignment`）。
 - 画像（行 `id="media-image-<purpose>"`）: 用途・説明（`Hint`）・主モデル・代替モデル・（高速版があるときだけ）高速版の印。「編集」。参照画像を使えないモデルの注意（`ReferenceNote`）は**該当する行にだけ**出す（今の区画の上の常時表示の注意は、行がその状態でなければ出さない）。
-- 動画（行 `id="media-policy-<policy>"`）: Quality Policy・主モデル（モデル＠解像度）・代替・テイク数。「編集」。
+- 動画（行 `id="media-policy-<policy>"`）: Quality Policy・主モデル（モデル＠解像度）・代替・テイク数（列名は折り返さず、列の幅は中身に合わせる）。「編集」。
 - モーダル（`GET /settings/models/images/:purpose/edit`・`/settings/models/policies/:policy/edit`）: 1 行ぶんのフォーム（今の `imageRow`・`policyRow` の欄をそのまま入れる）。保存は `PUT /settings/models/images/:purpose`・`/settings/models/policies/:policy`（**新しいルート**。今の `PUT /settings/models` は全体の保存として残す。§7 の質問 4: 行ごとにしてよいか。決定事項 9(a) は LLM だけを決めている）。
 - 固定（`Pinned`）: 表は読み取りだけで「編集」を出さず、今の `PinnedNote` を出す。全体の「既定に戻す」（`Customized` のときだけ。`DELETE /settings/models`）は表の上に残す。
 - 反映: 画像・動画モデルの保存は**すぐに効く**（LLM と違い再起動は要らない。今の説明文のとおり）。ローカルのモデルを足す・消すと、選択肢が変わる（今は `#model-assignment` を OOB で更新している。別ページになるので、モーダルを開くたびに最新の選択肢を読む。OOB は外す）。
 - 年齢確認（モデル管理の「成人向けモデルを表示する」。[model-manager.md](../architecture/model-manager/model-manager.md) §6.1）がオフの間: **成人向けのモデル（名前・読むファイルで判る。§6.1 の述語 `HidesModel`）は、主・代替のどちらの選択肢にも出さない**。保存済みの割り当てがそのモデルを指していれば、その行は**選択済みのまま「（現在は使えません）」を付けて見せ**（別のモデルが選ばれたように見せない）、区画の上に注意を出す（`View.Gated`）。保存は、成人向けのモデルを指したままだと 422 で理由つきに断る（変えずに保存し直しても断る）。「既定に戻す」は通る。年齢確認をオンにすれば、同じ割り当てがそのまま使える。Shot の Video Model のロックの選択肢は除かない（選べるが生成は断る。§6.1）。
-- 割り当てが使えないときの注意（Issue #1113）: 保存した割り当てのうち、使えるモデルが 1 つもない行（主・代替とも API キーなし・未ログイン・未導入）は、区画の上に注意として、**生成が実際にどうなるか**を言う。(1) 利用者が変えていない既定の行は「割り当てが使えないため、生成は条件に合う利用可能なモデル X（経路・費用の扱い）で行います。品質で選んだモデルではありません」、(2) 使える候補がない行・利用者が変えた行・起動オプションで固定した行は「使えるモデルがありません。生成は断られます」と、直す画面。画像はプレビュー・統合 OpenAI の用途を除く（Reference Pack が頼らない用途）。内容は [model-adapters.md](../architecture/model-adapters.md) §3.1 の `RouteReport`（MCP の `models.routes[]` と同じ）で、画面は生成を起こさない。
+- 割り当てが使えないときの注意（Issue #1113・#1157）: 保存した割り当てに使えないモデルがあるとき、画面は**原因ごとに 1 つ**にまとめ、行ごとの長い文章は出さない。
+  - **バナー**（`data-testid="model-assignment-key-banner"`。API キーの未登録だけ。`role="status"`）: 区画の上に 1 つ。見出し「API キーが足りないため、用途・Quality Policy T 件のうち N 件で生成できません。k 件は代替モデルで動いています」。数えるのは表の**行**（スロットではない）: T は数える行の数（画像の用途の行＋動画の Quality Policy の行。コードから数える。**プレビューの用途は、どの機能からも呼ばれないので数えない。「OpenAI で統一」の用途は、設定ファイルの `prefer_openai` がオンのときだけ数える**。今は、オフなら 2＋3＝5、オンなら 3＋3＝6。数えない行も表には出る）、N は主も代替も使えず、キーが足りない行（キーを入れるまで動かない行）、k は主のキーがなく代替が使えて、代替で動いている行。主が動く行は、代替のキーがなくても N にも k にも入らない。k が 0 のときは後ろの「k 件は代替モデルで動いています」を出さない。N が 0 で k だけあるときは「一部は代替モデルで動いています」だけを出す。N も k も 0 ならバナーは出さない。足りないキーごとに 1 行（`model-assignment-key-shortage`。数えない行にしか効かないキーの行は出さない。例: プレビューにだけ使う Black Forest Labs（FLUX.2）の行）: プロバイダー名（API キーの画面のカードと同じ名前。`service.CredentialProviders`）・「のキーを入れると、〈モデル〉が使えるようになります」。件数の多いキーが先（行に件数は出さない）。ボタンは「API キーを設定」の 1 つだけ（`/settings/api-keys`）。キーがすべてそろえばバナーは出ない（表だけが残る）。どのキーがどのモデルかは `modeladapter.Config.VendorOf`（API プロバイダーの設定を反映した、呼び出しに使うキー。`UnusableRoute.Vendor`）で決め、推測しない。
+  - **表のチップ**: 使えないモデルの名前の**下の行**に（主モデルの列も代替モデルの列も同じ。モデル名は `white-space: nowrap` で途中で折らない）、小さなバッジ（`BadgeMuted`。薄い地に `text-mute`）の「キー未登録」（`model-chip`）。詳しい理由は `title`（ツールチップ）と、読み上げ用の文。キー以外の理由（未ログイン・一時停止中・未導入・接続先に問題など）は、その短い語のチップで、直す画面があればリンクになる。
+  - **行の下の注**（`model-assignment-row-note`。`data-kind`）: 主モデルが使えず代替が動く行は「代替で動きます」（`fallback`。警告にしない）。使えるモデルが 1 つもない行は、(1) 利用者が変えていない既定の行は「割り当てが使えないため、生成は条件に合う利用可能なモデル X（経路・費用の扱い）で行います。品質で選んだモデルではありません」（`substitute`）、(2) 使える候補がない行・利用者が変えた行・起動オプションで固定した行は「使えるモデルがありません。生成は断られます」（`blocked`。ページの文字色）。画像はプレビュー・統合 OpenAI の用途を除く（Reference Pack が頼らない用途）。内容は [model-adapters.md](../architecture/model-adapters.md) §3.1 の `RouteReport`（MCP の `models.routes[]` と同じ）で、画面は生成を起こさない。
+  - **色**: 黄色の文字（`text-warning`）はこの区画に使わない。本文は `text-ink`、補足は `text-mute`。注意は、バナー左の小さいアイコンと細い左線（`border-l-2 border-border`）だけ。年齢確認・固定ファイルの注も同じ静かな形（アイコン＋本文）。
 
 
 ## 4. MCP サーバー（`/settings/mcp`）
@@ -248,3 +253,8 @@ Kling などのクラウド動画モデルを、**どこの API で呼ぶか**�
 | 0.33 | 2026-11-11 | §1.0 の選択のラジオに安定した `id`（`api-provider-choice-<値>`）を足し、保存で区画が入れ替わっても同じラジオにフォーカスが戻ることを書いた | PR #1141 のレビュー指摘 |
 | 0.34 | 2026-11-11 | §1.0 に、`models.json` が読めないときの選択の保存（`PUT /settings/api-provider`）は 422 で断り、ファイルを書き換えず、応答の区画は読めないときの表示のままであることを足した（実装と `TestSaveProvider_AnUnreadableSettingsFileIsRefusedAndLeftAsItIs` に合わせた） | PR #1141 のレビュー指摘 |
 | 0.35 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 0.36 | 2026-11-16 | §3 の「割り当てが使えないときの注意」を、1 行ずつの黄色の文章から、API キー未登録の 1 つのバナー（行の数 T・N・k と、キーごとのプロバイダー・モデル）・モデル名の横のチップ「キー未登録」・行の下の注（代替で動く／条件に合うモデルで行う／断られる）に改めた。黄色の文字を外した | Issue #1157 |
+| 0.37 | 2026-11-16 | バナーの T・N・k からプレビューの用途を外し、「OpenAI で統一」は `prefer_openai` がオンのときだけ数える（数えない行にしか効かないキーの行も出さない）。モデル名は折らず、チップは主・代替の両方とも名前の下の行に出す | Issue #1157 |
+| 0.38 | 2026-11-16 | 設定画面の黄色の警告を #1157 と同じ形（原因ごとの 1 つのバナー・静かな 1 文・`BadgeMuted` のチップ）にそろえることを、冒頭の「警告の形」に書いた。サイドバーのテーマボタンの文言を短くした | Issue #1160 |
+| 0.39 | 2026-11-16 | §2 の LLM バナーのキーごとの行を、そのキーを入れるとプライマリに戻れる Agent（止まっている行・代替で動いている行）だけ数えるようにした（見出しの N＋k と行の件数の合計が合う。プライマリが動いている Agent は数えず、0 件のキーの行は出さない） | Issue #1160 |
+| 0.40 | 2026-11-16 | §2 の表から「用途」の列をなくし、用途を Agent 名の下の補足にした（画像・動画モデルの表と同じ形）。プライマリ・代替の列を広げ、モデル名は折り返さない | Issue #1164 |
