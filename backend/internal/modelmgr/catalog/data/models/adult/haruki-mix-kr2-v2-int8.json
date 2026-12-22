@@ -1,0 +1,84 @@
+{
+ "id": "haruki-mix-kr2-v2-int8",
+ "name": "HARUKI_MIX KR2 V2.0（Krea 2・実写・int8・8 ステップ）",
+ "kind": "image",
+ "tier": "advanced",
+ "content_rating": "adult",
+ "traits": {"uncensored": true, "speed": "fast"},
+ "description": "【実写】HARUKI_MIX の KR2_V2.0（Krea 2 ベースの、日本人の実写に特化したマージモデル。成人向け）の int8_convrot 版。8 ステップ・cfg 1・euler で描く。拡散モデル（約 13.5 GB）・Qwen3-VL 4B のテキストエンコーダー（約 5.2 GB）・VAE（約 0.25 GB）の 3 ファイル、合計約 19.0 GB（テキストエンコーダーと VAE は LUSTIFY! v10 Krea 2 Turbo と同じファイルなので、導入済みなら取得しない）。拡散モデルは Civitai の原本から取得し、Civitai のトークン（API キー）が要る。標準ノードだけで動く（ComfyUI v0.42.1 が Krea 2 を持つ）。作者の条件で、モデルの再配布・共有・転載と、有料の画像生成サービスでの実行は禁止。",
+ "files": [
+  {
+   "name": "HARUKI_MIX_KR2_V2.0_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://civitai.com/api/download/models/3188234?fileId=3080073",
+   "sha256": "7b903f38bc8a6f9e988a46f373b70beaf4fb70534a7a94fb94f300d461361bb9",
+   "size": 13492078408
+  },
+  {
+   "name": "qwen3vl_4b_fp8_scaled.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+   "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094",
+   "size": 5242467968
+  },
+  {
+   "name": "qwen_image_vae.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/Qwen-Image/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/vae/qwen_image_vae.safetensors",
+   "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+   "size": 253806246
+  }
+ ],
+ "vram": {
+  "min_gb": 16,
+  "source": "Nefos Video の見積もり（作者の記載なし・実機未検証）。拡散モデル（int8 で約 13.5 GB）とテキストエンコーダー（約 5.2 GB）は 16 GB に同時には収まらないため、ComfyUI がテキストエンコーダーを使い終わったらメインメモリへ退避する見込み（メインメモリは 32 GB 以上を推奨）。RTX 4070 Ti SUPER 16 GB と Apple Silicon では時間もピークのメモリも測っていない",
+  "estimate": true
+ },
+ "license": {
+  "id": "krea-2-community",
+  "version": "1",
+  "name": "Krea 2 Community License Agreement v.1（2026-06-22）と HARUKI_MIX の作者の使用条件",
+  "url": "https://civitai.red/models/856375/harukimix",
+  "summary": "作者（HARUKI_KAWAI）のモデルページの条件: ダウンロードしたモデルの再配布・共有・販売・転載（ファイルのアップロード、譲渡、URL の共有などを含む）は一切禁止で、利用はダウンロードした本人だけ。有料で画像を生成するサービスでの実行、このモデルを使ったマージ、マージしたモデルの共有・公開も禁止。作者のクレジットなしの利用、生成した画像の販売、このモデルを使った LoRA の作成・共有・販売・公開はできる。ベースの Krea 2 のライセンス（Krea 2 Community License Agreement。派生モデルも対象と定義している）は、会社全体の年間売上が 100 万米ドル未満なら商用を含めて使え、それ以上は Krea との別の契約（Enterprise License）が要る。違法・有害な用途を禁じ、コンテンツフィルター（出力の分類など）を設ける義務がある（4.2）。",
+  "commercial": "conditional",
+  "commercial_condition": "会社全体の年間売上が 100 万米ドル未満（以上は Krea との Enterprise License が必要）。有料で画像を生成するサービスでは実行しない（生成した画像の販売はできる）。モデルは再配布・共有・販売・転載・マージしない",
+  "checked_at": "2026-12-22",
+  "components": [
+   {
+    "part": "ベースモデル（Krea 2。派生の HARUKI_MIX もこの条件に従う）",
+    "name": "Krea 2 Community License Agreement v.1",
+    "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/588feaf955b08b9ac4723eeb751752ab045dba71/LICENSE.pdf",
+    "commercial": "conditional"
+   },
+   {
+    "part": "HARUKI_MIX KR2 V2.0（作者のマージ・追加学習）",
+    "name": "作者の使用条件（Civitai のモデルページの【ライセンス】と冒頭の注意書き）",
+    "url": "https://civitai.red/models/856375/harukimix",
+    "commercial": "conditional"
+   },
+   {
+    "part": "テキストエンコーダー（Qwen3-VL 4B。Comfy-Org の再配布）",
+    "name": "Apache License 2.0（Qwen/Qwen3-VL-4B-Instruct のモデルカードの license）",
+    "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct",
+    "commercial": "yes"
+   },
+   {
+    "part": "VAE（Qwen-Image の VAE）",
+    "name": "Apache License 2.0（Qwen/Qwen-Image のモデルカードの license）",
+    "url": "https://huggingface.co/Qwen/Qwen-Image",
+    "commercial": "yes"
+   }
+  ],
+  "notice": "モデルのファイルは再配布・共有・転載（URL の共有を含む）しないでください。有料の画像生成サービスでは実行できません。Krea 2 のライセンスは、コンテンツフィルターを設けることと、会社全体の年間売上が 100 万米ドル未満であることを商用利用の条件にしています。成人向けの表現の公開は、地域の法令と配信先の規約に従ってください。"
+ },
+ "consent_required": true,
+ "requires_hf_token": false,
+ "requires_civitai_token": true,
+ "workflows": [
+  {
+   "name": "haruki-mix-kr2-v2-int8",
+   "template": "txt2img-krea2-turbo",
+   "model_file": "HARUKI_MIX_KR2_V2.0_int8_convrot.safetensors"
+  }
+ ]
+}
