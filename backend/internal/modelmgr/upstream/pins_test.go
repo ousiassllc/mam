@@ -2,6 +2,7 @@ package upstream_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,8 +23,11 @@ func TestPins_CoverTheWholeCatalogWithOnlyDownloadableHosts(t *testing.T) {
 		u, err := url.Parse(p.URL)
 		require.NoError(t, err, p.Label)
 		check := fetch.AllowedURL
-		if p.Hosts == upstream.PackageHosts {
+		switch p.Hosts {
+		case upstream.PackageHosts:
 			check = fetch.PackageURL
+		case upstream.CivitaiHosts:
+			check = fetch.CivitaiAllowedURL
 		}
 		assert.NoError(t, check(u), "%s: %s", p.Label, p.URL)
 		assert.Regexp(t, `^[0-9a-f]{64}$`, p.SHA256, p.Label)
@@ -69,12 +73,17 @@ func TestPins_AreSortedAndOnePerDownload(t *testing.T) {
 }
 
 func TestPins_GatedModelsAreMarked(t *testing.T) {
-	gated := 0
+	gated := map[upstream.Hosts]int{}
 	for _, p := range upstream.Pins(catalog.Default()) {
 		if p.Gated {
-			gated++
-			assert.Contains(t, p.URL, "huggingface.co/", p.Label)
+			gated[p.Hosts]++
+			prefix := "https://huggingface.co/"
+			if p.Hosts == upstream.CivitaiHosts {
+				prefix = "https://civitai.com/"
+			}
+			assert.True(t, strings.HasPrefix(p.URL, prefix), "%s: %s", p.Label, p.URL)
 		}
 	}
-	assert.Positive(t, gated, "the LTX-2.5 files are behind a login")
+	assert.Positive(t, gated[upstream.WeightHosts], "the LTX-2.5 files are behind a login")
+	assert.Positive(t, gated[upstream.CivitaiHosts], "the HARUKI_MIX file needs the Civitai token")
 }

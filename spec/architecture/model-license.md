@@ -53,6 +53,7 @@
 - **2026-11-04**（#1031。モデルごとの JSON の `checked_at` も 2026-11-04）: 動画のアップスケールとコマ補間の 3 件 `seedvr2-3b-fp8`・`rife-v4.25`・`rife-v4.26`。配布元のモデルカード・LICENSE・README を読んだ（SeedVR2 は `ByteDance-Seed/SeedVR2-3B` と再配布の `Comfy-Org/SeedVR2` のカード、RIFE は `hzwer/Practical-RIFE` の LICENSE と README と再配布の `Comfy-Org/Frame-Interpolation` のカード）。Issue #1031 の調査で商用NGとされた Upscale-A-Video・GIMM-VFI・4x-UltraSharp は、カタログに載せない（Nefos Video はこの 3 件の原文を読み直していない）。
 - **2026-11-14**（#1014。モデルごとの JSON の `checked_at` も 2026-11-14）: 標準の動画 3 件。`skyreels-v2-i2v-1-3b-540p`（不明。カードは `license: other`＝`skywork-license`、HF の LICENSE は 0 バイト）・`wan22-vace-fun-14b`（商用OK。Apache-2.0）・`ltxv-13b-0.9.8-distilled`（条件つき。LTXV Open Weights License 0.X の第 2 条）。配布元のカードと LICENSE 本文を読んだ。
 - **2026-11-15**（#1153。モデルごとの JSON の `checked_at` は 2026-11-15）: 標準の動画 1 件。`wan22-s2v-14b`（商用OK。Apache-2.0）。2026-11-14 の見送りの確認（#1014）で読んだ配布元・取得元のカードを、追加にあたって 2026-11-15 に確かめた。
+- **2026-12-22**（#1283。モデルごとの JSON の `checked_at` も 2026-12-22）: 成人向けの画像 1 件。`haruki-mix-kr2-v2-int8`（条件つき。作者のモデルページの条件と Krea 2 Community License）。
 
 | モデル | 答え | 根拠（一次情報） |
 |---|---|---|
@@ -75,6 +76,7 @@
 | `wan22-i2v-14b-lightx2v` | 商用OK | ベースの Wan 2.2 も LightX2V の 4 ステップ LoRA（`lightx2v/Wan2.2-Distill-Loras`）も Apache-2.0（LoRA はモデルカードの `license: apache-2.0`。LICENSE のファイルは無く、カードの宣言に従う）。#930 |
 | `wan22-i2v-14b-lightx2v-uncensored` | **不明** | ベースは Apache-2.0（商用OK）。非検閲の LoRA（`rzgar/Wan2.2_LightX2V_4Step_Uncensored`）はカードが `license: apache-2.0` と宣言するだけで、LICENSE の本文も、非検閲の学習に使ったデータの出所も無い。宣言だけでは確かめられないので、厳しい方の「不明」（`license.id = apache-2.0-declared`）。成人向けなので同意必須。#930 |
 | `wan22-i2v-14b-nsfw-lora`・`wan22-remix-nsfw-i2v`・`wan22-remix-nsfw-t2v` | **不明** | ベースの Wan 2.2 は Apache-2.0。LoRA・マージの側にライセンスの本文が無い（旧版は「商用不可」と扱っていた。確認できないものは断定せず不明にした） |
+| `haruki-mix-kr2-v2-int8` | 条件つき | ベースの Krea 2 は Krea 2 Community License（年間売上 100 万米ドル未満なら商用可。条件つき）。作者（Civitai のモデルページの【ライセンス】）は生成した画像の販売と LoRA の作成・公開を認め、有料の画像生成サービスでの実行、モデルの再配布・共有・販売・転載、マージを禁じる |
 | `nsfw-wan21-1b3-t2v` | **不明**（#1028 で再確認。変更なし） | ベースの Wan 2.1 T2V 1.3B は Apache-2.0。微調整（NSFW-API）のカードは `license: creativeml-openrail-m` と宣言し（README 2 行目）、「License」の節（128〜130 行目）に「Steal this model!」と書く。OpenRAIL-M は使用制限つきで商用利用を認めるが、リポジトリに本文が無く、宣言だけでは確かめられないので厳しい方の「不明」（`wan22-i2v-14b-lightx2v-uncensored` と同じ扱い。本文がリポジトリにある `sdxl-base` とは違う）。学習データ（Reddit の成人向けの投稿の上位。README 59 行目）の権利を確かめた記録も無い。#1012・#1028 |
 | `nsfw-wan21-14b-t2v` | **不明**（#1028 で追加） | 上の 1.3B と同じ作者の 14B フル微調整（fp8）。カード 2 行目 `license: creativeml-openrail-m`、97〜99 行目「Steal this model!」、学習データは 34 行目。ベースの Wan 2.1 T2V 14B はカード 2 行目と 291 行目で Apache-2.0。本文が無く宣言だけなので 1.3B と同じ「不明」。#1028 |
 | `nsfw-anime-wan22-5b` | **商用OK**（#1028 で不明から。注意つき） | リポジトリに Apache-2.0 の LICENSE 本文があり（LICENSE 1〜2 行目。著作権者の欄は雛形のまま〔189 行目〕）、カードも `license: apache-2.0`（README 5 行目）、ベースの Wan 2.2 TI2V 5B も Apache-2.0。ライセンスは商用利用を認めるので答えは「商用OK」。ただしカードは、リポジトリが一度削除されて復元されたこと（28 行目）と、第三者の権利に従うこと（83 行目）を書き、学習したアニメ動画の授権は記録されていないので、注意に「商用で使う前に権利を自分で確かめる」と書く（判定値は動かさない）。#1012・#1028 |
@@ -192,3 +194,4 @@
 | 1.25 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.26 | 2026-11-22 | §4 の色: 不明の専用の枠（`atoms/commercial.templ` の `commercialEdge`。`border-warning/60`）をやめた。全バッジが状態色の枠 `/40` を持つので、不明だけの枠は区別にならない。「不明を見落とさせない」要件の達成手段は別途人が決める（語・アイコン・ノートの枠つき表示は残る） | レビュー指摘: `commercialEdge` の削除に改訂履歴が無かった |
 | 1.27 | 2026-11-15 | §3 の表と日付ごとの調査分に `wan22-s2v-14b`（商用OK。Apache-2.0）の答えを足した | Issue #1153 |
+| 1.28 | 2026-12-22 | §3 の表と日付ごとの調査分に `haruki-mix-kr2-v2-int8`（条件つき）の答えを足した | Issue #1283 |
