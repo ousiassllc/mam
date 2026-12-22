@@ -19,9 +19,9 @@ Nefos Video の Windows 版に含まれるサードパーティのソフトウ�
 | 種別 | 名前 | 版 |
 |---|---|---|
 | Go 標準ライブラリ | Go standard library | - |
-| Go モジュール | github.com/a-h/templ | v0.3.1100 |
+| Go モジュール | github.com/a-h/templ | v0.3.1118 |
 | Go モジュール | github.com/adrg/xdg | v0.5.3 |
-| Go モジュール | github.com/andybalholm/brotli | v1.2.7 |
+| Go モジュール | github.com/andybalholm/brotli | v1.3.0 |
 | Go モジュール | github.com/bodgit/plumbing | v1.3.0 |
 | Go モジュール | github.com/bodgit/sevenzip | v1.6.5 |
 | Go モジュール | github.com/bodgit/windows | v1.0.1 |
@@ -38,7 +38,7 @@ Nefos Video の Windows 版に含まれるサードパーティのソフトウ�
 | Go モジュール | github.com/go-playground/universal-translator | v0.18.1 |
 | Go モジュール | github.com/go-playground/validator/v10 | v10.30.3 |
 | Go モジュール | github.com/goccy/go-yaml | v1.19.2 |
-| Go モジュール | github.com/golang-jwt/jwt/v5 | v5.3.1 |
+| Go モジュール | github.com/golang-jwt/jwt/v5 | v5.4.0 |
 | Go モジュール | github.com/google/jsonschema-go | v0.4.3 |
 | Go モジュール | github.com/google/uuid | v1.6.0 |
 | Go モジュール | github.com/hashicorp/golang-lru/v2 | v2.0.7 |
@@ -70,7 +70,7 @@ Nefos Video の Windows 版に含まれるサードパーティのソフトウ�
 | Go モジュール | go4.org | v0.0.0-20260112195520-a5071408f32f |
 | Go モジュール | golang.org/x/crypto | v0.60.0 |
 | Go モジュール | golang.org/x/image | v0.47.0 |
-| Go モジュール | golang.org/x/mod | v0.42.0 |
+| Go モジュール | golang.org/x/mod | v0.44.0 |
 | Go モジュール | golang.org/x/net | v0.64.0 |
 | Go モジュール | golang.org/x/oauth2 | v0.35.0 |
 | Go モジュール | golang.org/x/sync | v0.25.0 |
@@ -85,7 +85,7 @@ Nefos Video の Windows 版に含まれるサードパーティのソフトウ�
 | Go モジュール | modernc.org/sqlite | v1.61.0 |
 | npm パッケージ | @fontsource-variable/jetbrains-mono | 5.3.0 |
 | npm パッケージ | @fontsource-variable/noto-sans-jp | 5.3.1 |
-| npm パッケージ | @fontsource-variable/sora | 5.3.0 |
+| npm パッケージ | @fontsource-variable/sora | 5.3.1 |
 | npm パッケージ | @lit/reactive-element | 2.1.2 |
 | npm パッケージ | htmx.org | 2.0.11 |
 | npm パッケージ | lit | 3.3.3 |
@@ -131,7 +131,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## github.com/a-h/templ v0.3.1100
+## github.com/a-h/templ v0.3.1118
 
 Go モジュール
 
@@ -191,7 +191,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~
 
-## github.com/andybalholm/brotli v1.2.7
+## github.com/andybalholm/brotli v1.3.0
 
 Go モジュール
 
@@ -884,7 +884,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
-## github.com/golang-jwt/jwt/v5 v5.3.1
+## github.com/golang-jwt/jwt/v5 v5.4.0
 
 Go モジュール
 
@@ -3502,7 +3502,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
-## golang.org/x/mod v0.42.0
+## golang.org/x/mod v0.44.0
 
 Go モジュール
 
@@ -6214,7 +6214,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~
 
-## @fontsource-variable/sora 5.3.0
+## @fontsource-variable/sora 5.3.1
 
 npm パッケージ
 
