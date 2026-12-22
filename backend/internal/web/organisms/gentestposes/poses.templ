@@ -18,7 +18,9 @@ templ OpenButton(w Wire) {
 }
 
 // Dialog is the dialog the button opens: a native <dialog> (Esc closes it, the focus stays inside, the page behind is inert). Its body is
-// loaded when it is opened, so that it shows the state of the library and the models that are ticked at that moment.
+// loaded when it is opened, so that it shows the state of the library and the models that are ticked at that moment. The dialog sits inside
+// the compose form, whose hx-encoding is multipart/form-data and is inherited; the buttons of its body (install and remove) post no file,
+// so the body is made urlencoded here: htmx adds the closest form to a POST, and its input images would be sent and refused with 413 (Issue #1284).
 templ Dialog() {
 	<dialog
 		data-gt-pose-dialog
@@ -30,7 +32,7 @@ templ Dialog() {
 			<h2 id="gt-pose-title" class="text-sm font-semibold">ポーズを選ぶ</h2>
 			@atoms.SmallButton(atoms.ToneNeutral, "閉じる", templ.Attributes{"type": "button", "data-gt-picker-close": ""})
 		</div>
-		<div id={ BodyID } class="mt-3 flex flex-col gap-3" data-testid="gt-pose-body" aria-live="polite">
+		<div id={ BodyID } class="mt-3 flex flex-col gap-3" data-testid="gt-pose-body" aria-live="polite" hx-encoding="application/x-www-form-urlencoded">
 			<p class="text-sm text-mute">読み込んでいます…</p>
 		</div>
 	</dialog>
