@@ -70,8 +70,9 @@ func (m *models) deps() install.ModelDeps {
 			}
 			return install.ModelInfo{}, modelmanager.ErrNotFound
 		},
-		Environment: func(context.Context) (install.Environment, error) { return m.env, nil },
-		HasHFToken:  func() (bool, error) { return m.token, nil },
+		Environment:     func(context.Context) (install.Environment, error) { return m.env, nil },
+		HasHFToken:      func() (bool, error) { return m.token, nil },
+		HasCivitaiToken: func() (bool, error) { return m.token, nil },
 		Install: func(_ context.Context, id string, accept *install.LicenseRef) (install.Job, error) {
 			m.installs = append(m.installs, modelInstall{ID: id, Accept: accept})
 			return install.Job{ID: "job-1"}, m.installErr

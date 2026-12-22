@@ -152,10 +152,11 @@ type Model struct {
 	License      License  `json:"license"`
 	// ConsentRequired: the license has to be accepted (recorded with its ID and version) before the install.
 	ConsentRequired bool `json:"consent_required"`
-	// RequiresHFToken says the files are behind a Hugging Face login (a gated repository such as Lightricks/LTX-2.5): the install
-	// refuses without a stored token and checks the access before it makes a job.
-	RequiresHFToken bool       `json:"requires_hf_token"`
-	Workflows       []Workflow `json:"workflows"`
+	// The files are behind a login (a gated Hugging Face repository such as Lightricks/LTX-2.5; a Civitai file its creator gives to
+	// signed-in users only): the install refuses without the stored token and checks the access before it makes a job.
+	RequiresHFToken      bool       `json:"requires_hf_token"`
+	RequiresCivitaiToken bool       `json:"requires_civitai_token,omitempty"`
+	Workflows            []Workflow `json:"workflows"`
 	// PlatformColumns are the optional GPU generation / OS columns (Issue #979: requires, unsupported): where the model is made for and where it is
 	// known not to run. They only warn (platform.Warning); nothing is refused.
 	PlatformColumns

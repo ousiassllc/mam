@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/catalog"
 )
@@ -21,6 +22,7 @@ type Hosts int
 const (
 	WeightHosts Hosts = iota
 	PackageHosts
+	CivitaiHosts
 )
 
 // Pin is one pinned download of the catalog: where it is, and the SHA-256 and size it must have.
@@ -31,7 +33,8 @@ type Pin struct {
 	SHA256 string
 	Size   int64
 	Hosts  Hosts
-	// Gated: the file is behind a Hugging Face login (Model.RequiresHFToken); it is checked only with a token.
+	// Gated: the file is behind a login (Model.RequiresHFToken: checked only with a Hugging Face token; Model.RequiresCivitaiToken: not
+	// checked, the check has no Civitai token).
 	Gated bool
 }
 
@@ -50,7 +53,11 @@ func Pins(c *catalog.Catalog) []Pin {
 	}
 	for _, m := range c.Models {
 		for _, f := range m.Files {
-			all = append(all, Pin{Label: "model " + m.ID + ": " + f.Name, URL: f.URL, SHA256: f.SHA256, Size: f.Size, Hosts: WeightHosts, Gated: m.RequiresHFToken})
+			hosts, gated := WeightHosts, m.RequiresHFToken
+			if strings.HasPrefix(f.URL, "https://civitai.com/") {
+				hosts, gated = CivitaiHosts, m.RequiresCivitaiToken
+			}
+			all = append(all, Pin{Label: "model " + m.ID + ": " + f.Name, URL: f.URL, SHA256: f.SHA256, Size: f.Size, Hosts: hosts, Gated: gated})
 		}
 	}
 	for _, r := range c.Runtimes {

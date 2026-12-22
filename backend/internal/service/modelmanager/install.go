@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/catalog"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/fetch"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/store"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/track"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/accesstoken"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/diskfile"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/hfguide"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/nodegate"
@@ -57,7 +57,8 @@ func (s *Service) accepted(m catalog.Model) bool {
 // (accept records one, with the ID and version the screen showed), when the disk lacks the room
 // (*fetch.NoSpaceError), when the model file setting is pinned, and, for a model behind a Hugging Face login
 // (RequiresHFToken), when no token is stored, the token is not accepted or the access was not granted (*InvalidError with the
-// guidance of hfguide.go; only the first byte of a file is asked for). The models of the install appear on the managed
+// guidance of hfguide.go; only the first byte of a file is asked for). A model with files on Civitai is checked the same way
+// (package civitai). The models of the install appear on the managed
 // endpoint when the job succeeds.
 func (s *Service) InstallModel(ctx context.Context, modelID string, accept *LicenseRef) (JobRef, error) {
 	m, ok := s.cat.Model(modelID)
@@ -85,6 +86,9 @@ func (s *Service) InstallModel(ctx context.Context, modelID string, accept *Lice
 		if err := hfguide.RequireToken(s.hf); err != nil { // before the consent: nothing is recorded for a model that cannot be fetched
 			return JobRef{}, err
 		}
+	}
+	if err := s.Civitai.RequireToken(m); err != nil {
+		return JobRef{}, err
 	}
 	if m.ConsentRequired {
 		if accept != nil {
@@ -116,6 +120,9 @@ func (s *Service) InstallModel(ctx context.Context, modelID string, accept *Lice
 			}
 			return JobRef{}, s.hfError(err)
 		}
+	}
+	if err := s.Civitai.CheckAccess(ctx, m, s.Fetch, s.inPlace); err != nil {
+		return JobRef{}, err
 	}
 	return s.enqueue(ctx, "model:"+m.ID, installPayload{Target: "model:" + m.ID})
 }
@@ -157,15 +164,6 @@ func (s *Service) checkModelSpace(m catalog.Model) error {
 	return nil
 }
 
-// huggingFaceToken is the token for the downloads ("" when none is stored).
-func (s *Service) huggingFaceToken() string {
-	tok, err := s.Keys.Get(HuggingFaceProvider)
-	if err != nil {
-		return ""
-	}
-	return tok
-}
-
 // runModelInstall downloads the files of the model one after the other, then records the model and registers its
 // workflows. Progress is by bytes over the files that are not in place.
 func (s *Service) runModelInstall(ctx context.Context, id string, set func(track.Update)) error {
@@ -202,9 +200,10 @@ func (s *Service) runModelInstall(ctx context.Context, id string, set func(track
 	if opts.FreeBytes == nil {
 		opts.FreeBytes = s.FreeBytes
 	}
-	opts.Token = s.huggingFaceToken
+	opts.Token = s.hfToken().Value
 	installed := make([]store.InstalledFile, 0, len(m.Files))
 	var skipped []string // the optional files that could not be fetched
+	var why string       // the guidance for one that Civitai refused for the token
 	for i, f := range m.Files {
 		dest := s.Layout.ModelPath(f.Path())
 		label := fmt.Sprintf("%s（%d/%d）", f.Name, i+1, len(m.Files))
@@ -215,16 +214,22 @@ func (s *Service) runModelInstall(ctx context.Context, id string, set func(track
 			})
 		}
 		set(track.Update{Percent: int(float64(base) / float64(total) * 99), Phase: "download", Message: label, DoneBytes: base, TotalBytes: total})
-		if err := s.fetchFile(ctx, dest, f, opts); err != nil {
+		if err := s.fetchFile(ctx, dest, f, s.Civitai.Download(f.URL, opts)); err != nil {
 			if f.Optional && ctx.Err() == nil { // the model works without it: leave it out of the record, keep going, and say so (#1025)
 				s.Logger.Warn("optional model file not fetched", "model", id, "file", f.Path(), "err", err)
 				skipped = append(skipped, f.Name)
+				if msg, ok := s.Civitai.Denied(ctx, f.URL, err); ok {
+					why = msg
+				}
 				base += f.Size
 				continue
 			}
 			// only a model behind the login is guided to the token and the access; any other keeps the plain 401/403 message (userFacing)
 			if msg, ok := hfguide.DownloadDenied(ctx, s.hf, f.URL, err); ok && m.RequiresHFToken {
-				return &userError{msg, fmt.Errorf("%w: %w", errHFAccess, err)}
+				return &userError{msg, fmt.Errorf("%w: %w", errAccessDenied, err)}
+			}
+			if msg, ok := s.Civitai.Denied(ctx, f.URL, err); ok {
+				return &userError{msg, fmt.Errorf("%w: %w", errAccessDenied, err)}
 			}
 			return err
 		}
@@ -249,7 +254,7 @@ func (s *Service) runModelInstall(ctx context.Context, id string, set func(track
 	}
 	done := "導入しました"
 	if len(skipped) > 0 { // a warning, not a failure: the model is installed without these (ModelView.PartialNote says which, and how to get them)
-		done += "（任意のファイルを取得できなかったため、それを使う機能は使えません: " + strings.Join(skipped, "、") + "）"
+		done += "（任意のファイルを取得できなかったため、それを使う機能は使えません: " + strings.Join(skipped, "、") + "）" + why
 	}
 	set(track.Update{Percent: 100, Phase: "done", Message: done, DoneBytes: total, TotalBytes: total})
 	return nil
@@ -258,7 +263,7 @@ func (s *Service) runModelInstall(ctx context.Context, id string, set func(track
 // fetchFile makes dest the pinned file. A file that another installed model recorded with the same SHA-256 and
 // that has the right size is trusted without hashing it again (a shared text encoder is several GB).
 func (s *Service) fetchFile(ctx context.Context, dest string, f catalog.File, opts fetch.Options) error {
-	if s.recordedGood(f) && diskfile.IsThere(dest, f.Size) {
+	if s.inPlace(f) {
 		if opts.Progress != nil {
 			opts.Progress(f.Size, f.Size)
 		}
@@ -275,45 +280,34 @@ func (s *Service) fetchFile(ctx context.Context, dest string, f catalog.File, op
 	return fmt.Errorf("%s: %w", f.Name, err)
 }
 
+// inPlace reports whether the file needs no download: it was recorded as verified and is still there at its size.
+func (s *Service) inPlace(f catalog.File) bool {
+	return s.recordedGood(f) && diskfile.IsThere(s.Layout.ModelPath(f.Path()), f.Size)
+}
+
 // recordedGood reports whether an installed model (or a user model) recorded the file as verified.
 func (s *Service) recordedGood(f catalog.File) bool {
 	sha, size, ok := s.recordedAt(f.Path())
 	return ok && sha == f.SHA256 && size == f.Size
 }
 
-// SetHuggingFaceToken stores the Hugging Face token (credential provider "huggingface"). Only the gated models of the
-// catalog (RequiresHFToken: LTX-2.5) and gated repositories of the import need it; it is sent as a bearer token to huggingface.co
-// only, never to the CDN a download is redirected to. Empty or malformed is *InvalidError.
-func (s *Service) SetHuggingFaceToken(token string) error {
-	token, problem := credential.CleanAPIKey(token)
-	if problem != "" {
-		return invalid("%s", problem)
-	}
-	if err := s.Keys.Set(HuggingFaceProvider, token); errors.Is(err, credential.ErrTooLarge) {
-		return invalid("トークンが長すぎます")
-	} else if err != nil {
-		return err
-	}
-	return nil
+// hfToken is the optional Hugging Face token (credential provider "huggingface"). Only the gated models of the catalog
+// (RequiresHFToken: LTX-2.5) and gated repositories of the import need it; it is sent as a bearer token to huggingface.co only, never
+// to the CDN a download is redirected to.
+func (s *Service) hfToken() accesstoken.Token {
+	return accesstoken.Token{Keys: s.Keys, Provider: HuggingFaceProvider}
 }
+
+// SetHuggingFaceToken stores the Hugging Face token. Empty or malformed is *InvalidError.
+func (s *Service) SetHuggingFaceToken(token string) error { return s.hfToken().Set(token) }
 
 // ClearHuggingFaceToken removes the token; removing a missing one is not an error.
-func (s *Service) ClearHuggingFaceToken() error {
-	if err := s.Keys.Delete(HuggingFaceProvider); err != nil && !errors.Is(err, credential.ErrNotFound) {
-		return err
-	}
-	return nil
-}
+func (s *Service) ClearHuggingFaceToken() error { return s.hfToken().Clear() }
 
 // HasHuggingFaceToken says whether a token is stored, without reading it or its hint (the model list asks on every render).
-func (s *Service) HasHuggingFaceToken() (bool, error) { return s.Keys.Has(HuggingFaceProvider) }
+func (s *Service) HasHuggingFaceToken() (bool, error) { return s.hfToken().Has() }
 
 // HuggingFaceTokenStatus says whether a token is stored and its last characters; it never returns the token.
 func (s *Service) HuggingFaceTokenStatus() (configured bool, lastChars string, err error) {
-	ok, err := s.Keys.Has(HuggingFaceProvider)
-	if err != nil || !ok {
-		return false, "", err
-	}
-	hint, err := credential.Hint(s.Keys, HuggingFaceProvider)
-	return true, hint, err
+	return s.hfToken().Status()
 }

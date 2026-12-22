@@ -160,6 +160,12 @@ func TestModel_ThingsThatRefuseTheInstallAreToldBeforeAnyCard(t *testing.T) {
 			m.token = false
 			m.catalog = []install.ModelInfo{withToken(schnell)}
 		}, "Hugging Face のトークンが要ります"},
+		"no Civitai token": {func(m *models) {
+			n := schnell
+			n.RequiresCivitaiToken = true
+			m.token = false
+			m.catalog = []install.ModelInfo{n}
+		}, "set_civitai_token"},
 		"custom nodes missing": {func(m *models) {
 			n := schnell
 			n.NodeReason = "追加ノード「GGUF」を先に導入してください"

@@ -39,6 +39,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/track"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/localmodels"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/civitai"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/instlog"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/loraimport"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/mmlicense"
@@ -96,7 +97,7 @@ type Deps struct {
 	Models *localmodels.Service
 	// Adapter is the running Model Adapter: the setting the external ComfyUI view reads.
 	Adapter *modeladapter.Adapter
-	// Keys holds the optional Hugging Face token (HuggingFaceProvider).
+	// Keys holds the optional Hugging Face (HuggingFaceProvider) and Civitai (civitai.Provider) tokens.
 	Keys credential.Store
 	// Backends are the options the external ComfyUI view reads (staging directory).
 	Backends localbackends.Options
@@ -115,6 +116,8 @@ type Deps struct {
 	Fetch fetch.Options
 	// HFBase is the Hugging Face site the import reads (default hf.DefaultBase; a test points it at a fake), read by the rules of Fetch.
 	HFBase string
+	// CivitaiOptions replace parts of the downloads from Civitai (a test points them at a fake).
+	CivitaiOptions civitai.Options
 	// FreeBytes reports the free disk space at a path (default fsutil.FreeBytes).
 	FreeBytes func(path string) (uint64, error)
 	// Command builds the launch of the engine for a port (default: the installed engine).
@@ -147,6 +150,7 @@ type Service struct {
 	targets    map[string]*sync.Mutex
 	cancels    map[string]context.CancelCauseFunc // job id -> cancel of a running install
 	hf         *hf.Client
+	Civitai    *civitai.Source     // the Civitai token and the downloads of the catalog's files on Civitai (#1282)
 	VRAM       vramcache.Cache     // the memory of the GPU for the judgement of a model (mmview.GPUVRAM)
 	LoRAs      *loraimport.Service // the LoRA files the user adds from their own PC (#1119)
 }
@@ -181,8 +185,9 @@ func New(d Deps) (*Service, error) {
 	}
 	s := &Service{Deps: d, Book: mmlicense.New(d.Catalog, st, BundledEndpoint), cat: d.Catalog, state: st, bundled: engine.Supported(d.Catalog.Engine, d.Platform, d.Arch, d.Layout.Root, d.MacOSMajor), tracker: track.New(),
 		active: map[string]string{}, activeDest: map[string]string{}, targets: map[string]*sync.Mutex{}, cancels: map[string]context.CancelCauseFunc{}}
+	s.Civitai = civitai.New(d.Keys, d.CivitaiOptions)
 	s.LoRAs = loraimport.New(loraimport.Deps{Layout: d.Layout, State: st, Now: d.Now, Free: s.free, Supported: s.bundled, Lock: s.lockDests})
-	s.hf = hf.New(hf.Options{Base: d.HFBase, HTTP: d.Fetch.Client, CheckURL: d.Fetch.CheckURL, AuthHost: d.Fetch.AuthHost, Token: s.huggingFaceToken})
+	s.hf = hf.New(hf.Options{Base: d.HFBase, HTTP: d.Fetch.Client, CheckURL: d.Fetch.CheckURL, AuthHost: d.Fetch.AuthHost, Token: s.hfToken().Value})
 	s.engine = &engine.Installer{Layout: d.Layout, Engine: d.Catalog.Engine, Store: st, Extract: d.Extract, Fetch: d.Fetch, FreeBytes: d.FreeBytes, Now: d.Now, CustomNodes: d.Nodes.Enabled}
 	build := d.Command
 	if build == nil {

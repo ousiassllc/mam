@@ -144,6 +144,7 @@ func (h Handlers) categoryData(c *gin.Context, slug string) view.Data {
 		d.Companion = &comp
 	case mmcat.HFExternal:
 		d.HF, d.HFImport, d.External = hfimport.TokenData(h.Svc), hfimport.Panel(ctx, h.Svc), view.External{Endpoints: h.externalEndpoints(c)}
+		d.Civitai = civitaiToken(h.Svc)
 	}
 	return d
 }

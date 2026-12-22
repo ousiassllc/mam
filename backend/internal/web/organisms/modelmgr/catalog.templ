@@ -61,7 +61,7 @@ func StateTone(state string) (atoms.BadgeTone, string) {
 	return atoms.BadgeNeutral, "未導入"
 }
 
-// ShowsTokenGuide says whether the detail carries the guidance for the missing token (the card has the badge 「HF トークンが必要」).
+// ShowsTokenGuide says whether the detail carries the guidance for the missing token (the card has the badge of that token).
 func ShowsTokenGuide(m Model) bool {
 	return m.TokenGuide != "" && m.State != "installed" && m.State != "installing"
 }
@@ -89,6 +89,9 @@ func modelBadges(m Model) []modelcard.Badge {
 	out := modelcard.Facts{Adult: m.Adult, ParamsLabel: m.ParamsLabel, VideoModes: m.VideoModes, VRAMMinGB: m.VRAMMinGB}.Badges() // the badges every model card shares (成人向け, parameters, video modes, VRAM)
 	if m.NeedsToken {
 		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "HF トークンが必要", Attrs: templ.Attributes{"data-testid": "mm-token-badge"}})
+	}
+	if m.NeedsCivitaiToken {
+		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "Civitai トークンが必要", Attrs: templ.Attributes{"data-testid": "mm-civitai-badge"}})
 	}
 	if m.NeedsNodes != "" && m.State != "installed" {
 		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "追加ノードが必要", Attrs: templ.Attributes{"data-testid": "mm-nodes-badge"}})

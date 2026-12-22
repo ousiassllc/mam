@@ -138,3 +138,31 @@ func TestVerified(t *testing.T) {
 	ok, _ = fetch.Verified(f, source(""))
 	assert.False(t, ok, "same size, other content")
 }
+
+// A download from Civitai reaches civitai.com and its storage only: not the rest of Cloudflare R2, where anyone can have a bucket.
+func TestCivitaiAllowedURLAcceptsCivitaiAndItsStorageOnly(t *testing.T) {
+	for _, ok := range []string{
+		"https://civitai.com/api/download/models/1?fileId=2",
+		"https://b2.civitai.com/file/x",
+		"https://civitai-delivery-worker-prod.5ac0637cfd0766c97916cefa3764fbdf.r2.cloudflarestorage.com/model/x",
+	} {
+		u, err := url.Parse(ok)
+		require.NoError(t, err)
+		assert.NoError(t, fetch.CivitaiAllowedURL(u), ok)
+		if u.Hostname() != "civitai.com" {
+			assert.Error(t, fetch.AllowedURL(u), "the other downloads never go there: "+ok)
+		}
+	}
+	for _, bad := range []string{
+		"http://civitai.com/api/download/models/1",
+		"https://evilcivitai.com/x",
+		"https://civitai.com.example.net/x",
+		"https://someone.r2.cloudflarestorage.com/x",
+		"https://huggingface.co/a/b",
+		"https://127.0.0.1/x",
+	} {
+		u, err := url.Parse(bad)
+		require.NoError(t, err)
+		assert.Error(t, fetch.CivitaiAllowedURL(u), bad)
+	}
+}

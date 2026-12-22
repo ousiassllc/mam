@@ -1,13 +1,9 @@
 package modelmgr
 
+import "github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/tokencard"
+
 // HFToken is the optional Hugging Face token: whether there is one (and its end), never its value.
-type HFToken struct {
-	Message
-	Configured bool
-	LastChars  string
-	// Unavailable: the key store cannot be read.
-	Unavailable bool
-}
+type HFToken = tokencard.Token
 
 // ExternalModel is a catalog model against an external ComfyUI.
 type ExternalModel struct {

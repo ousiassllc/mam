@@ -62,6 +62,7 @@ type ModelView struct {
 	Accepted         bool       `json:"accepted"`
 	AcceptedAt       *time.Time `json:"accepted_at,omitempty"`
 	RequiresHFToken  bool       `json:"requires_hf_token"`
+	RequiresCivitai  bool       `json:"requires_civitai_token"`
 	State            ModelState `json:"state"`
 	filestate.Report            // the optional files that are missing, the note and "files in place" (#1025): the keys are the view's own
 	// InstallJob is the install that is queued or running.
@@ -109,7 +110,7 @@ func (s *Service) view(m catalog.Model, st store.State) ModelView {
 	v := ModelView{
 		ID: m.ID, Name: m.Name, Kind: m.Kind, Tier: m.Tier, ContentRating: m.ContentRating, Description: m.Description,
 		TriggerWords: m.TriggerWords, TotalSize: m.TotalSize(), VRAM: m.VRAM, PlatformColumns: m.PlatformColumns,
-		License: m.License, ConsentRequired: m.ConsentRequired, RequiresHFToken: m.RequiresHFToken, WorkflowCheck: workflowCheck,
+		License: m.License, ConsentRequired: m.ConsentRequired, RequiresHFToken: m.RequiresHFToken, RequiresCivitai: m.RequiresCivitaiToken, WorkflowCheck: workflowCheck,
 		Files: make([]FileView, 0, len(m.Files)), ModelIDs: []string{}, RequiresNodes: nodegate.Required(m),
 	}
 	if m.Adult() {

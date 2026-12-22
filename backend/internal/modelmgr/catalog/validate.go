@@ -19,7 +19,9 @@ var (
 	sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	// A model file is pinned to a commit of a Hugging Face repository (never a branch such as main).
 	modelURLPattern = regexp.MustCompile(`^https://huggingface\.co/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/resolve/[0-9a-f]{40}/[^?#\s]+$`)
-	engineTag       = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
+	// A model file fetched from Civitai itself names its version and its file (never a ?token=; #1282).
+	civitaiURLPattern = regexp.MustCompile(`^https://civitai\.com/api/download/models/[1-9][0-9]*\?fileId=[1-9][0-9]*$`)
+	engineTag         = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 	// A model file is a .safetensors, or a .gguf that the custom node ComfyUI-GGUF (UnetLoaderGGUF) reads (#1016).
 	fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*\.(safetensors|gguf)$`)
 	// sourceNoteDate finds the date a mirror's SHA-256 was checked against the original, in a File.SourceNote.
@@ -189,15 +191,7 @@ func validateModel(m Model, shared map[string]File) []error {
 	}
 	errs = append(errs, validateRating(where, m)...)
 	errs = append(errs, m.Validate(where)...)
-	if m.RequiresHFToken {
-		// The files of a login-only model stay at the Hugging Face repository that asks for the login: a mirror of a third
-		// party would be a way round the gate (and the install checks the access against that repository).
-		for _, f := range m.Files {
-			if f.SourceNote != "" {
-				errs = append(errs, fmt.Errorf("%s: file %s: a model behind a Hugging Face login is not mirrored by a third party", where, f.Name))
-			}
-		}
-	}
+	errs = append(errs, validateLogin(where, m)...)
 	if len(m.Files) == 0 || len(m.Workflows) == 0 {
 		errs = append(errs, fmt.Errorf("%s: files and workflows are required", where))
 	} else if !slices.ContainsFunc(m.Files, func(f File) bool { return !f.Optional }) {
@@ -250,8 +244,8 @@ func validateFiles(where string, files []File, shared map[string]File) []error {
 			errs = append(errs, fmt.Errorf("%s: folder %q is not a model folder", fw, f.Folder))
 		case f.SourceNote != "" && !hasCheckDate(f.SourceNote):
 			errs = append(errs, fmt.Errorf("%s: source_note must say where the original is and the date (YYYY-MM-DD) its SHA-256 was checked", fw))
-		case !modelURLPattern.MatchString(f.URL):
-			errs = append(errs, fmt.Errorf("%s: url must be https://huggingface.co/<repo>/resolve/<40-hex commit>/<path>", fw))
+		case !modelURLPattern.MatchString(f.URL) && !civitaiURLPattern.MatchString(f.URL):
+			errs = append(errs, fmt.Errorf("%s: url must be https://huggingface.co/<repo>/resolve/<40-hex commit>/<path> or https://civitai.com/api/download/models/<version>?fileId=<file>", fw))
 		case !sha256Pattern.MatchString(f.SHA256):
 			errs = append(errs, fmt.Errorf("%s: sha256 must be 64 lower-case hex digits", fw))
 		case f.Size <= 0:

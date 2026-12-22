@@ -16,7 +16,7 @@
 |--------|------|------|
 | GET | `/model-manager` | 概要（#1101。`Overview`: 分類ごとのカードと導入状態のまとめ。`#mm-overview`）。HTMX のリクエスト（履歴の復元でないもの）には、ページの枠なしの本体 `#model-manager-body`（概要では `#mm-overview` を含む） |
 | GET | `/model-manager/overview` | 概要の区画 `#mm-overview` だけ（#1101。更新ボタンとポーリング用）。動いている導入があるあいだだけ自分で取り直す（`every 2s`）。常に 200 |
-| GET | `/model-manager/<slug>` | 分類ページ（#1101）。`<slug>` は `comfyui`（`#mm-engine` ほか）・`image-video`（`#mm-adult`・`#mm-catalog` ほか）・`custom-nodes`（`#mm-nodes`）・`local-runtimes`（`#mm-runtimes`）・`face-check`（`#mm-face-models`）・`hf-external`（`#mm-hfi`・`#mm-hf`・`#mm-external`）・`companion`（`#mm-companion-index`・`#mm-ffmpeg`・`#mm-facefusion`。#1106。ffmpeg と FaceFusion のサービスのどちらかがあるとき）。登録は `mmcat.All()`（新設）の一覧から 1 本ずつ（`:slug` のパラメーターのルートにしない）。HTMX のリクエスト（履歴の復元でないもの）には `#model-manager-body` だけ。実行環境・ノード・顔チェックのサービスが無い構成では、その `<slug>` を登録しない（404）。`<slug>` は下の部分ルートの名前と重ねない |
+| GET | `/model-manager/<slug>` | 分類ページ（#1101）。`<slug>` は `comfyui`（`#mm-engine` ほか）・`image-video`（`#mm-adult`・`#mm-catalog` ほか）・`custom-nodes`（`#mm-nodes`）・`local-runtimes`（`#mm-runtimes`）・`face-check`（`#mm-face-models`）・`hf-external`（`#mm-hfi`・`#mm-hf`・`#mm-civitai`・`#mm-external`）・`companion`（`#mm-companion-index`・`#mm-ffmpeg`・`#mm-facefusion`。#1106。ffmpeg と FaceFusion のサービスのどちらかがあるとき）。登録は `mmcat.All()`（新設）の一覧から 1 本ずつ（`:slug` のパラメーターのルートにしない）。HTMX のリクエスト（履歴の復元でないもの）には `#model-manager-body` だけ。実行環境・ノード・顔チェックのサービスが無い構成では、その `<slug>` を登録しない（404）。`<slug>` は下の部分ルートの名前と重ねない |
 | GET | `/model-manager/engine` | エンジンのカード（`#mm-engine`）。導入中・起動中は自分で取り直す。クエリ `job` は報告する導入ジョブで、終わったら結果（導入した／失敗の理由）を出す（#1101 で、モデルの一覧の `hx-swap-oob` は廃止。一覧は別のページ） |
 | GET | `/model-manager/engine/detail` | エンジンのカードが開く詳細モーダルの本体（Issue #970）。説明・この PC で使えない理由（Windows 版と Apple Silicon の Mac（macOS 14 以降）版だけ・書き込めない・ファイルが見つからない）・導入済みの版と build・待ち受け（起動中だけ）・導入先と空き・出典とライセンス。応答は `modal.Frame` で、ページに 1 つの `<dialog>` に入る |
 | GET | `/model-manager/engine/gpu` | GPU の検出結果と導入フォーム（`#mm-gpu`）。未導入のカードが読み込み時に取る |
@@ -33,7 +33,7 @@
 | GET | `/model-manager/models/:id/consent` | ライセンスの確認ダイアログ（`#mm-dialog` に差し込む）。同意が要らないモデルは 404 |
 | GET | `/model-manager/adult/confirm` | 成人向けモデルの年齢確認と注意書きのダイアログ（`#mm-dialog` に差し込む） |
 | PUT | `/model-manager/adult` | 設定「成人向けモデルを表示する」（既定オフ）。フォーム `on`（`1` / `0`）。**オンにする最初の 1 回**は、ダイアログの `notice_version`（`Service.AdultContent().NoticeVersion`）と `agree=1`（18 歳以上の確認と注意書きへの同意）が要る。確認の記録（日時・注意書きの版）が `state.json` に残り、以後のオン／オフは `on` だけでよい。確認の記録が無く `notice_version` も無いオンは 409、`agree` が無い・版が違うのは 422（ダイアログに理由を出し、ゲートは開かない）。200 でカード（`#mm-adult`）を返し、モデルの一覧を `hx-swap-oob` で描き直し、ダイアログを閉じる。**確認が無い間は、一覧（`GET /model-manager/models`）に成人向けのモデルが出ず、単発生成のモデルの選択肢にも導入済みの成人向けモデルが出ず、名指しの要求は 404** |
-| POST | `/model-manager/models/:id/install` | モデルの導入（ジョブ）。`requires_hf_token` のモデル（LTX-2.5）は、トークン未設定・トークンが無効（401）・アクセスが承認されていない（403）のとき、**ジョブを作らず 422** で案内（model-manager.md §5.3 の文言 A〜C。トークンの区画へのリンクとモデルのページへのリンクつき）を返す。同意が要るモデルは、フォーム `agree=1`・`license_id`・`license_version` で同意を渡す。**同意の記録が無ければ、画面を経ずに叩いても 409 で、ジョブは作らない**（サービスが強制する）。**成人向けのモデルは、年齢確認が無ければ同意を渡しても 409**（下の `adult`）。202 で一覧を返し、ダイアログを閉じる |
+| POST | `/model-manager/models/:id/install` | モデルの導入（ジョブ）。`requires_hf_token` のモデル（LTX-2.5）は、トークン未設定・トークンが無効（401）・アクセスが承認されていない（403）のとき、**ジョブを作らず 422** で案内（model-manager.md §5.3 の文言 A〜C。トークンの区画へのリンクとモデルのページへのリンクつき）を返す。同意が要るモデルは、フォーム `agree=1`・`license_id`・`license_version` で同意を渡す。**同意の記録が無ければ、画面を経ずに叩いても 409 で、ジョブは作らない**（サービスが強制する）。**成人向けのモデルは、年齢確認が無ければ同意を渡しても 409**（下の `adult`）。202 で一覧を返し、ダイアログを閉じる。Civitai から取得するファイルがあるモデルは、トークンや取得の権限が足りないとき、同じくジョブを作らず 422 で案内する（[model-manager-civitai.md](../architecture/model-manager/model-manager-civitai.md) §5） |
 | DELETE | `/model-manager/models/:id` | モデルの削除。画像の用途・Quality Policy に使われていれば 422、導入中は 409、未導入は 409。他のモデルと共有するファイルは残る |
 | GET | `/model-manager/face-models` | 区画「顔チェック用モデル」（`#mm-face-models`）を読み直す。YuNet・SFace の状態（`data-state`: `installed` / `unverified` / `missing`）・導入先・ファイルの取得元・ライセンスと商用の答え・注意（導入の前に出す）・同意のチェック・導入と削除のボタン。顔の類似度がオフの理由が `runtime_unavailable`（モデルは有るが ONNX Runtime が無い）のときは、その旨と直し方を出す（Issue #1026） |
 | POST | `/model-manager/face-models/install` | 2 つのモデルを `--face-model-dir`（既定 `<data-dir>/models`）に取得して検証する。**同期**（終わるまで応答しない。進捗は下の `progress` を 1 秒ごとに取る）。フォーム `accept=on` が無ければ 422（何も取得しない）。固定した SHA-256 と合わなければ 422。区画を返す（導入済みの表示。再起動は要らない） |
@@ -42,6 +42,8 @@
 | GET | `/model-manager/dialog` | 空（ダイアログを閉じる） |
 | PUT | `/model-manager/hf-token` | Hugging Face のトークンの保存。フォーム `token`。応答は「設定済み（末尾 4 文字）」の状態だけで、**値は返さない** |
 | DELETE | `/model-manager/hf-token` | トークンの削除（未設定でもエラーにならない） |
+| PUT | `/model-manager/civitai-token` | Civitai のトークン（API キー）の保存・置き換え（Issue #1282。区画 `#mm-civitai`）。フォーム `token`。応答は「設定済み（末尾数文字）」の状態だけで、**値は返さない**。空・空白入りは 422 |
+| DELETE | `/model-manager/civitai-token` | Civitai のトークンの削除（未設定でもエラーにならない） |
 | GET | `/model-manager/hf` | Hugging Face の検索と、リポジトリのファイルの一覧（`#mm-hfi-result`）。クエリ `q` が URL（`://` を含む）か `owner/repo` ならそのリポジトリをコミットに固定して一覧し（`Service.HFRepo`）、それ以外はキーワード検索（`Service.SearchHF`、`kind` で絞る）。`q` が空・形式が不正（`hf.co`・http・他のホスト・`datasets/`）は 422、NFAA（コミットのタグか、リポジトリの今の先頭のタグ）を年齢確認の前に開くと 409（古いコミットの URL でも同じ）、gated でトークン・アクセス権が無いのは 422、無いリポジトリは 422 |
 | POST | `/model-manager/hf/install` | ファイル 1 つの導入（ジョブ）。フォーム `repo`・`commit`・`path`・`folder`・`name`・`agree=1`・`terms_version`。202 で「追加したモデル」を返す（導入中の進捗つき）。拒否は `HX-Retarget: #mm-hfi-msg`・`HX-Reswap: innerHTML` でエラーの行に出す: terms の確認が無ければ 409、版違い・GGUF・pickle・名前の衝突（同じ宛先の別ファイル、別のフォルダ・名前で導入中の同じファイルを含む）・gated・フォルダ不明は 422、NFAA を年齢確認の前に導入しようとすると 409。SHA-256・サイズは送らない（Service が HF から読み直す） |
 | GET | `/model-manager/runtimes` | ローカルの実行環境の区画全体。クエリ `purpose` なしは `#mm-runtimes`（用途が `llm` でないもの。GPT-SoVITS・Irodori-TTS・MuseTalk）、`purpose=llm`（#1104）は `#mm-llm-runtimes`（llama.cpp・Ollama）。区画の更新ボタン（Issue #962）が取り直す。各カードは自分のポーリングを持つので、時刻は出さない。`purpose` が `llm` 以外の値は 422 |
@@ -120,7 +122,7 @@
 | `local-runtimes` | ローカル音声・口パク | `#mm-runtimes`（用途が `llm` のものは含まない。#1104） |
 | `local-llm`（#1104） | ローカル LLM | `#mm-llm-use`・`#mm-llm-runtimes`（llama.cpp・Ollama のカード）・`#mm-ollama`（#1105）・`#mm-llm-connection` |
 | `face-check` | 顔チェック用モデル | `#mm-face-models` |
-| `hf-external` | Hugging Face・外部の ComfyUI | Hugging Face から導入（`#mm-hfi`）・トークン（`#mm-hf`）・外部の ComfyUI（`#mm-external`） |
+| `hf-external` | Hugging Face・外部の ComfyUI | Hugging Face から導入（`#mm-hfi`）・トークン（`#mm-hf`）・Civitai のトークン（`#mm-civitai`。#1282）・外部の ComfyUI（`#mm-external`） |
 | `companion`（#1106） | 付随ソフト | `#mm-companion-index`・`#mm-ffmpeg`・`#mm-facefusion` |
 
 「試し生成」（`#mm-trial`・`#mm-trials`）は #1100 で廃止。
@@ -262,3 +264,4 @@
 | 1.31 | 2026-11-09 | 導入できないモデル・ノードのカードの「理由と対処」を、別のボタンではなく**導入ボタンを押すと開く**形に直した（#1118。利用者の指示「導入ボタンを押したら開く形に直して」）。導入ボタンは有効で、`reason.OpenAttrs`（`modal.OpenAttrs` ＋ `aria-haspopup="dialog"` ＋ `data-testid="mm-reason-open"`）が付く。別ボタンと `reason.OpenButton`・`ButtonLabel` は削除した。ルート・ポップアップの中身・導入の拒否（422）は変えていない | Issue #1118。「導入をクリックした後にポップアップで表示するぐらいでいい」。1.28 の別ボタンは、押したいボタンが無効のままで分かりにくかった |
 | 1.32 | 2026-11-10 | 画面名・機能名の「生成テスト」を「単発生成」に改めた（本文の文言だけ。仕様は変えない。過去の改訂履歴の文は当時のまま） | Issue #1137 |
 | 1.33 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.34 | 2026-12-22 | `PUT`・`DELETE /model-manager/civitai-token` と区画 `#mm-civitai` を足し、`install` が Civitai のトークンと権限を確かめることを書いた | Issue #1282 |

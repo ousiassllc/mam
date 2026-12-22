@@ -51,6 +51,7 @@ type ModelInfo struct {
 	// ConsentRequired: the license has to be accepted before the install; Accepted: it was, in this version.
 	ConsentRequired, Accepted bool
 	RequiresHFToken           bool
+	RequiresCivitaiToken      bool
 	// AdultNotice is the notice of an adult model.
 	AdultNotice string
 	// NodeReason says why the model cannot be installed for lack of custom nodes ("" when it can).
@@ -69,7 +70,9 @@ type ModelDeps struct {
 	Environment func(ctx context.Context) (Environment, error)
 	// HasHFToken says whether a Hugging Face token is stored (a model behind a login needs one).
 	HasHFToken func() (bool, error)
-	Install    func(ctx context.Context, id string, accept *LicenseRef) (Job, error)
+	// HasCivitaiToken says the same of the Civitai token.
+	HasCivitaiToken func() (bool, error)
+	Install         func(ctx context.Context, id string, accept *LicenseRef) (Job, error)
 }
 
 // Variant is a build of the engine or of a runtime with what it needs.

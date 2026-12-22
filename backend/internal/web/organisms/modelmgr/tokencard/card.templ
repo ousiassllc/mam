@@ -1,0 +1,62 @@
+package tokencard
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/settingsui"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// HuggingFace is the card of the optional Hugging Face token.
+templ HuggingFace(t Token) {
+	@tokenCard(huggingFace, t)
+}
+
+// Civitai is the card of the optional Civitai token.
+templ Civitai(t Token) {
+	@tokenCard(civitai, t)
+}
+
+templ tokenCard(c card, t Token) {
+	<div id={ c.id } class="flex flex-col gap-3" data-testid={ c.id }>
+		if t.Notice != "" {
+			<p class="text-sm text-success" role="status" data-testid={ c.id + "-notice" }>{ t.Notice }</p>
+		}
+		if t.Error != "" {
+			<p class="text-sm text-danger" role="alert" data-testid={ c.id + "-error" }>{ t.Error }</p>
+		}
+		if t.Unavailable {
+			@settingsui.NoteText(atoms.IconInfo, "note", c.id+"-unavailable", "キーの保管先を読めないため、トークンを扱えません。")
+		} else if t.Configured {
+			<p class="text-sm" data-testid={ c.id + "-status" }>{ state(t) }</p>
+		} else {
+			<p class="text-sm text-ink" data-testid={ c.id + "-status" }>{ c.unset }</p>
+		}
+		if !t.Unavailable {
+			<form
+				class="flex flex-wrap items-end gap-2"
+				hx-put={ paths.ModelManagerPart(c.route) }
+				hx-target={ "#" + c.id }
+				hx-swap="outerHTML"
+				hx-sync="this:drop"
+				hx-disabled-elt="find button[type=submit]"
+				autocomplete="off"
+			>
+				<label class="flex flex-col gap-1 text-xs text-mute" for={ c.id + "-token" }>
+					<span>{ c.label }</span>
+					@atoms.Input(atoms.FieldMd, "w-72", templ.Attributes{
+						"id": c.id + "-token", "name": Field, "type": "password", "autocomplete": "off", "required": true, "maxlength": maxLen,
+						"placeholder": placeholder(c, t),
+					})
+				</label>
+				@atoms.Button(atoms.TonePrimary, "保存", templ.Attributes{"type": "submit"})
+				if t.Configured {
+					@atoms.Button(atoms.ToneDanger, "削除", templ.Attributes{
+						"type": "button", "hx-delete": paths.ModelManagerPart(c.route), "hx-target": "#" + c.id, "hx-swap": "outerHTML",
+						"hx-sync": "this:drop", "hx-disabled-elt": "this", "hx-confirm": "保存した " + c.name + " のトークンを削除します。よろしいですか？",
+					})
+				}
+			</form>
+		}
+		<p class="text-sm text-ink">{ c.footer }</p>
+	</div>
+}

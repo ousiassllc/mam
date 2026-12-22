@@ -23,6 +23,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/localmodels"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/logs"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/modelmgr"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/modelmgr/civitaitools"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/modelmgr/loratools"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/policy"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projectbundle"
@@ -71,7 +72,8 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	videoprovider.Register(r, svc) // the API provider of the cloud video models (#1136): the package is below settings, which is at its size limit
 	localmodels.Register(r, svc)
 	modelmgr.Register(r, svc)
-	loratools.Register(r, svc) // LoRA を追加 (#1119): the package is below modelmgr, which is at its size limit
+	loratools.Register(r, svc)    // LoRA を追加 (#1119): the package is below modelmgr, which is at its size limit
+	civitaitools.Register(r, svc) // the Civitai token (#1282): below modelmgr for the same reason
 	runtimemodels.Register(r, svc)
 	gentest.Register(r, svc)
 	gentestface.Register(r, svc)

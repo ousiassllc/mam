@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
 	"github.com/ousiassllc/mam/backend/internal/service/chatops/nlu"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/civitai"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/hfguide"
 )
 
@@ -100,10 +101,13 @@ func (m *Model) confirm(ctx context.Context, info ModelInfo) (chatops.Card, erro
 		return chatops.Card{}, err
 	}
 	if info.RequiresHFToken {
-		if has, err := m.deps.HasHFToken(); err != nil {
+		if err := requireToken(m.deps.HasHFToken, hfguide.NoToken); err != nil {
 			return chatops.Card{}, err
-		} else if !has {
-			return chatops.Card{}, chatops.Refuse("%s", hfguide.NoToken)
+		}
+	}
+	if info.RequiresCivitaiToken {
+		if err := requireToken(m.deps.HasCivitaiToken, civitai.NoToken); err != nil {
+			return chatops.Card{}, err
 		}
 	}
 	if err := room(info.NeedBytes, env.FreeBytes); err != nil {
@@ -115,6 +119,9 @@ func (m *Model) confirm(ctx context.Context, info ModelInfo) (chatops.Card, erro
 	}
 	if info.RequiresHFToken {
 		text += "・Hugging Face のトークン（設定済み）で取得します。\n"
+	}
+	if info.RequiresCivitaiToken {
+		text += "・Civitai のトークン（設定済み）で取得します。\n"
 	}
 	if info.AdultNotice != "" {
 		text += "・" + info.AdultNotice + "\n"
@@ -129,6 +136,15 @@ func (m *Model) confirm(ctx context.Context, info ModelInfo) (chatops.Card, erro
 	}
 	card.Text, card.Op = text+globalNote, &op
 	return card, nil
+}
+
+// requireToken refuses with guide while has says no token is stored.
+func requireToken(has func() (bool, error), guide string) error {
+	ok, err := has()
+	if err != nil || ok {
+		return err
+	}
+	return chatops.Refuse("%s", guide)
 }
 
 // consentCard asks for the acceptance of the license: the button "同意して導入する" carries the ID and version of the license the card shows, which the install records as the

@@ -49,7 +49,7 @@ func WriteReport(w io.Writer, results []Result, verbose bool) Summary {
 	}
 	s := Summarize(results)
 	fmt.Fprintf(w, "%s\n", strings.Repeat("-", 60))
-	fmt.Fprintf(w, "pins: %d  failed: %d  verified by sha256: %d  by size only: %d  alive only: %d  skipped (gated, no HF_TOKEN): %d\n",
+	fmt.Fprintf(w, "pins: %d  failed: %d  verified by sha256: %d  by size only: %d  alive only: %d  skipped (behind a login, no token): %d\n",
 		s.Total, s.Failed, s.SHA256, s.Size, s.Alive, s.Skipped)
 	return s
 }
