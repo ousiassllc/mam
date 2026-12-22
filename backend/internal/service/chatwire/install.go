@@ -47,7 +47,7 @@ func modelDeps(m *modelmanager.Service) install.ModelDeps {
 		out := install.ModelInfo{
 			ID: v.ID, Name: v.Name, Kind: string(v.Kind), Adult: v.ContentRating == catalog.RatingAdult, License: licenseOf(v.License),
 			TotalBytes: v.TotalSize, NeedBytes: v.NeedBytes, VRAMMinGB: v.VRAM.MinGB, ConsentRequired: v.ConsentRequired, Accepted: v.Accepted,
-			RequiresHFToken: v.RequiresHFToken, AdultNotice: v.AdultNotice, Installed: v.State == modelmanager.ModelInstalled, InstallJob: v.InstallJob,
+			RequiresHFToken: v.RequiresHFToken, RequiresCivitaiToken: v.RequiresCivitai, AdultNotice: v.AdultNotice, Installed: v.State == modelmanager.ModelInstalled, InstallJob: v.InstallJob,
 		}
 		if !out.Installed {
 			out.NodeReason = nodegate.Reason(m.Nodes, v.RequiresNodes)
@@ -68,7 +68,7 @@ func modelDeps(m *modelmanager.Service) install.ModelDeps {
 			return info(v), err
 		},
 		Environment: func(ctx context.Context) (install.Environment, error) { return environmentOf(ctx, m) },
-		HasHFToken:  m.HasHuggingFaceToken,
+		HasHFToken:  m.HasHuggingFaceToken, HasCivitaiToken: m.Civitai.Has,
 		Install: func(ctx context.Context, id string, accept *install.LicenseRef) (install.Job, error) {
 			var ref *modelmanager.LicenseRef
 			if accept != nil {

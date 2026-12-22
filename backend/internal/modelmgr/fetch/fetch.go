@@ -218,29 +218,57 @@ func (o Options) authHost() string {
 	return "huggingface.co"
 }
 
-// transfer writes src to part, which holds its first have bytes, and checks the result.
-func transfer(ctx context.Context, part string, have int64, src Source, o Options) error {
-	u, err := url.Parse(src.URL)
+// request is the GET of rawURL as a download sends it: the URL checked, and the token for AuthHost only.
+func (o Options) request(ctx context.Context, rawURL string) (*http.Request, error) {
+	u, err := url.Parse(rawURL)
 	if err != nil {
-		return fmt.Errorf("fetch: %w", err)
+		return nil, fmt.Errorf("fetch: %w", err)
 	}
 	if err := o.check()(u); err != nil {
-		return err
+		return nil, err
 	}
-	parent := ctx
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src.URL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return err
-	}
-	if have > 0 {
-		req.Header.Set("Range", "bytes="+strconv.FormatInt(have, 10)+"-")
+		return nil, err
 	}
 	if o.Token != nil && strings.EqualFold(u.Hostname(), o.authHost()) {
 		if tok := o.Token(); tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)
 		}
+	}
+	return req, nil
+}
+
+// Probe asks for the first byte of the file at rawURL, sent and redirected as Download does: an answer other than a success is an
+// *HTTPError. It is how an install that needs a login learns, before it makes a job, that the file cannot be had.
+func Probe(ctx context.Context, rawURL string, o Options) error {
+	req, err := o.request(ctx, rawURL)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Range", "bytes=0-0")
+	res, err := o.client().Do(req)
+	if err != nil {
+		return httpclient.RedactURL(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusPartialContent {
+		return &HTTPError{Status: res.StatusCode, URL: redact(res.Request, rawURL)}
+	}
+	return nil
+}
+
+// transfer writes src to part, which holds its first have bytes, and checks the result.
+func transfer(ctx context.Context, part string, have int64, src Source, o Options) error {
+	parent := ctx
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	req, err := o.request(ctx, src.URL)
+	if err != nil {
+		return err
+	}
+	if have > 0 {
+		req.Header.Set("Range", "bytes="+strconv.FormatInt(have, 10)+"-")
 	}
 	res, err := o.client().Do(req)
 	if err != nil {

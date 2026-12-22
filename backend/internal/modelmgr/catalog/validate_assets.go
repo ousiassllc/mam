@@ -171,3 +171,21 @@ func validateResourceFiles(aw string, a Resource) []error {
 	}
 	return errs
 }
+
+// validateLogin checks what a model behind a login needs: its files stay where the login is asked for.
+func validateLogin(where string, m Model) []error {
+	var errs []error
+	if m.RequiresCivitaiToken && !slices.ContainsFunc(m.Files, func(f File) bool { return civitaiURLPattern.MatchString(f.URL) }) {
+		errs = append(errs, fmt.Errorf("%s: a model that requires the Civitai token has a file on civitai.com", where))
+	}
+	if m.RequiresHFToken {
+		// The files of a login-only model stay at the Hugging Face repository that asks for the login: a mirror of a third
+		// party would be a way round the gate (and the install checks the access against that repository).
+		for _, f := range m.Files {
+			if f.SourceNote != "" {
+				errs = append(errs, fmt.Errorf("%s: file %s: a model behind a Hugging Face login is not mirrored by a third party", where, f.Name))
+			}
+		}
+	}
+	return errs
+}

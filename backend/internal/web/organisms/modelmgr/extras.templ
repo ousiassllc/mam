@@ -3,64 +3,13 @@ package modelmgr
 import (
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/modelcard"
-	"github.com/ousiassllc/mam/backend/internal/web/molecules/settingsui"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/tokencard"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
-// HFCard is the optional Hugging Face token: its state (and last characters), a form to set it and a button to remove
-// it. The token itself is never shown.
+// HFCard is the optional Hugging Face token (tokencard: its state, the form and the button to remove it).
 templ HFCard(h HFToken) {
-	<div id={ HFID } class="flex flex-col gap-3" data-testid="mm-hf">
-		@notice(h.Message, "mm-hf")
-		if h.Unavailable {
-			@settingsui.NoteText(atoms.IconInfo, "note", "mm-hf-unavailable", "キーの保管先を読めないため、トークンを扱えません。")
-		} else if h.Configured {
-			<p class="text-sm" data-testid="mm-hf-status">{ hfState(h) }</p>
-		} else {
-			<p class="text-sm text-ink" data-testid="mm-hf-status">トークンは設定されていません（ログインや同意が要るモデル（例: LTX-2.5）の取得に使います。それ以外のカタログのモデルは、トークンなしで取得できます）。</p>
-		}
-		if !h.Unavailable {
-			<form
-				class="flex flex-wrap items-end gap-2"
-				hx-put={ paths.ModelManagerPart("hf-token") }
-				hx-target={ "#" + HFID }
-				hx-swap="outerHTML"
-				hx-sync="this:drop"
-				hx-disabled-elt="find button[type=submit]"
-				autocomplete="off"
-			>
-				<label class="flex flex-col gap-1 text-xs text-mute" for="mm-hf-token">
-					<span>Hugging Face のトークン（ログインが要るモデル用）</span>
-					@atoms.Input(atoms.FieldMd, "w-72", templ.Attributes{
-						"id": "mm-hf-token", "name": FieldToken, "type": "password", "autocomplete": "off", "required": true, "maxlength": itoa(MaxTokenLen),
-						"placeholder": hfPlaceholder(h.Configured),
-					})
-				</label>
-				@atoms.Button(atoms.TonePrimary, "保存", templ.Attributes{"type": "submit"})
-				if h.Configured {
-					@atoms.Button(atoms.ToneDanger, "削除", templ.Attributes{
-						"type": "button", "hx-delete": paths.ModelManagerPart("hf-token"), "hx-target": "#" + HFID, "hx-swap": "outerHTML",
-						"hx-sync": "this:drop", "hx-disabled-elt": "this", "hx-confirm": "保存した Hugging Face のトークンを削除します。よろしいですか？",
-					})
-				}
-			</form>
-		}
-		<p class="text-sm text-ink">トークンは OS の資格情報ストアに保存し、huggingface.co への最初の要求にだけ付けます（別のホストへの転送では外します）。画面には表示しません。</p>
-	</div>
-}
-
-func hfState(h HFToken) string {
-	if h.LastChars == "" {
-		return "トークンは設定済みです。"
-	}
-	return "トークンは設定済みです（末尾 " + h.LastChars + "）。"
-}
-
-func hfPlaceholder(configured bool) string {
-	if configured {
-		return "置き換えるトークンを入力"
-	}
-	return "hf_…"
+	@tokencard.HuggingFace(h)
 }
 
 // ExternalCard is the read-only view of an external ComfyUI: the models it has and what a catalog model lacks there.

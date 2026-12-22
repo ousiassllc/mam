@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/companion/ffmpeg"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/loraimport"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/mmcat"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/tokencard"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
@@ -128,6 +129,9 @@ templ hfExternalSections(d Data) {
 	}
 	@molecules.SettingsSection("Hugging Face のトークン（任意）", "ログインや同意が必要なモデル（LTX-2.5 など）を取得するときだけ使います。") {
 		@HFCard(d.HF)
+	}
+	@molecules.SettingsSection("Civitai のトークン（任意）", "作者がログインを必須にしている、Civitai から直接取得するカタログのモデルに使います。") {
+		@tokencard.Civitai(d.Civitai)
 	}
 	@molecules.SettingsSection("外部の ComfyUI", "別のマシン（tailnet を含む）や ComfyUI Desktop など、Nefos Video が起動していない ComfyUI にあるモデルを確かめます。") {
 		@ExternalCard(d.External)

@@ -13,6 +13,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/modelcard"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/companion"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/failbox"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/tokencard"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
@@ -36,16 +37,13 @@ const (
 	FieldVariant   = "variant"
 	FieldCPU       = "cpu"
 	FieldOn        = "on"
-	FieldToken     = "token"
+	FieldToken     = tokencard.Field
 	FieldLicenseID = "license_id"
 	FieldLicenseV  = "license_version"
 	FieldAgree     = "agree"
 	FieldNoticeV   = "notice_version"
 	FieldEndpoint  = "endpoint"
 )
-
-// MaxTokenLen is the limit of the token field (what the service accepts).
-const MaxTokenLen = 512
 
 // Polling is how often a section with a running job asks for itself again.
 const Polling = "every 2s"
@@ -58,6 +56,7 @@ type Data struct {
 	Commercial CommercialPanel
 	Catalog    Catalog
 	HF         HFToken
+	Civitai    tokencard.Token
 	External   External
 	HFImport   HFImport
 	// EngineNeeded says the bundled engine is not installed or not running: the page of the models says so above the list (an action of the engine

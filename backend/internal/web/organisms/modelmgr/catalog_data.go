@@ -62,6 +62,10 @@ type Model struct {
 	// install while no token is stored ("" when there is one, or the model needs none).
 	NeedsToken bool
 	TokenGuide string
+	// TokenAnchor is the id of the card of the token TokenGuide is about.
+	TokenAnchor string
+	// NeedsCivitaiToken is the badge 「Civitai トークンが必要」 (a model whose files on Civitai need a login); TokenGuide then names that token.
+	NeedsCivitaiToken bool
 	// State is not_installed, installing, installed or incomplete.
 	State         string
 	Install       *Progress

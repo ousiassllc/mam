@@ -98,6 +98,8 @@ func Register(engine *gin.Engine, svc *modelmanager.Service, g *gentest.Service,
 	engine.DELETE(paths.ModelManagerPart("models", ":id"), h.DeleteModel)
 
 	hfimport.Register(engine, svc)
+	engine.PUT(paths.ModelManagerPart("civitai-token"), h.SetCivitaiToken)
+	engine.DELETE(paths.ModelManagerPart("civitai-token"), h.ClearCivitaiToken)
 	loraimport.Register(engine, svc) // LoRA を追加 (#1119)
 	engine.GET(paths.ModelManagerPart("external"), h.External)
 	engine.GET(paths.ModelManagerPart("external", "detail"), h.ExternalDetail)

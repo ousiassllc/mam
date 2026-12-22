@@ -336,11 +336,11 @@ MuseTalk のランタイムのパッケージは #921 が決める。ここで�
 |---|---|
 | コマンド | `backend/cmd/upstreamcheck`（実装は `modelmgr/upstream`）。ローカルでも同じものを `make upstream-check`（`UPSTREAM_CHECK_FLAGS="-only musetalk -v"` で絞る）か `go run ./backend/cmd/upstreamcheck` で動かせる。不一致が 1 件でもあれば終了コード 1 |
 | 対象 | カタログのすべての固定 URL（エンジンの各ビルドと macOS の部品、モデルのファイル、ランタイムのパッケージと部品、`data/assets/*.json` の重み・依存）。同じ URL・SHA-256・サイズは 1 件に数える（現在 270 件） |
-| 許可ホスト | 取得と同じ検査（`fetch.AllowedURL`、ランタイムのパッケージ・部品は `fetch.PackageURL`）を、最初の URL とリダイレクトの各先に掛ける。許可されないホストへは問い合わせず、不一致として報告する |
+| 許可ホスト | 取得と同じ検査（`fetch.AllowedURL`、ランタイムのパッケージ・部品は `fetch.PackageURL`、Civitai の URL のモデルのファイルは `fetch.CivitaiAllowedURL`）を、最初の URL とリダイレクトの各先に掛ける。許可されないホストへは問い合わせず、不一致として報告する |
 | 生存・サイズ | `HEAD`。サイズが分からなければ `Range: bytes=0-0` の `GET`（`Content-Range` の全体サイズ）。Hugging Face は 1 回目の応答の `X-Linked-Size` を使い、署名つきの CDN の先へは進まない。固定したサイズと違えば「サイズが変わった」、404・410 は「消えた」、その他の 4xx・5xx は「取得できない」。ネットワークの失敗・429・5xx は `-retries` 回まで繰り返す |
 | SHA-256 | Hugging Face の LFS のファイルは、1 回目の応答の `X-Linked-Etag`（SHA-256）と照合する（ダウンロードしない）。`X-Linked-Etag` を返さず、`-hash-below`（既定 16 MiB）以下のファイルは、ダウンロードして計算する |
 | 限界（**SHA-256 をダウンロードなしでは照合できないもの**） | PyPI・PyTorch・OpenMMLab の wheel、python.org・GitHub のリリース・アーカイブ（エンジンの 7z、`archive/<コミット>.zip`、python-build-standalone）は、上流が SHA-256 をヘッダーで返さない。これらは `-hash-below` 以下ならダウンロードして照合し、**それより大きいもの（PyTorch・mmcv・scipy などの大きな wheel、エンジンの 7z、macOS 用の torch など。現在 21 件）は生存とサイズだけ**を確かめる（`-v` で「size」として列挙される）。同じサイズのまま中身が変わったことは、実際の導入が SHA-256 の不一致で検出する（§12.3）。大きなファイル（合計で数十 GB）の毎週のダウンロードは重いので行わない |
-| ログインが要るもの | `Lightricks/LTX-2.5` など、Hugging Face のログインが要る 10 件（`Model.RequiresHFToken`）は、リポジトリのシークレット `HF_TOKEN`（利用条件に同意したアカウントの read トークン）があるときだけ問い合わせる。トークンは huggingface.co / hf.co にだけ送り、CDN へのリダイレクト先には送らない。無いときは「skipped」と数えて失敗にしない（落ちるのは、確かめられないからではなく、不一致があったときだけ） |
+| ログインが要るもの | `Lightricks/LTX-2.5` など、Hugging Face のログインが要る 10 件（`Model.RequiresHFToken`）は、リポジトリのシークレット `HF_TOKEN`（利用条件に同意したアカウントの read トークン）があるときだけ問い合わせる。トークンは huggingface.co / hf.co にだけ送り、CDN へのリダイレクト先には送らない。無いときは「skipped」と数えて失敗にしない（落ちるのは、確かめられないからではなく、不一致があったときだけ）。`requires_civitai_token` のモデルの Civitai のファイルは、確かめるためのトークンを持たないので問い合わせない（Issue #1282） |
 | 定期実行 | `.github/workflows/upstream-check.yml`。`schedule`（毎週月曜 03:17 UTC）と `workflow_dispatch`。**PR・push では走らせず**、`ci.yml` とは独立（`ci.yml` はこのジョブに依存しない）。不一致があるとジョブが失敗し、GitHub の失敗通知で気づける。Issue を自動で立てる処理は入れない |
 | 現在の結果 | 2026-11-03 に実機のネットワークで実行: 270 件中、不一致 0、SHA-256 で一致 239、サイズだけ 21、ログインが要るため未確認 10（`HF_TOKEN` なし） |
 

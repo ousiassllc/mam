@@ -72,7 +72,7 @@ func All() []Category {
 		{
 			Slug: HFExternal, Name: "Hugging Face・外部の ComfyUI", Icon: atoms.IconPackage,
 			Description: "Hugging Face のモデルファイルを探して導入します。トークンと、別のマシンにある ComfyUI の確認もここです。",
-			Sections:    []string{"mm-hfi", "mm-hf", "mm-external"}, Cards: true,
+			Sections:    []string{"mm-hfi", "mm-hf", "mm-civitai", "mm-external"}, Cards: true,
 		},
 		{
 			Slug: Companion, Name: "付随ソフト", Icon: atoms.IconPackage,

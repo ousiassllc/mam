@@ -186,14 +186,18 @@ func face(svc *facemodels.Service) (string, string) {
 	}
 }
 
-// hf is the line of Hugging Face and the external ComfyUI: whether a token is set (its last characters, never the token), the files the user added and an import that is running.
-func hf(svc *modelmanager.Service) (string, string) {
-	state := "未設定"
-	if ok, last, err := svc.HuggingFaceTokenStatus(); err == nil && ok {
-		state = "設定済み（末尾 " + last + "）"
+// tokenState is the state of a token in a line: its last characters when it is set, never the token.
+func tokenState(ok bool, last string, err error) string {
+	if err != nil || !ok {
+		return "未設定"
 	}
+	return "設定済み（末尾 " + last + "）"
+}
+
+// hf is the line of Hugging Face and the external ComfyUI: whether each token is set (its last characters, never the token), the files the user added and an import that is running.
+func hf(svc *modelmanager.Service) (string, string) {
 	files := len(svc.UserModels())
-	text := "トークン: " + state + "・追加したファイル " + strconv.Itoa(files) + " 件"
+	text := "HF トークン: " + tokenState(svc.HuggingFaceTokenStatus()) + "・Civitai トークン: " + tokenState(svc.Civitai.Status()) + "・追加したファイル " + strconv.Itoa(files) + " 件"
 	switch {
 	case len(svc.ActiveHFJobs()) > 0:
 		return text + "（導入中）", view.StateInstalling

@@ -18,8 +18,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/hfguide"
 )
 
-// errHFAccess is why a download of a gated file was refused after the install was queued.
-var errHFAccess = errors.New("modelmanager: Hugging Face refused the download")
+// errAccessDenied is why a download of a file behind a login (Hugging Face, Civitai) was refused after the install was queued; the
+// message for the user is already worded (hfguide, civitai).
+var errAccessDenied = errors.New("modelmanager: the source refused the download")
 
 // UserModelView is a file the user added from Hugging Face (hfplan.UserModelView).
 type UserModelView = hfplan.UserModelView
@@ -44,7 +45,7 @@ func (s *Service) runHFInstall(ctx context.Context, p hfplan.Payload, set func(t
 	if opts.FreeBytes == nil {
 		opts.FreeBytes = s.FreeBytes
 	}
-	opts.Token = s.huggingFaceToken
+	opts.Token = s.hfToken().Value
 	if opts.CheckURL == nil {
 		opts.CheckURL = fetch.HFAllowedURL // the import never leaves Hugging Face (the engine download keeps its own list)
 	}
@@ -54,7 +55,7 @@ func (s *Service) runHFInstall(ctx context.Context, p hfplan.Payload, set func(t
 	set(track.Update{Phase: "download", Message: p.Name, TotalBytes: p.Size})
 	err := s.fetchFile(ctx, dest, catalog.File{Name: p.Name, Folder: p.Folder, URL: p.URL, SHA256: p.SHA256, Size: p.Size}, opts)
 	if msg, ok := hfguide.DownloadDenied(ctx, s.hf, p.URL, err); ok {
-		return &userError{msg, fmt.Errorf("%w: %w", errHFAccess, err)}
+		return &userError{msg, fmt.Errorf("%w: %w", errAccessDenied, err)}
 	}
 	if err != nil {
 		return err

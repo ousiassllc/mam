@@ -30,12 +30,15 @@ templ Detail(m view.Model) {
 			if m.NeedsToken {
 				@atoms.Badge(atoms.BadgeMuted, "HF トークンが必要")
 			}
+			if m.NeedsCivitaiToken {
+				@atoms.Badge(atoms.BadgeMuted, "Civitai トークンが必要")
+			}
 			@atoms.Badge(tone, label)
 			@commercial.Badge(m.License.Answer)
 		</div>
 		if view.ShowsTokenGuide(m) {
 			@settingsui.Note(atoms.IconInfo, "note", "mm-token-guide") {
-				{ m.TokenGuide } <a class="underline" href={ templ.SafeURL(paths.ModelManagerPart(mmcat.HFExternal) + "#" + view.HFID) } data-modal-close>トークンの区画へ</a>
+				{ m.TokenGuide } <a class="underline" href={ templ.SafeURL(paths.ModelManagerPart(mmcat.HFExternal) + "#" + m.TokenAnchor) } data-modal-close>トークンの区画へ</a>
 			}
 		}
 		if m.NeedsNodes != "" && m.State != "installed" {

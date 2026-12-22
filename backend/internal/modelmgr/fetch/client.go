@@ -20,6 +20,11 @@ var allowedDomains = []string{"huggingface.co", "hf.co", "github.com", "githubus
 // from Hugging Face never leaves it.
 var hfDomains = []string{"huggingface.co", "hf.co"}
 
+// civitaiDomains are the hosts of a download from Civitai: civitai.com (its download API, and b2.civitai.com where it redirects to)
+// and the one account of Cloudflare R2 that holds Civitai's delivery buckets (not r2.cloudflarestorage.com as a whole, which anyone
+// can put a bucket on). Only the files of the catalog that are on Civitai are fetched with this list; the others never reach them.
+var civitaiDomains = []string{"civitai.com", "5ac0637cfd0766c97916cefa3764fbdf.r2.cloudflarestorage.com"}
+
 // packageDomains are the hosts a local runtime that mam puts together itself (MuseTalk) fetches its parts from, on top of
 // allowedDomains: python.org (the embeddable Python), pythonhosted.org (the wheels of PyPI), pytorch.org (PyTorch's wheels; its
 // CDN is a subdomain) and openmmlab.com (mmcv's wheels). Every such download is pinned by SHA-256 and size in the catalog, and the
@@ -42,6 +47,9 @@ func PackageURL(u *url.URL) error {
 // HFAllowedURL accepts an https URL on huggingface.co or hf.co and their subdomains only (and no address of the local
 // network). The Hugging Face client and the download of an imported file use it; the engine download keeps AllowedURL.
 func HFAllowedURL(u *url.URL) error { return checkHost(u, hfDomains) }
+
+// CivitaiAllowedURL accepts an https URL on the hosts of a Civitai download only (and no address of the local network).
+func CivitaiAllowedURL(u *url.URL) error { return checkHost(u, civitaiDomains) }
 
 // AllowHosts is the URL check of a download from the given domains (and their subdomains) only: https, and no address of the
 // local network. A catalog of programs that mam fetches (ffmpeg) names the hosts of its pinned URLs this way.

@@ -46,8 +46,7 @@ func (h Handlers) ModelDetail(c *gin.Context) {
 		render(c, status, modal.Notice("モデル", msg))
 		return
 	}
-	hasToken, tokenErr := h.Svc.HasHuggingFaceToken()
-	md := modelData(ctx, h.Svc, mmview.EntryOf(h.Svc, m), h.Svc.Engine().FreeBytes, mmview.GPUVRAM(ctx, h.Svc), tokenErr == nil && !hasToken)
+	md := modelData(ctx, h.Svc, mmview.EntryOf(h.Svc, m), h.Svc.Engine().FreeBytes, mmview.GPUVRAM(ctx, h.Svc), tokensMissing(h.Svc))
 	render(c, http.StatusOK, modeldetail.Detail(md))
 }
 

@@ -183,6 +183,7 @@ func TestCSRF_AnActionWithoutTheTokenIsRefusedAndChangesNothing(t *testing.T) {
 		{http.MethodDelete, paths.ModelManagerPart("engine")},
 		{http.MethodPost, paths.ModelManagerPart("engine", "stop")},
 		{http.MethodPut, paths.ModelManagerPart("hf-token")},
+		{http.MethodPut, paths.ModelManagerPart("civitai-token")},
 	} {
 		req := httptest.NewRequest(c.method, c.path, strings.NewReader("token=hf_x"))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

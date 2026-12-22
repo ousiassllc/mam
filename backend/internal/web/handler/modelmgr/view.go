@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/catalog"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/civitai"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/hfguide"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/mmview"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/nodegate"
@@ -20,6 +21,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/licenseview"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/pickfilter"
 	view "github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/tokencard"
 )
 
 // bytesText, progressOf, ended and vramText are shared with the child packages (jobview).
@@ -106,22 +108,25 @@ func blockedText(ctx context.Context, svc *modelmanager.Service) string {
 	return ""
 }
 
-func modelData(ctx context.Context, svc *modelmanager.Service, e mmview.Entry, free, gpuVRAM uint64, tokenMissing bool) view.Model {
+func modelData(ctx context.Context, svc *modelmanager.Service, e mmview.Entry, free, gpuVRAM uint64, missing missingTokens) view.Model {
 	m := e.ModelView
 	out := view.Model{
 		ParamsLabel: e.Traits.ParamsLabel, VideoModes: e.Traits.VideoModes, VRAMMinGB: e.VRAM.MinGB,
 		ID: m.ID, Name: m.Name, Kind: string(m.Kind), KindLabel: kindLabel(string(m.Kind)), Advanced: m.Tier == "advanced", Description: m.Description,
 		Adult: m.ContentRating == catalog.RatingAdult, TriggerWords: m.TriggerWords, Sources: sourcesOf(m),
 		Size: bytesText(m.TotalSize), Need: bytesText(m.NeedBytes), VRAM: vramText(m.VRAM),
-		License: licenseview.Of(m.License), Consent: m.ConsentRequired, Accepted: m.Accepted, NeedsToken: m.RequiresHFToken,
+		License: licenseview.Of(m.License), Consent: m.ConsentRequired, Accepted: m.Accepted, NeedsToken: m.RequiresHFToken, NeedsCivitaiToken: m.RequiresCivitai,
 		State: string(m.State), PartialNote: m.PartialNote, ModelIDs: m.ModelIDs, WorkflowCheck: m.WorkflowCheck,
 		LowDisk: m.NeedBytes > 0 && free > 0 && uint64(m.NeedBytes) > free, PlatformWarning: mmview.PlatformWarning(ctx, svc, m),
 	}
 	if fit, ok := mmview.FitOf(m.VRAM, gpuVRAM); ok {
 		out.VRAMFit, out.VRAMFitText = string(fit.Fit), fit.Text
 	}
-	if m.RequiresHFToken && tokenMissing {
-		out.TokenGuide = hfguide.NoToken // the same words as the refusal of the install (service, MCP)
+	switch {
+	case m.RequiresHFToken && missing.hf:
+		out.TokenGuide, out.TokenAnchor = hfguide.NoToken, view.HFID // the same words as the refusal of the install (service, MCP)
+	case m.RequiresCivitai && missing.civitai:
+		out.TokenGuide, out.TokenAnchor = civitai.NoToken, tokencard.CivitaiID
 	}
 	out.NeedsNodes = nodegate.Reason(svc.Nodes, m.RequiresNodes)
 	for _, f := range m.Files {
@@ -154,7 +159,7 @@ func catalogData(c *gin.Context, svc *modelmanager.Service, jobs []string) view.
 	ctx := c.Request.Context()
 	free := svc.Engine().FreeBytes
 	gpuVRAM := mmview.GPUVRAM(ctx, svc)
-	hasToken, tokenErr := svc.HasHuggingFaceToken()
+	missing := tokensMissing(svc)
 	cat := view.Catalog{Blocked: blockedText(ctx, svc), UpdatedAt: time.Now().Format(time.TimeOnly)}
 	names := map[string]string{}
 	for _, m := range svc.Catalog() { // every install that runs is reported, whatever the filter hides
@@ -166,7 +171,7 @@ func catalogData(c *gin.Context, svc *modelmanager.Service, jobs []string) view.
 	screen, all := catalogfilter.Screen(), mmview.Entries(svc)
 	cond, problem := screen.Read(c)
 	for _, e := range mmview.Where(svc, pickfilter.Resolve(cond)) {
-		cat.Models = append(cat.Models, modelData(ctx, svc, e, free, gpuVRAM, tokenErr == nil && !hasToken))
+		cat.Models = append(cat.Models, modelData(ctx, svc, e, free, gpuVRAM, missing))
 	}
 	cat.Filter = pickfilter.Sync(screen.Filter(cond, problem, pickfilter.CountOf(pickfilter.Resolve(cond), all, mmview.Entry.Item)), c)
 	for _, id := range jobs {

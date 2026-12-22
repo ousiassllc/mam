@@ -29,7 +29,7 @@ const (
 	LevelSize Level = "size"
 	// LevelAlive says the file is there; the upstream does not say how big it is.
 	LevelAlive Level = "alive"
-	// LevelSkipped says the file is behind a Hugging Face login and no token was given: it was not asked.
+	// LevelSkipped says the file is behind a login and there is no token for it: it was not asked.
 	LevelSkipped Level = "skipped"
 )
 
@@ -84,7 +84,7 @@ func (c Checker) Run(ctx context.Context, pins []Pin) []Result {
 // Check checks one pin.
 func (c Checker) Check(ctx context.Context, p Pin) Result {
 	r := Result{Pin: p}
-	if p.Gated && c.HFToken == "" {
+	if p.Gated && (p.Hosts == CivitaiHosts || c.HFToken == "") {
 		r.Level = LevelSkipped
 		return r
 	}
@@ -259,8 +259,11 @@ func (c Checker) send(ctx context.Context, p Pin, method, target string, probe b
 }
 
 func defaultAllow(h Hosts, u *url.URL) error {
-	if h == PackageHosts {
+	switch h {
+	case PackageHosts:
 		return fetch.PackageURL(u)
+	case CivitaiHosts:
+		return fetch.CivitaiAllowedURL(u)
 	}
 	return fetch.AllowedURL(u)
 }

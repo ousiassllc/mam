@@ -16,6 +16,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/civitai"
 )
 
 // The limits of one call.
@@ -72,7 +73,7 @@ func read(ctx context.Context, dir string, keys credential.Store, in Input) (Out
 	return out, nil
 }
 
-// storedKeys are the API keys in the key store (and the Hugging Face token): the reader hides them wherever a
+// storedKeys are the API keys in the key store (and the Hugging Face and Civitai tokens): the reader hides them wherever a
 // line has them, in whatever shape. A key that cannot be read is skipped.
 func storedKeys(keys credential.Store) []string {
 	if keys == nil {
@@ -82,7 +83,7 @@ func storedKeys(keys credential.Store) []string {
 	for _, p := range service.CredentialProviders {
 		out = appendKey(out, keys, p.ID)
 	}
-	return appendKey(out, keys, modelmanager.HuggingFaceProvider)
+	return appendKey(appendKey(out, keys, modelmanager.HuggingFaceProvider), keys, civitai.Provider)
 }
 
 func appendKey(out []string, keys credential.Store, provider string) []string {

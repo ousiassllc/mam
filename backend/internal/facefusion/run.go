@@ -97,7 +97,8 @@ func (in Install) Swap(ctx context.Context, req Request) (data []byte, mimeType 
 		return nil, "", fmt.Errorf("facefusion: temporary directory: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(work) }()
-	face, target, output := filepath.Join(work, "face"+req.FaceExt), filepath.Join(work, "target"+req.TargetExt), filepath.Join(work, "output.png")
+	// FaceFusion refuses an --output-path whose extension differs from the target's (its processors check it), so the output keeps the target's.
+	face, target, output := filepath.Join(work, "face"+req.FaceExt), filepath.Join(work, "target"+req.TargetExt), filepath.Join(work, "output"+req.TargetExt)
 	if err := os.WriteFile(face, req.Face, 0o600); err != nil {
 		return nil, "", fmt.Errorf("facefusion: write the face: %w", err)
 	}
