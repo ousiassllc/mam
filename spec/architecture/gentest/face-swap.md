@@ -38,17 +38,18 @@
 
 1. **入力**: 入れ替え先（`Target`）と顔（`Face`）は `RefInput`（history・upload・project_asset・reference_item・pose_library）。どちらも `ResolveInput` で解決し（PNG・JPEG・WebP、20 MiB 以下）、バッチのディレクトリへ複製する。入力の役割は入れ替え先が `edit`、顔が `face`。
 2. **バッチ**: 結果 1 件・入力 2 枚の**独立したバッチ**。結果のモデル識別子は固定の `facefusion`（`face.SwapModel`）、`api_model` は入れ替えモデルの ID。見積り・確認は無い（ローカルの処理で費用が無い。`cost_basis: free`）。ジョブ（`gentest`）にして `SetBatchJob`。ジョブ一覧の「単発生成」に並び、履歴（ギャラリー）に通常の結果と同じに並ぶ。履歴の「モデル」の絞り込みにも `facefusion` が出る。
-3. **実行**（`runner.faceSwap`）: `FaceSwapFunc`（アプリは `facefusion.Install.Swap`）を呼び、返った画像を `<result_id>.png` として保存して成功にする。FaceFusion が使えないときの失敗は `facefusion_unavailable`（導線 `/settings/facefusion`。共通エラー [../errors.md](../errors.md)）として結果の `failure` に出る。
+3. **実行**（`runner.faceSwap`）: `FaceSwapFunc`（アプリは `facefusion.Install.Swap`）を呼び、返った画像を形式に応じた拡張子（`<result_id>.png`・`.jpg`・`.webp`）で保存して成功にする。FaceFusion が使えないときの失敗は `facefusion_unavailable`（導線 `/settings/facefusion`。共通エラー [../errors.md](../errors.md)）として結果の `failure` に出る。
 4. **起動する引数**（`facefusion.Args`。`python` の引数）:
 
    ```
    facefusion.py headless-run
-     --source-paths <顔の画像> --target-path <入れ替え先> --output-path <出力.png>
+     --source-paths <顔の画像> --target-path <入れ替え先> --output-path <出力。拡張子は入れ替え先と同じ>
      --jobs-path <作業用>/jobs --temp-path <作業用>/temp
      --processors face_swapper face_enhancer
      --face-swapper-model ghost_2_256 --face-detector-model yunet --face-enhancer-model gfpgan_1.4
    ```
 
+   FaceFusion の `face_swapper`・`face_enhancer` は、`--output-path` の拡張子が `--target-path` と違うと失敗する（3.9.2 の `pre_process('output')`）ので、出力の拡張子は入れ替え先（`.png`・`.jpg`・`.webp`）に合わせる。
    復元を使わない（`enhancer: none`）ときは `--processors face_swapper` だけで、`--face-enhancer-model` は付けない。作業ディレクトリは FaceFusion のフォルダ（相対の `facefusion.py` と `.assets` のため）。**入力・出力・ジョブ・一時ファイルは Nefos Video が作る一時ディレクトリ（`mam-facefusion-*`。終わったら消す）に置き**、FaceFusion のフォルダには書かせない。環境変数 `PYTHONIOENCODING=utf-8`・`PYTHONUTF8=1`・`PYTHONUNBUFFERED=1` を足す。Windows では `CREATE_NO_WINDOW`（コンソールの窓を出さない）。
 5. **モデルの検査**: 入れ替え・顔検出・復元のモデル ID は Nefos Video が持つ表（`facefusion.Swappers`・`Detectors`・`Enhancers`。FaceFusion 3.x の `choices` と同じ名前）にあるものだけ。無い ID は、プロセスを起動する前に「選べません（選べるもの一覧）」で拒否する。
 6. **失敗**: 非ゼロの終了・時間切れ（既定 30 分。初回はモデルの取得で長い）・終了しても出力が無い・出力が画像でない、は `*facefusion.RunError`。出力（標準出力・標準エラーの末尾の数行。キャリッジリターンも改行として扱う）を結果の理由に含める。結果の `failure` は `facefusion_failed`（原因は終わり方: 時間切れ・異常終了・出力なし。直し方は顔がはっきり写っているか・成人向けの画像は断られる・GPU のメモリ・設定画面の確認。出力の末尾は詳細）。出力に `out of memory` などがあれば `vram_oom`（共通エラー §5）。英語の出力そのものは `detail` にだけ出る。ジョブが取り消されたとき（コンテキスト）は FaceFusion の失敗として扱わない。
@@ -103,7 +104,7 @@
 
 ## 7. 実機が必要な項目（今回確かめていないこと）
 
-- **実際の FaceFusion の起動**: テストは `facefusion.py` と Python の代わりのシェルスクリプト（偽の `python`）で、引数・作業ディレクトリ・出力の取り込み・失敗・時間切れ・取り消しを確かめた。実際の FaceFusion（ONNX Runtime の CUDA・初回のモデル取得・出力ファイルの名前の扱い・`--output-path` が `.png` のファイルを受けるか）は**実機で未確認**。Windows・16GB VRAM の動作確認は別途（Issue の完了条件の 5 つ目）。公式の目安は VRAM 8GB〜（12GB 以上を推奨）。必要なディスクは未確認。
+- **実際の FaceFusion の起動**: テストは `facefusion.py` と Python の代わりのシェルスクリプト（偽の `python`）で、引数・作業ディレクトリ・出力の取り込み・失敗・時間切れ・取り消しを確かめた。実際の FaceFusion（ONNX Runtime の CUDA・初回のモデル取得・出力ファイルの名前の扱い・`--output-path` の PNG・JPEG・WebP の書き出し）は**実機で未確認**。Windows・16GB VRAM の動作確認は別途（Issue の完了条件の 5 つ目）。公式の目安は VRAM 8GB〜（12GB 以上を推奨）。必要なディスクは未確認。
 - GHOST の 3 つの版のどれを既定にするか、復元の強さ・ブレンドを渡すか。
 - macOS での FaceFusion（Apple Silicon の ONNX Runtime の経路）。
 - 「成人向けの結果」を FaceFusion が断るときの終了コードと出力の文言（Nefos Video は出力の最後の数行を理由に出すだけで、文言を判別しない）。
@@ -120,3 +121,4 @@
 | 1.5 | 2026-11-07 | #1106 の追記を実装した（入口をモデルマネージャーの `companion` へ移し、入れる手順と「もう一度探す」を足した）。「mam は取得しない」は変えておらず、取得ボタン・導入のジョブは作っていない。状態は「実装済み」 | Issue #1106 |
 | 1.6 | 2026-11-10 | 画面名・機能名の「生成テスト」を「単発生成」に改めた（本文の文言だけ。仕様は変えない。過去の改訂履歴の文は当時のまま） | Issue #1137 |
 | 1.7 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.8 | 2026-12-22 | §3: `--output-path` の拡張子を入れ替え先に合わせる（`.png` 固定だと JPEG・WebP の入れ替え先が FaceFusion の確認で失敗した） | Issue #995 |

@@ -79,6 +79,22 @@ func TestSwapRunsHeadlessRunWithTheDefaultModelsAndReturnsTheFile(t *testing.T) 
 	assert.NoFileExists(t, args[srcAt], "the temporary directory is removed")
 }
 
+// FaceFusion fails a swap whose --output-path has another extension than --target-path, so a JPEG or WebP target gets the same one.
+func TestSwapNamesTheOutputWithTheExtensionOfTheTarget(t *testing.T) {
+	for _, ext := range []string{".png", ".jpg", ".webp"} {
+		t.Run(ext, func(t *testing.T) {
+			f := newFake(t, `cp "$target" "$out"`)
+
+			_, _, err := f.Swap(t.Context(), Request{Face: pngBytes(t, 1), Target: pngBytes(t, 2), FaceExt: ".png", TargetExt: ext})
+
+			require.NoError(t, err)
+			args := lines(t, f.argsLog)
+			assert.Equal(t, ext, filepath.Ext(args[indexAfter(args, "--target-path")]))
+			assert.Equal(t, ext, filepath.Ext(args[indexAfter(args, "--output-path")]))
+		})
+	}
+}
+
 func indexAfter(args []string, flag string) int {
 	for i, a := range args {
 		if a == flag {
