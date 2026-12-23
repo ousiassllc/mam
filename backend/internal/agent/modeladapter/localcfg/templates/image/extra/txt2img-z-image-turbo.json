@@ -1,0 +1,35 @@
+{
+ "id": "txt2img-z-image-turbo",
+ "label": "Z-Image-Turbo（int8）: テキストから画像",
+ "media": "image",
+ "description": "ComfyUI 標準ノードだけの Z-Image-Turbo（蒸留版。8 ステップ・cfg 1）のワークフロー。Comfy 公式のテンプレート image_z_image_turbo_int8（Comfy-Org/workflow_templates）のサブグラフに従い、UNETLoader → ModelSamplingAuraFlow（shift 3）→ KSampler（res_multistep/simple）、CLIPLoader の type は lumina2、潜在は EmptySD3LatentImage、否定の条件は肯定の条件を ConditioningZeroOut で 0 にしたもの（否定のプロンプトは持たない）。公式のテンプレートはテキストエンコーダーに fp8 版（qwen_3_4b_fp8_mixed）を使うが、ここでは fp8 を含まない bf16 版（qwen_3_4b.safetensors。公式の bf16 テンプレート image_z_image_turbo と同じ）にする。同梱の ComfyUI（v0.42.1）にノードがあることはソースで確認した。GPU では未実行（構造のテストのみ）。",
+ "model": {
+  "media": "image",
+  "workflow": {
+   "prompt_weight": "unsupported",
+   "assignments": [
+    {"param": "prompt", "node": "6", "input": "text"},
+    {"param": "seed", "node": "3", "input": "seed"},
+    {"param": "width", "node": "5", "input": "width"},
+    {"param": "height", "node": "5", "input": "height"},
+    {"param": "steps", "node": "3", "input": "steps"},
+    {"param": "cfg", "node": "3", "input": "cfg"},
+    {"param": "sampler", "node": "3", "input": "sampler_name"},
+    {"param": "scheduler", "node": "3", "input": "scheduler"}
+   ],
+   "graph": {
+    "10": {"class_type": "UNETLoader", "inputs": {"unet_name": "z_image_turbo_int8_convrot.safetensors", "weight_dtype": "default"}},
+    "11": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_3_4b.safetensors", "type": "lumina2", "device": "default"}},
+    "12": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+    "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["11", 0]}},
+    "13": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["6", 0]}},
+    "14": {"class_type": "ModelSamplingAuraFlow", "inputs": {"shift": 3, "model": ["10", 0]}},
+    "5": {"class_type": "EmptySD3LatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+    "3": {"class_type": "KSampler", "inputs": {"seed": 0, "steps": 8, "cfg": 1, "sampler_name": "res_multistep", "scheduler": "simple", "denoise": 1, "model": ["14", 0], "positive": ["6", 0], "negative": ["13", 0], "latent_image": ["5", 0]}},
+    "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["12", 0]}},
+    "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "mam/image", "images": ["8", 0]}}
+   },
+   "output_node": "9"
+  }
+ }
+}
