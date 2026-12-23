@@ -1,0 +1,34 @@
+{
+ "id": "txt2img-flux3-klein",
+ "label": "FLUX 3 Image Klein（int8）: テキストから画像",
+ "media": "image",
+ "description": "ComfyUI 標準ノードだけの FLUX 3 Image Klein（蒸留版。16 ステップ・cfg 1・euler/simple）のテキストから画像のワークフロー。Comfy 公式のテンプレート image_flux3_klein_distilled_t2i のサブグラフに従い、UNETLoader → KSampler、CLIPLoader の type は flux3（Qwen3-VL 4B）、VAE は flux2-vae、潜在は EmptyFlux2LatentImage、否定は空の文の CLIPTextEncode（cfg 1 なので効かない）。公式のテンプレートが既定で通すプロンプト拡張（Qwen3.5 9B の TextGenerateV2）は組み込んでいないので、情景（構図・被写体・背景・光）を書いた長いプロンプトを入れる（BFL のモデルカードは、短い文をそのまま入れると平凡な絵になると書く）。画像の編集・参照画像は未対応。同梱の ComfyUI（v0.42.1）が type flux3 を持つことはソースで確認した。GPU では未実行（構造のテストのみ）。",
+ "model": {
+  "media": "image",
+  "workflow": {
+   "prompt_weight": "unsupported",
+   "assignments": [
+    {"param": "prompt", "node": "6", "input": "text"},
+    {"param": "seed", "node": "3", "input": "seed"},
+    {"param": "width", "node": "5", "input": "width"},
+    {"param": "height", "node": "5", "input": "height"},
+    {"param": "steps", "node": "3", "input": "steps"},
+    {"param": "cfg", "node": "3", "input": "cfg"},
+    {"param": "sampler", "node": "3", "input": "sampler_name"},
+    {"param": "scheduler", "node": "3", "input": "scheduler"}
+   ],
+   "graph": {
+    "10": {"class_type": "UNETLoader", "inputs": {"unet_name": "flux3-image-klein-int8-convrot.safetensors", "weight_dtype": "default"}},
+    "11": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl_4b_int8_convrot.safetensors", "type": "flux3", "device": "default"}},
+    "12": {"class_type": "VAELoader", "inputs": {"vae_name": "flux2-vae.safetensors"}},
+    "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["11", 0]}},
+    "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["11", 0]}},
+    "5": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+    "3": {"class_type": "KSampler", "inputs": {"seed": 0, "steps": 16, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": 1, "model": ["10", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0]}},
+    "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["12", 0]}},
+    "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "mam/image", "images": ["8", 0]}}
+   },
+   "output_node": "9"
+  }
+ }
+}

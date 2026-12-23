@@ -223,6 +223,8 @@ func TestReadsDecodesAStringThatHoldsJSON(t *testing.T) {
 func TestTheBundledCatalogHidesTheExactNamesNotTheGeneralNamesOfTheSameWords(t *testing.T) {
 	files := adult.FilesOf(catalog.Default(), store.State{})
 
-	assert.True(t, files.Reads(graphOf(map[string]any{"vae_name": "ae.safetensors"})), "the accepted over-detection (spec §6.1)")
+	assert.True(t, files.Reads(graphOf(map[string]any{"clip_name": "t5xxl_fp8_e4m3fn_scaled.safetensors"})), "the accepted over-detection (spec §6.1)")
+	assert.False(t, files.Reads(graphOf(map[string]any{"vae_name": "ae.safetensors"})), "a general model has the Flux VAE too (z-image-turbo, #1290)")
+	assert.True(t, files.Reads(graphOf(map[string]any{"unet_name": "Chroma1-HD-fp8mixed.safetensors"})), "the adult model is still told by its own file")
 	assert.False(t, files.Reads(graphOf(map[string]any{"vae_name": "ae.sft", "text": "a model, no ae", "b": "flux/ae.pt"})), "the Flux VAE of other names")
 }

@@ -1,0 +1,39 @@
+{
+ "id": "txt2img-ming-image-design",
+ "label": "Ming-Image-0.2-Design（int8）: テキストから画像（透過 PNG 対応）",
+ "media": "image",
+ "description": "ComfyUI 標準ノードだけの Ming-Image-0.2-Design のワークフロー。Comfy 公式のテンプレート image_ming_image_01_design_t2i の配線に従い、UNETLoader → ModelSamplingFlux（max_shift 1.15・base_shift 0.5。幅と高さは潜在と同じ値）→ BasicGuider・BasicScheduler（simple・12 ステップ）・KSamplerSelect（euler）・SamplerCustomAdvanced。cfg と否定のプロンプトは無い。CLIPLoader の type は qwen_image（Ming の Ling-mini 2.0 は中身から判別される）。公式のテンプレートの ModelAttentionBackend・プロンプト拡張（Qwen3.8 27B）は組み込んでいない。VAE は 4 チャンネルなので、保存する PNG は RGBA（背景を透明にするには、作者の定型文 RGBA, 4-channel, transparent background をプロンプトの先頭に入れる）。公式の推奨は 2048×2048、ここの初期値は 1024×1024。同梱の ComfyUI（v0.42.1）は Ming-Image（0.1）を持ち、0.2 の拡散モデルとテキストエンコーダーは 0.1 とテンソルの名前・型・形が同じであることを safetensors のヘッダーで確認した（2026-12-23）。GPU では未実行。",
+ "model": {
+  "media": "image",
+  "workflow": {
+   "prompt_weight": "unsupported",
+   "assignments": [
+    {"param": "prompt", "node": "6", "input": "text"},
+    {"param": "seed", "node": "73", "input": "noise_seed"},
+    {"param": "width", "node": "5", "input": "width"},
+    {"param": "height", "node": "5", "input": "height"},
+    {"param": "width", "node": "14", "input": "width"},
+    {"param": "height", "node": "14", "input": "height"},
+    {"param": "steps", "node": "62", "input": "steps"},
+    {"param": "sampler", "node": "61", "input": "sampler_name"},
+    {"param": "scheduler", "node": "62", "input": "scheduler"}
+   ],
+   "graph": {
+    "10": {"class_type": "UNETLoader", "inputs": {"unet_name": "ming_image_0.2_design_int8_convrot.safetensors", "weight_dtype": "default"}},
+    "11": {"class_type": "CLIPLoader", "inputs": {"clip_name": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors", "type": "qwen_image", "device": "default"}},
+    "12": {"class_type": "VAELoader", "inputs": {"vae_name": "ming_image_vae_bf16.safetensors"}},
+    "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["11", 0]}},
+    "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+    "14": {"class_type": "ModelSamplingFlux", "inputs": {"max_shift": 1.15, "base_shift": 0.5, "width": 1024, "height": 1024, "model": ["10", 0]}},
+    "62": {"class_type": "BasicScheduler", "inputs": {"scheduler": "simple", "steps": 12, "denoise": 1, "model": ["14", 0]}},
+    "61": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+    "73": {"class_type": "RandomNoise", "inputs": {"noise_seed": 0}},
+    "63": {"class_type": "BasicGuider", "inputs": {"model": ["14", 0], "conditioning": ["6", 0]}},
+    "64": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["73", 0], "guider": ["63", 0], "sampler": ["61", 0], "sigmas": ["62", 0], "latent_image": ["5", 0]}},
+    "8": {"class_type": "VAEDecode", "inputs": {"samples": ["64", 0], "vae": ["12", 0]}},
+    "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "mam/image", "images": ["8", 0]}}
+   },
+   "output_node": "9"
+  }
+ }
+}

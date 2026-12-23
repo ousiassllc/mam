@@ -1,0 +1,77 @@
+{
+ "id": "moss-image-sft",
+ "name": "MOSS-Image SFT（int8・文字入れとレイアウト指定）",
+ "kind": "image",
+ "tier": "standard",
+ "content_rating": "general",
+ "traits": {
+  "uncensored": false,
+  "speed": "standard"
+ },
+ "description": "OpenMOSS の画像生成モデル MOSS-Image の SFT 版の int8_convrot 版。画像の中の文字がきれいで、JSON で文字や要素の配置を指定できる。25 ステップ・cfg 2.5 で描く。拡散モデル（約 5.4 GB）・Qwen3.5 9B のテキストエンコーダー（w4a8、約 7.3 GB）・VAE（flux2-vae_small、約 0.25 GB）の 3 ファイル、合計約 13.0 GB。公式のテンプレートのプロンプト拡張は組み込んでいない。標準ノードだけで動く（ComfyUI v0.42.0 以降が持つ。同梱は v0.42.1）。Apache-2.0（商用可）。macOS で動くかは実機で未確認。",
+ "files": [
+  {
+   "name": "moss_image_sft_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/diffusion_models/moss_image_sft_int8_convrot.safetensors",
+   "sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+   "size": 5413698958
+  },
+  {
+   "name": "qwen3.5_9b_w4a8_gptq.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+   "sha256": "4cc6a1543ad2061806da46f35f90cadb4801dcba246c44782cf42ec0feb6407c",
+   "size": 7343591088
+  },
+  {
+   "name": "flux2-vae_small.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae_small.safetensors",
+   "sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+   "size": 249521340
+  }
+ ],
+ "vram": {
+  "min_gb": 16,
+  "source": "コミュニティの実測（int8＋w4a8 の構成で 1024×1024 のピーク約 14.1 GB。Issue #1293 の記載）。Nefos Video の実機では未検証",
+  "estimate": true
+ },
+ "license": {
+  "id": "apache-2.0",
+  "version": "2.0",
+  "name": "Apache License 2.0",
+  "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/LICENSE",
+  "summary": "モデルの重みと同梱の推論コードは Apache 2.0。商用を含めて使える。著作権表示とライセンス文を保つ。",
+  "commercial": "yes",
+  "checked_at": "2026-12-23",
+  "components": [
+   {
+    "part": "拡散モデル（MOSS-Image SFT）",
+    "name": "Apache License 2.0",
+    "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/LICENSE",
+    "commercial": "yes"
+   },
+   {
+    "part": "テキストエンコーダー（Qwen3.5 9B）",
+    "name": "Apache License 2.0（Qwen/Qwen3.5-9B のモデルカードの license）",
+    "url": "https://huggingface.co/Qwen/Qwen3.5-9B",
+    "commercial": "yes"
+   },
+   {
+    "part": "VAE（FLUX.2 の小型デコーダー）",
+    "name": "Apache License 2.0（black-forest-labs/FLUX.2-small-decoder のモデルカードの license）",
+    "url": "https://huggingface.co/black-forest-labs/FLUX.2-small-decoder",
+    "commercial": "yes"
+   }
+  ]
+ },
+ "consent_required": false,
+ "requires_hf_token": false,
+ "workflows": [
+  {
+   "name": "moss-image-sft",
+   "template": "txt2img-moss-image"
+  }
+ ]
+}

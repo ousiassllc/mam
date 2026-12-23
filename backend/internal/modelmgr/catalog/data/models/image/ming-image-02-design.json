@@ -1,0 +1,75 @@
+{
+ "id": "ming-image-02-design",
+ "name": "Ming-Image-0.2-Design（int8・デザイン・透過 PNG）",
+ "kind": "image",
+ "tier": "standard",
+ "content_rating": "general",
+ "traits": {
+  "params_b": 6,
+  "params_label": "6B",
+  "uncensored": false,
+  "speed": "standard"
+ },
+ "description": "Ant Group inclusionAI の 6B の画像生成モデル Ming-Image-0.2-Design の int8_convrot 版。ポスター・UI・インフォグラフィックなど文字の多いデザインが得意で、背景が透明な PNG（RGBA）も作れる（プロンプトの先頭に RGBA, 4-channel, transparent background を入れる）。12 ステップで描く。拡散モデル（約 6.2 GB）・Ling-mini 2.0 のテキストエンコーダー（w4a8、約 12.8 GB）・VAE（約 0.25 GB）の 3 ファイル、合計約 19.2 GB。16 GB の GPU は重みの出し入れが前提で、推奨は 24 GB。小さい漢字・かなは崩れやすい。標準ノードだけで動く（ComfyUI v0.42.1）。MIT（商用可）。macOS で動くかは実機で未確認。",
+ "files": [
+  {
+   "name": "ming_image_0.2_design_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
+   "sha256": "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1",
+   "size": 6175239953
+  },
+  {
+   "name": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+   "sha256": "568f398909e5333877f8eae6167f97550541b6b568cf130da7b6900083c20cb0",
+   "size": 12813574339
+  },
+  {
+   "name": "ming_image_vae_bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/vae/ming_image_vae_bf16.safetensors",
+   "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a",
+   "size": 253816696
+  }
+ ],
+ "vram": {
+  "min_gb": 16,
+  "recommended_gb": 24,
+  "limits": "16 GB の GPU はテキストエンコーダー（約 12.8 GB）と拡散モデルの入れ替えが毎回要り、VRAM はほぼ一杯になります。2048×2048 は時間がかかり、ほかのアプリが VRAM を使っていると足りなくなることがあります。メインメモリは 32 GB 以上を推奨します。",
+  "source": "コミュニティの実測（2026-12-23 に確認）: RTX 5080（16 GB）で int8＋w4a8 の 1024×1024 がピーク約 15.4 GB（vram16.ullu-egg.com）、RTX 5090 で GPU 全体の最大が約 23.4 GiB（1536×1024 まで。ほかのアプリの約 3.3 GiB を含む。localai-kobo.com）。作者の公式の動作確認は BF16・80 GiB。Nefos Video の実機では未検証",
+  "estimate": true
+ },
+ "license": {
+  "id": "mit",
+  "version": "1",
+  "name": "MIT License",
+  "url": "https://huggingface.co/inclusionAI/Ming-Image-0.2-Design/blob/0d203f806e99f4979d26ea3d19f60a7bd4f2292b/LICENSE",
+  "summary": "商用を含めて自由に使える。著作権表示とライセンス文を保つ。",
+  "commercial": "yes",
+  "checked_at": "2026-12-23",
+  "components": [
+   {
+    "part": "拡散モデル・VAE（Ming-Image-0.2-Design）",
+    "name": "MIT License",
+    "url": "https://huggingface.co/inclusionAI/Ming-Image-0.2-Design/blob/0d203f806e99f4979d26ea3d19f60a7bd4f2292b/LICENSE",
+    "commercial": "yes"
+   },
+   {
+    "part": "テキストエンコーダー（Ling-mini 2.0）",
+    "name": "MIT License（inclusionAI/Ling-mini-2.0 のモデルカードの license）",
+    "url": "https://huggingface.co/inclusionAI/Ling-mini-2.0",
+    "commercial": "yes"
+   }
+  ]
+ },
+ "consent_required": false,
+ "requires_hf_token": false,
+ "workflows": [
+  {
+   "name": "ming-image-02-design",
+   "template": "txt2img-ming-image-design"
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "id": "anima-turbo",
+ "name": "Anima Turbo v1.2b（アニメ・イラスト）",
+ "kind": "image",
+ "tier": "advanced",
+ "content_rating": "general",
+ "traits": {
+  "params_b": 2,
+  "params_label": "2B",
+  "uncensored": false,
+  "speed": "fast"
+ },
+ "description": "CircleStone Labs と Comfy Org のアニメ・イラスト向け 2B の画像生成モデル Anima の Turbo 版（v1.2b）。10 ステップ・cfg 1 で描く。Danbooru のタグ・自然な文の両方が使える（作者は接頭辞 masterpiece, best quality, score_7, safe を勧める）。拡散モデル（約 4.2 GB）・Qwen3 0.6B のテキストエンコーダー（約 1.2 GB）・VAE（約 0.25 GB。qwen-image などと同じファイル）の 3 ファイル、合計約 5.6 GB。標準ノードだけで動く（ComfyUI v0.42.1）。モデルは非商用のライセンス（生成した画像の商用利用は認められている）。プロンプトの安全タグ（safe・sensitive・nsfw・explicit）で出力の傾向が変わる。",
+ "files": [
+  {
+   "name": "anima-turbo-v1.2b.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/circlestone-labs/Anima/resolve/1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101/split_files/diffusion_models/anima-turbo-v1.2b.safetensors",
+   "sha256": "15e47432107d9786008f9f0e0825b84db65f5b1a83f9cb6bdae08bd612abc25e",
+   "size": 4182230656
+  },
+  {
+   "name": "qwen_3_06b_base.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/circlestone-labs/Anima/resolve/1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101/split_files/text_encoders/qwen_3_06b_base.safetensors",
+   "sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+   "size": 1192135096
+  },
+  {
+   "name": "qwen_image_vae.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/Qwen-Image/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/vae/qwen_image_vae.safetensors",
+   "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+   "size": 253806246
+  }
+ ],
+ "vram": {
+  "min_gb": 8,
+  "source": "Nefos Video の見積もり（作者の VRAM の記載は無い。ファイルは合計約 5.6 GB）。実機未検証",
+  "estimate": true
+ },
+ "license": {
+  "id": "circlestone-labs-non-commercial",
+  "version": "1.2",
+  "name": "CircleStone Labs Non-Commercial License v1.2",
+  "url": "https://huggingface.co/circlestone-labs/Anima/blob/1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101/LICENSE.md",
+  "summary": "モデルと派生モデルは非商用の目的にだけ使える（商用・本番の用途〔有料の API・生成サービスでの提供など〕には CircleStone Labs の別の商用ライセンスが要る）。生成した画像は商用を含めて使える（2(e)。画像の販売・有料の依頼・製品の素材など）。配るときはライセンスの写しと帰属表示を付ける。Cosmos-Predict2-2B の派生なので、NVIDIA Open Model License の派生モデルの条件も受ける。Civitai のページ（model 2458426）の表示（画像の販売・Civitai での実行は可）は生成物の扱いで、モデルの商用利用を認めるものではない（2026-12-23 に確認）。",
+  "commercial": "no",
+  "checked_at": "2026-12-23",
+  "components": [
+   {
+    "part": "拡散モデル（Anima）",
+    "name": "CircleStone Labs Non-Commercial License v1.2",
+    "url": "https://huggingface.co/circlestone-labs/Anima/blob/1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101/LICENSE.md",
+    "commercial": "no"
+   },
+   {
+    "part": "元のモデル（Cosmos-Predict2-2B-Text2Image）",
+    "name": "NVIDIA Open Model License Agreement",
+    "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+    "commercial": "yes"
+   },
+   {
+    "part": "テキストエンコーダー（Qwen3 0.6B）",
+    "name": "Apache License 2.0（Qwen/Qwen3-0.6B-Base のモデルカードの license）",
+    "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base",
+    "commercial": "yes"
+   },
+   {
+    "part": "VAE（Qwen-Image の VAE）",
+    "name": "Apache License 2.0（Qwen/Qwen-Image のモデルカードの license）",
+    "url": "https://huggingface.co/Qwen/Qwen-Image",
+    "commercial": "yes"
+   }
+  ],
+  "notice": "モデルを商用・本番の用途（有料のサービスでの生成の提供など）に使わないでください。生成した画像の商用利用は認められています。"
+ },
+ "consent_required": true,
+ "requires_hf_token": false,
+ "workflows": [
+  {
+   "name": "anima-turbo",
+   "template": "txt2img-anima-turbo"
+  }
+ ]
+}
