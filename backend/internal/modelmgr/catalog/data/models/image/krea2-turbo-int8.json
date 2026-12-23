@@ -8,7 +8,7 @@
   "uncensored": false,
   "speed": "fast"
  },
- "description": "Krea の公式の画像生成モデル Krea 2 の蒸留版（Turbo）の int8_convrot 版。テキストから画像を 8 ステップ・cfg 1 で描く。拡散モデル（約 13.5 GB）・Qwen3-VL 4B のテキストエンコーダー（fp8、約 5.2 GB）・VAE（約 0.25 GB）の 3 ファイル、合計約 19.0 GB（テキストエンコーダーは lustify-v10-krea2-turbo-fp8・haruki-mix-kr2-v2-int8、VAE は qwen-image などと同じファイルなので、導入済みなら取得しない）。標準ノードだけで動く（ComfyUI v0.42.1 が Krea 2 を持つ）。年間売上 100 万米ドル未満なら商用可（条件つき）。テキストエンコーダーが fp8 のため macOS は対象外（実機では未確認）。",
+ "description": "Krea の公式の画像生成モデル Krea 2 の蒸留版（Turbo）の int8_convrot 版。テキストから画像を 8 ステップ・cfg 1 で描く。拡散モデル（約 13.5 GB）・Qwen3-VL 4B のテキストエンコーダー（fp8、約 5.2 GB）・VAE（約 0.25 GB）の 3 ファイル、合計約 19.0 GB（テキストエンコーダーと VAE は、導入済みの同じファイルがあれば取得しない）。標準ノードだけで動く（ComfyUI v0.42.1 が Krea 2 を持つ）。年間売上 100 万米ドル未満なら商用可（条件つき）。テキストエンコーダーが fp8 のため macOS は対象外（実機では未確認）。",
  "files": [
   {
    "name": "krea2_turbo_int8_convrot.safetensors",

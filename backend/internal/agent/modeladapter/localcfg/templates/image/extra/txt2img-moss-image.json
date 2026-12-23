@@ -2,7 +2,7 @@
  "id": "txt2img-moss-image",
  "label": "MOSS-Image SFT（int8）: テキストから画像",
  "media": "image",
- "description": "ComfyUI 標準ノードだけの MOSS-Image SFT のワークフロー。Comfy 公式のテンプレート image_moss_image_t2i の値に従い、UNETLoader → KSampler（25 ステップ・cfg 2.5・er_sde/simple）、CLIPLoader の type は moss_image、VAE は flux2-vae_small、潜在は EmptyFlux2LatentImage。公式のテンプレートにある SkipLayerGuidanceDiTSimple（公式の既定は通さない側）・TextGenerateV2（プロンプト拡張）・ComfySwitchNode は組み込まず、既定の経路だけを直接つないだ。文字や要素の配置は、作者の書式の JSON をプロンプトにそのまま入れて指定できる。同梱の ComfyUI（v0.42.1）が type moss_image を持つことはソースで確認した。GPU では未実行（構造のテストのみ）。",
+ "description": "ComfyUI 標準ノードだけの MOSS-Image SFT のワークフロー。Comfy 公式のテンプレート image_moss_image_t2i の値に従い、UNETLoader → KSampler（25 ステップ・cfg 2.5・er_sde/simple）、CLIPLoader の type は moss_image、VAE は flux2-vae_small、潜在は EmptyFlux2LatentImage。公式のテンプレートが既定で通すプロンプト拡張（TextGenerateV2）は組み込んでいない。SkipLayerGuidanceDiTSimple は公式の既定どおり通さない（ComfySwitchNode も使わない）。公式の既定の否定のプロンプト（nsfw, worst quality, bad anatomy, watermark, jpeg artifact）は入れていない（否定のプロンプトはリクエストの値で上書きされるので、要るときは入力する）。文字や要素の配置は、作者の書式の JSON をプロンプトにそのまま入れて指定できる。同梱の ComfyUI（v0.42.1）が type moss_image を持つことはソースで確認した。GPU では未実行（構造のテストのみ）。",
  "model": {
   "media": "image",
   "workflow": {

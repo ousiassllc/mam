@@ -2,7 +2,7 @@
  "id": "txt2img-ming-image-design",
  "label": "Ming-Image-0.2-Design（int8）: テキストから画像（透過 PNG 対応）",
  "media": "image",
- "description": "ComfyUI 標準ノードだけの Ming-Image-0.2-Design のワークフロー。Comfy 公式のテンプレート image_ming_image_01_design_t2i の配線に従い、UNETLoader → ModelSamplingFlux（max_shift 1.15・base_shift 0.5。幅と高さは潜在と同じ値）→ BasicGuider・BasicScheduler（simple・12 ステップ）・KSamplerSelect（euler）・SamplerCustomAdvanced。cfg と否定のプロンプトは無い。CLIPLoader の type は qwen_image（Ming の Ling-mini 2.0 は中身から判別される）。公式のテンプレートの ModelAttentionBackend・プロンプト拡張（Qwen3.8 27B）は組み込んでいない。VAE は 4 チャンネルなので、保存する PNG は RGBA（背景を透明にするには、作者の定型文 RGBA, 4-channel, transparent background をプロンプトの先頭に入れる）。公式の推奨は 2048×2048、ここの初期値は 1024×1024。同梱の ComfyUI（v0.42.1）は Ming-Image（0.1）を持ち、0.2 の拡散モデルとテキストエンコーダーは 0.1 とテンソルの名前・型・形が同じであることを safetensors のヘッダーで確認した（2026-12-23）。GPU では未実行。",
+ "description": "ComfyUI 標準ノードだけの Ming-Image-0.2-Design のワークフロー。Comfy 公式のテンプレート image_ming_image_01_design_t2i の配線に従い、UNETLoader → ModelSamplingFlux（max_shift 1.15・base_shift 0.5。幅と高さは潜在と同じ値）→ BasicGuider・BasicScheduler（simple・12 ステップ）・KSamplerSelect（euler）・SamplerCustomAdvanced。cfg と否定のプロンプトは無い。CLIPLoader の type は qwen_image（Ming の Ling-mini 2.0 は中身から判別される）。公式のテンプレートの ModelAttentionBackend・プロンプト拡張（Qwen3.8 27B）は組み込んでいない。テキストエンコーダーは、公式のテンプレートの int8 版ではなく w4a8 版（Issue #1294 の構成。約 12.8 GB）を使う。VAE は 4 チャンネルなので、保存する PNG は RGBA（背景を透明にするには、作者の定型文 RGBA, 4-channel, transparent background をプロンプトの先頭に入れる）。公式の推奨は 2048×2048、ここの初期値は 1024×1024。同梱の ComfyUI（v0.42.1）は Ming-Image（0.1）を持ち、0.2 の拡散モデルとテキストエンコーダーは 0.1 とテンソルの名前・型・形が同じであることを safetensors のヘッダーで確認した（2026-12-23）。GPU では未実行。",
  "model": {
   "media": "image",
   "workflow": {

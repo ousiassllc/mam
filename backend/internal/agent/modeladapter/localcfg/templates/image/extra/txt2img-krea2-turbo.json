@@ -1,6 +1,6 @@
 {
  "id": "txt2img-krea2-turbo",
- "label": "Krea 2 Turbo（fp8）: テキストから画像",
+ "label": "Krea 2 Turbo: テキストから画像",
  "media": "image",
  "description": "ComfyUI 標準ノードだけの Krea 2 Turbo 系（蒸留で 8 ステップ・cfg 1 で描く。Qwen3-VL 4B のテキストエンコーダーと Qwen-Image の VAE を使う）のワークフロー。Comfy 公式のテンプレート image_krea2_turbo_t2i（Comfy-Org/workflow_templates）のサブグラフに従い、UNETLoader → KSampler（8 ステップ・cfg 1・euler/simple）、否定のプロンプトは持たず（肯定の条件を ConditioningZeroOut で 0 にしたものを否定に使う）、テキストエンコーダーは CLIPLoader の type krea2。拡散モデルの名前は使うモデルに合わせて変える。同梱の ComfyUI（v0.42.1）が Krea 2 を持つことはソースで確認した。GPU では未実行（構造のテストのみ）。",
  "model": {
