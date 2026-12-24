@@ -3,6 +3,7 @@ package variantsvc
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -12,9 +13,31 @@ import (
 // Confirm lets the patterns of the estimate of variantIDs (nil: every waiting one), named by token, start generating. It is refused
 // while one of them is still being planned, when the estimate changed since it was shown and when it does not fit the budget ceilings.
 func (s *Service) Confirm(ctx context.Context, projectID string, variantIDs []string, token string) (View, error) {
-	e, err := s.Estimate(ctx, projectID, variantIDs)
+	confirmed, err := s.confirm(ctx, projectID, variantIDs, token)
+	// Kicked outside the budget lock: the pipeline asks Hold, which takes it.
+	for _, id := range confirmed {
+		s.d.Kick(ctx, id)
+	}
 	if err != nil {
 		return View{}, err
+	}
+	return s.View(ctx, projectID)
+}
+
+// lockBudget serializes, per source Project, everything from reading what is left of its budget to allocating a part of it.
+func (s *Service) lockBudget(sourceID string) (unlock func()) {
+	m, _ := s.budgets.LoadOrStore(sourceID, &sync.Mutex{})
+	mu := m.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+// confirm is Confirm under the budget lock; it returns the Projects it confirmed, also on an error.
+func (s *Service) confirm(ctx context.Context, projectID string, variantIDs []string, token string) ([]string, error) {
+	defer s.lockBudget(projectID)()
+	e, err := s.Estimate(ctx, projectID, variantIDs)
+	if err != nil {
+		return nil, err
 	}
 	included := e.Lines[:0:0]
 	for _, line := range e.Lines {
@@ -24,21 +47,22 @@ func (s *Service) Confirm(ctx context.Context, projectID string, variantIDs []st
 	}
 	switch {
 	case len(included) == 0:
-		return View{}, conflict("確認を待っている案はありません")
+		return nil, conflict("確認を待っている案はありません")
 	case !e.Ready:
-		return View{}, conflict("Scene / Shot の計画が終わっていない案があります。終わってから確認するか、その案を見積もりから外してください")
+		return nil, conflict("Scene / Shot の計画が終わっていない案があります。終わってから確認するか、その案を見積もりから外してください")
 	case e.Token != token:
-		return View{}, conflict("見積もりが変わりました。表示し直して確認してください")
+		return nil, conflict("見積もりが変わりました。表示し直して確認してください")
 	case e.OverBudget != "":
-		return View{}, conflict("%s", e.OverBudget)
+		return nil, conflict("%s", e.OverBudget)
 	}
+	var confirmed []string
 	for _, line := range included {
 		if err := s.repo.Confirm(ctx, line.VariantID, e.share(line)); err != nil {
-			return View{}, err
+			return confirmed, err
 		}
-		s.d.Kick(ctx, line.ProjectID)
+		confirmed = append(confirmed, line.ProjectID)
 	}
-	return s.View(ctx, projectID)
+	return confirmed, nil
 }
 
 // share is the Project budget ceiling a variant Project gets: its estimate and an equal part of the headroom for retries, so that the
@@ -76,6 +100,11 @@ func (s *Service) Hold(ctx context.Context, p domain.Project, hasScenes bool) (b
 		return s.repo.HasSet(ctx, p.ID)
 	}
 	if err != nil || v.ConfirmedAt != nil || !hasScenes {
+		return false, err
+	}
+	defer s.lockBudget(source)()
+	// Read again under the lock: a Confirm may have allocated it while this waited.
+	if v, _, err = s.repo.ByChild(ctx, p.ID); err != nil || v.ConfirmedAt != nil {
 		return false, err
 	}
 	set, err := s.repo.LatestSet(ctx, source)

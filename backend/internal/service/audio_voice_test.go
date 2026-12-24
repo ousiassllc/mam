@@ -12,6 +12,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/repository/testdb"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/service/servicetest"
@@ -52,6 +53,17 @@ func TestAudioError_AnOpenLLMCircuitBreakerIsAnAIErrorWithItsReason(t *testing.T
 	var ai *service.AIError
 	require.ErrorAs(t, err, &ai)
 	assert.Contains(t, ai.Reason, "一時的に利用できません")
+	assert.NotContains(t, ai.Reason, "ミキシング")
+}
+
+// A voice relay's unusable 2xx answer (no audio, too large, undecodable) is the vendor's failure, not a failed ffmpeg mix.
+func TestAudioError_AnUnusableAnswerOfAVoiceRelayIsTheVendorsFailure(t *testing.T) {
+	vendor := &modeladapter.ProviderError{Vendor: "fal", Status: 200, Message: "the answer has no audio"}
+
+	var ai *service.AIError
+	require.ErrorAs(t, service.AudioError(fmt.Errorf("speak: %w", modeladapter.AfterSubmit(vendor))), &ai)
+
+	assert.Contains(t, ai.Reason, "使える答えを返しませんでした")
 	assert.NotContains(t, ai.Reason, "ミキシング")
 }
 

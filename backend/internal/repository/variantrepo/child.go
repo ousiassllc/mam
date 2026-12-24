@@ -13,8 +13,8 @@ import (
 
 // CreateChild makes the Project that generates the variant, or returns the one it has already. The Project is AUTO and starts at
 // VISUAL_DESIGN with the variant's Concept / Script as its script version 1 (choosing the pattern is the approval of its script). It gets
-// its own copy of the source Project's settings, budget ceilings, Quality/Cost Policy overrides, cloned voices, Brief, assets, Reference Library, Characters, Products, Locations and
-// Brand constraints; the asset files are shared. notice is the first message of its thread.
+// its own copy of the source Project's settings, budget ceilings, Quality/Cost Policy overrides, cloned voices, Brief, assets, Reference Library, Characters, Products, Locations,
+// World State and Project LOCKs and Brand constraints; the asset files are shared. notice is the first message of its thread.
 func (r *Repository) CreateChild(ctx context.Context, variantID, notice string) (string, error) {
 	var childID string
 	now := repository.FormatTime(r.now())
@@ -53,7 +53,7 @@ func (r *Repository) CreateChild(ctx context.Context, variantID, notice string) 
 	return childID, nil
 }
 
-// copier copies one Project's rows to another inside a transaction; ids maps an old asset id to the new one.
+// copier copies one Project's rows to another inside a transaction; ids maps an old asset or entity id to the new one.
 type copier struct {
 	tx            *sql.Tx
 	source, child string
@@ -81,6 +81,42 @@ func (c copier) project(ctx context.Context) error {
 	for _, t := range entityTables {
 		if err := c.rows(ctx, t); err != nil {
 			return fmt.Errorf("copy %s: %w", t.name, err)
+		}
+	}
+	if err := c.locks(ctx); err != nil {
+		return fmt.Errorf("copy lock: %w", err)
+	}
+	return nil
+}
+
+// locks copies the LOCKs of what was copied: those of the trunk entities and those of the Project itself (Story, Music and Camera,
+// whose target is the Project). The source has no Shot the copy would have.
+func (c copier) locks(ctx context.Context) error {
+	rows, err := c.tx.QueryContext(ctx, `SELECT id, target_id FROM lock WHERE project_id = ?`, c.source)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	targets := map[string]string{}
+	for rows.Next() {
+		var id, target string
+		if err := rows.Scan(&id, &target); err != nil {
+			return err
+		}
+		targets[id] = target
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	c.ids[c.source] = c.child
+	for id, target := range targets {
+		to, ok := c.ids[target]
+		if !ok {
+			continue
+		}
+		if _, err := c.tx.ExecContext(ctx, `INSERT INTO lock (id, project_id, target_type, target_id, parameter_name, mode, value)
+			SELECT ?, ?, target_type, ?, parameter_name, mode, value FROM lock WHERE id = ?`, domain.NewID(), c.child, to, id); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -143,11 +179,11 @@ type entityTable struct {
 }
 
 var entityTables = []entityTable{
-	{name: "character", where: "branch_id IS NULL", columns: []string{"name", "hairstyle", "wardrobe", "voice", "personality", "voice_reference", "draft"},
+	{name: "character", where: "branch_id IS NULL", columns: []string{"name", "hairstyle", "wardrobe", "voice", "personality", "emotion", "position", "current_action", "voice_reference", "draft"},
 		assetColumns: []string{"face_reference_asset_id", "body_reference_asset_id"}},
-	{name: "product", where: "branch_id IS NULL", columns: []string{"name", "material", "condition"},
+	{name: "product", where: "branch_id IS NULL", columns: []string{"name", "material", "orientation", "condition"},
 		assetColumns: []string{"geometry_reference_asset_id", "label_reference_asset_id"}},
-	{name: "location", where: "branch_id IS NULL", columns: []string{"name"}, assetColumns: []string{"layout_reference_asset_id"}},
+	{name: "location", where: "branch_id IS NULL", columns: []string{"name", "time", "lighting_state", "weather"}, assetColumns: []string{"layout_reference_asset_id"}},
 	{name: "reference_item", where: "1", columns: []string{"kind", "name", "tags", "source", "created_at"}, assetColumns: []string{"asset_id"}},
 	{name: "brand_constraint", where: "1", columns: []string{"type", "enforcement_level", "value", "created_at"}},
 	{name: "voice_clone", where: "1", columns: []string{"speaker", "name", "voice_id", "created_at"}},
@@ -164,7 +200,8 @@ func (c copier) rows(ctx context.Context, t entityTable) error {
 		return err
 	}
 	for _, id := range ids {
-		cols, values, args := "id, project_id", "?, ?", []any{domain.NewID(), c.child}
+		c.ids[id] = domain.NewID()
+		cols, values, args := "id, project_id", "?, ?", []any{c.ids[id], c.child}
 		for _, col := range t.columns {
 			cols, values = cols+", "+col, values+", "+col
 		}

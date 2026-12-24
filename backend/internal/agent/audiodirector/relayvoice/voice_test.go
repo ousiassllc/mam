@@ -97,6 +97,52 @@ func TestSynthesize_FalQueuesPollsAndDownloadsWithoutSendingTheKeyToTheFile(t *t
 	assert.Empty(t, last.Auth, "the key does not go to the file")
 }
 
+// The result of a COMPLETED job is paid: a passing failure of its GET is asked again, but a job that keeps answering 5xx has failed.
+func TestSynthesize_FalAsksForThePaidResultAgain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		failures []int // the answers of the result GET before it succeeds
+		asked    int
+		status   int // of the error, 0 for success
+	}{
+		"a gateway blip and a rate limit":  {[]int{http.StatusBadGateway, http.StatusTooManyRequests}, 3, 0},
+		"a failed job":                     {[]int{500, 500, 500}, 3, http.StatusUnprocessableEntity},
+		"a refused job is not asked again": {[]int{http.StatusBadRequest}, 1, http.StatusBadRequest},
+	} {
+		t.Run(name, func(t *testing.T) {
+			asked := 0
+			srv := newServer(t, func(s *server, w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/fal-ai/elevenlabs/tts/multilingual-v2":
+					_, _ = w.Write([]byte(`{"request_id":"r1"}`))
+				case "/fal-ai/elevenlabs/requests/r1/status":
+					_, _ = w.Write([]byte(`{"status":"COMPLETED"}`))
+				case "/fal-ai/elevenlabs/requests/r1":
+					asked++
+					if asked <= len(tc.failures) {
+						w.WriteHeader(tc.failures[asked-1])
+						return
+					}
+					_, _ = w.Write([]byte(`{"audio":{"url":"` + s.URL + `/file.mp3"}}`))
+				default:
+					_, _ = w.Write([]byte("mp3-bytes"))
+				}
+			})
+
+			got, err := voice(t, localvoice.Fal, srv, true).Synthesize(context.Background(), line(domain.VoiceDialogue, "やあ"))
+
+			assert.Equal(t, tc.asked, asked)
+			if tc.status == 0 {
+				require.NoError(t, err)
+				assert.Equal(t, "mp3-bytes", string(got.Data))
+				return
+			}
+			var pe *modeladapter.ProviderError
+			require.ErrorAs(t, err, &pe)
+			assert.Equal(t, tc.status, pe.Status)
+		})
+	}
+}
+
 func TestSynthesize_ReplicateSaysAKanaLineIsJapaneseAndReportsAFailedJob(t *testing.T) {
 	status := "succeeded"
 	srv := newServer(t, func(s *server, w http.ResponseWriter, r *http.Request) {

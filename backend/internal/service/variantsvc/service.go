@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/genplan"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
@@ -85,6 +86,8 @@ type Service struct {
 	policies *repository.PolicyRepository
 	jobs     *repository.JobRepository
 	launches *genapprovalrepo.Repository
+	// budgets holds a *sync.Mutex per source Project ID, see lockBudget.
+	budgets sync.Map
 }
 
 // New returns a Service.
@@ -199,7 +202,7 @@ func (s *Service) Generate(ctx context.Context, projectID string, variantIDs []s
 			return View{}, err
 		}
 		s.d.Kick(ctx, childID)
-		if export {
+		if export || v.AutoExport {
 			s.ExportReady(ctx, childID) // a pattern that is READY already has no job left to trigger it
 		}
 	}

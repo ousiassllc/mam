@@ -2,6 +2,7 @@ package planning
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -51,16 +52,23 @@ type proposedPattern struct {
 }
 
 // Propose returns up to in.Count patterns and how many proposals were thrown away (a forbidden expression, a repeated angle or hook,
-// an unusable answer). A shortfall is asked for once more; fewer than variantrepo.MinCount patterns is an error.
+// an unusable answer or script). A shortfall is asked for once more; fewer than variantrepo.MinCount patterns is an error. A failure of
+// that second request does not lose a set that is already large enough.
 func (p *VariantPlanner) Propose(ctx context.Context, in VariantInput) ([]variantrepo.Pattern, int, error) {
 	var (
 		out      []variantrepo.Pattern
 		rejected int
 		seen     = map[string]bool{}
 	)
+	// keep reports whether err of a top-up is dropped in favor of the patterns there are.
+	keep := func(attempt int) bool { return attempt > 0 && len(out) >= variantrepo.MinCount && ctx.Err() == nil }
+requests:
 	for attempt := 0; attempt < 2 && len(out) < in.Count; attempt++ {
 		proposals, err := p.angles(ctx, in, out, in.Count-len(out))
 		if err != nil {
+			if keep(attempt) {
+				break
+			}
 			return nil, rejected, err
 		}
 		for _, pr := range proposals {
@@ -73,7 +81,14 @@ func (p *VariantPlanner) Propose(ctx context.Context, in VariantInput) ([]varian
 				continue
 			}
 			script, err := p.writer.Write(ctx, ScriptInput{Brief: in.Brief, Template: in.Template, Concept: pr.Concept, Rules: patternRules(in.Brand, pr)})
+			if errors.Is(err, ErrInvalidPlan) {
+				rejected++
+				continue
+			}
 			if err != nil {
+				if keep(attempt) {
+					break requests
+				}
 				return nil, rejected, err
 			}
 			doc := domain.ScriptDoc{Concept: pr.Concept, Script: script}

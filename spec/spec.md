@@ -961,7 +961,7 @@ Branch作成時ではなく分岐点（Branch Point）のWorld StateをSnapshot�
 
 1 つの Project の中に案を持つ形（Branch の `branch_id` を使う形）を採らない理由: 企画の状態が Project 単位に固定されているため。`project.state`（§22）は 1 つ、Script は `(project_id, version_number)` の 1 本の履歴で、Orchestrator の計画の段・自動の生成開始（`generation_launch`）・確認カード・AI Editor の自動の Rough Cut → 音声 → Final QC・Export は、どれもトランク（`branch_id` が NULL）だけを見る。案を Project 内に置くには、これら全部を案ごとに分けることになる。Project を分ければ既存のパイプライン・予算上限・キャンセル・バンドルがそのまま使える。代わりに、素材・Brand 制約の**コピーは生成を選んだ時点のもの**で、あとの元 Project の変更は同期しない。
 
-variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・Brand 制約・Quality / Cost Policy の上書き（Max retries・最低スコアなど）・クローンした声（`voice_clone`）をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
+variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・World State と Story / Music の LOCK・Brand 制約・Quality / Cost Policy の上書き（Max retries・最低スコアなど）・クローンした声（`voice_clone`）をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
 
 ### 提案
 

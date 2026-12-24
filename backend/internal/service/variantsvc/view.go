@@ -158,9 +158,11 @@ func (s *Service) item(ctx context.Context, v variantrepo.Variant) (Item, error)
 	return item, nil
 }
 
-// progress counts the Shots, the finished ones and what waits, into item. It reports whether a start was refused or failed.
+// progress counts the Shots, the finished ones and what waits, into item. It reports whether a Shot without a Selected Take is stuck:
+// its start was refused or failed, or the job it started failed (a cancelled job is a failed one). Nothing starts it again by itself,
+// and such a failure leaves the Shot PLANNING: in any other state the user started it again and the old launch says nothing.
 func (s *Service) progress(ctx context.Context, item *Item, scenes []domain.Scene, launches map[string]map[genapprovalrepo.Stage]genapprovalrepo.Launch) (bool, error) {
-	var jobIDs []string
+	var jobIDs, unfinished []string // unfinished: the jobs of the Shots without a Selected Take
 	stopped := false
 	for _, scene := range scenes {
 		shots, err := s.plans.ListShots(ctx, scene.ID)
@@ -177,7 +179,10 @@ func (s *Service) progress(ctx context.Context, item *Item, scenes []domain.Scen
 			}
 			for _, l := range launches[shot.ID] {
 				jobIDs = append(jobIDs, l.JobID)
-				stopped = stopped || l.Outcome != genapprovalrepo.OutcomeStarted
+				if shot.SelectedTakeID == "" && shot.State == domain.ShotPlanning {
+					unfinished = append(unfinished, l.JobID)
+					stopped = stopped || l.Outcome != genapprovalrepo.OutcomeStarted
+				}
 			}
 		}
 	}
@@ -189,6 +194,9 @@ func (s *Service) progress(ctx context.Context, item *Item, scenes []domain.Scen
 		if j.Status == domain.JobQueued {
 			item.QueuedJobs++
 		}
+	}
+	for _, id := range unfinished {
+		stopped = stopped || jobs[id].Status == domain.JobFailed
 	}
 	return stopped, nil
 }

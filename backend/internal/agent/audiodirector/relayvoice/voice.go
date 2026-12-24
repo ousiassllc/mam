@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -22,6 +23,8 @@ const (
 	lineTimeout = 3 * time.Minute
 	// maxAudioBytes bounds one generated audio file.
 	maxAudioBytes = 32 << 20
+	// resultTries is how many times the result of a COMPLETED fal job is asked while it answers 5xx (as for the video models).
+	resultTries = 3
 )
 
 // NoKeyError is a run whose aggregator has no API key stored: nothing is called and nothing is paid.
@@ -131,13 +134,29 @@ func (v Voice) fal(ctx context.Context, key, text, voice string) ([]byte, error)
 	if err != nil {
 		return nil, err
 	}
-	// A failed job is COMPLETED too: asking for its result answers with the error.
+	// A failed job is COMPLETED too: asking for its result answers with the error. The result is paid, so a passing failure is
+	// asked again; a 4xx ends the call at once, and resultTries answers of 5xx are a failed job.
 	var out struct {
 		Audio struct {
 			URL string `json:"url"`
 		} `json:"audio"`
 	}
-	if err := v.get(ctx, request, auth, &out); err != nil {
+	answered5xx := 0
+	err = v.api.Poll(ctx, func(ctx context.Context) (bool, error) {
+		err := v.get(ctx, request, auth, &out)
+		var pe *modeladapter.ProviderError
+		if errors.As(err, &pe) && pe.Status >= http.StatusInternalServerError {
+			if answered5xx++; answered5xx >= resultTries && ctx.Err() == nil {
+				reason := strings.TrimSpace(pe.Message)
+				if reason == "" {
+					reason = "status " + strconv.Itoa(pe.Status)
+				}
+				return true, v.api.Failed("the speech job failed: " + reason)
+			}
+		}
+		return true, err
+	})
+	if err != nil {
 		return nil, err
 	}
 	return v.download(ctx, out.Audio.URL)

@@ -10,6 +10,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/apperr/errmap"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/media"
@@ -210,6 +212,7 @@ func (s *EditorService) videoClips(ctx context.Context, tl domain.EditTimeline) 
 func audioError(logger *slog.Logger, err error) error {
 	var (
 		pe  *audiodirector.ProviderError
+		me  *modeladapter.ProviderError
 		be  *audiodirector.BudgetError
 		api *llm.APIError
 	)
@@ -227,6 +230,8 @@ func audioError(logger *slog.Logger, err error) error {
 		return aiError(err) // the voice vendor, or any failure errmap knows
 	case errors.Is(err, llm.ErrInvalidOutput), errors.Is(err, llm.ErrNoAPIKey), errors.Is(err, llm.ErrTimeout), errors.Is(err, llm.ErrCircuitOpen), errors.As(err, &api):
 		return aiError(err) // the Audio Director's planner
+	case errors.As(err, &me): // a voice relay's unusable answer: errmap has no words for a failure under a 2xx
+		return aiError(apperr.New(apperr.CodeUpstream).Wrap(err))
 	}
 	return mediaError(logger, "what.audio_mix", err)
 }
