@@ -56,7 +56,7 @@ func CancelGeneration(svc *service.GenerationService) gin.HandlerFunc {
 }
 
 func shotCardData(f service.ShotFragment) molecules.ShotCardData {
-	return molecules.ShotCardData{ProjectID: f.ProjectID, Shot: f.Shot, Storyboard: f.Storyboard, Takes: f.Takes, Selected: f.Selected, Repairable: f.Repairable, Judgeable: f.Judgeable, Candidates: f.Candidates}
+	return molecules.ShotCardData{ProjectID: f.ProjectID, Shot: f.Shot, Storyboard: f.Storyboard, Takes: f.Takes, Selected: f.Selected, Repairable: f.Repairable, Judgeable: f.Judgeable, Candidates: f.Candidates, Queued: f.Queued}
 }
 
 // takeActionCard is the card that answers a Take button, drawn as selected only if the one it replaces was: the button says so in

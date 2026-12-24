@@ -17,8 +17,10 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 )
 
-// State is the state of a generating Shot: it runs, or it waits for its turn on the GPU.
-func State(shotID string) templ.Component {
+// State is the state of a generating or repairing Shot: it runs, its job waits in the queue (queued), or it waits for its
+// turn on the GPU. A waiting badge asks for the card (cardURL, card: its selector) again until the Shot waits no more: the
+// progress socket only says when the work is over.
+func State(shot domain.Shot, queued bool, cardURL, card string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -35,13 +37,33 @@ func State(shotID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		if gpugate.Default.Waiting(shotID) {
-			templ_7745c5c3_Err = atoms.Badge(atoms.BadgeWarn, "GPU 順番待ち").Render(ctx, templ_7745c5c3_Buffer)
+		if queued {
+			templ_7745c5c3_Err = waiting("順番待ち", cardURL, card).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else if gpugate.Default.Waiting(shot.ID) {
+			templ_7745c5c3_Err = waiting("GPU 順番待ち", cardURL, card).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = atoms.Spinner("生成中").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<span data-shot-run>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if shot.State == domain.ShotRepairing {
+				templ_7745c5c3_Err = atoms.Spinner("Repair 中").Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = atoms.Spinner("生成中").Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -50,7 +72,67 @@ func State(shotID string) templ.Component {
 	})
 }
 
-// Cancel is the button that cancels the generation of a Shot while it is GENERATING; its answer replaces the card (target).
+func waiting(label, cardURL, card string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span data-shot-run hx-get=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(cardURL).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/shotrun/shotrun.templ`, Line: 32, Col: 18}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" hx-trigger=\"load delay:3s\" hx-select=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(card + " [data-shot-run]").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/shotrun/shotrun.templ`, Line: 34, Col: 39}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" hx-target=\"this\" hx-swap=\"outerHTML\" hx-push-url=\"false\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = atoms.Badge(atoms.BadgeWarn, label).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// Cancel is the button that cancels the generation or repair of a Shot while it is GENERATING or REPAIRING; its answer
+// replaces the card (target).
 func Cancel(shot domain.Shot, subject, url, target string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -68,23 +150,23 @@ func Cancel(shot domain.Shot, subject, url, target string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		if shot.State == domain.ShotGenerating {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mt-2\">")
+		if shot.State == domain.ShotGenerating || shot.State == domain.ShotRepairing {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"mt-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.ButtonFor(atoms.ToneNeutral, "生成を取り消す", subject, templ.Attributes{
+			templ_7745c5c3_Err = atoms.ButtonFor(atoms.ToneNeutral, cancelLabel(shot.State), subject, templ.Attributes{
 				"type":            "button",
 				"hx-post":         url,
 				"hx-target":       target,
 				"hx-swap":         "outerHTML",
 				"hx-disabled-elt": "this",
-				"hx-confirm":      "この Shot の生成を取り消しますか？ 作成済みの Take は残ります。",
+				"hx-confirm":      "この Shot の" + cancelTarget(shot.State) + "を取り消しますか？ 作成済みの Take は残ります。",
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -92,5 +174,15 @@ func Cancel(shot domain.Shot, subject, url, target string) templ.Component {
 		return nil
 	})
 }
+
+// cancelTarget is what Cancel ends, and cancelLabel its button.
+func cancelTarget(state domain.ShotState) string {
+	if state == domain.ShotRepairing {
+		return "Repair "
+	}
+	return "生成"
+}
+
+func cancelLabel(state domain.ShotState) string { return cancelTarget(state) + "を取り消す" }
 
 var _ = templruntime.GeneratedTemplate

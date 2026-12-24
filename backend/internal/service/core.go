@@ -14,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/previewcache"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 )
 
 // core is what ProjectService and ChatService share.
@@ -55,7 +56,7 @@ type core struct {
 	// genApprovals reads the records of the generation approval cards of v0.1.34 (read-only).
 	genApprovals *genapprovalrepo.Repository
 	// takeActions decides which Takes may be repaired (domain.CheckRepair) or judged (domain.CheckJudge); set by New.
-	takeActions takeActions
+	takeActions takeactions.Marker
 }
 
 // getProject maps repository.ErrNotFound to ErrNotFound.

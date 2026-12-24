@@ -28,6 +28,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
 	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 )
@@ -69,13 +70,14 @@ func newRepos(db *repository.DB) repos {
 // wiring holds what New has built so far. The wire* methods run in the order New calls them: each reads only what the ones before it set, and the
 // job queue's OnChange callback is installed last (watchJobs), when every agent it calls exists.
 type wiring struct {
-	deps   Deps
-	logger *slog.Logger
-	r      repos
-	c      *core
-	chat   *ChatService
-	policy *PolicyService
-	gate   *genstage.Gate // the automatic start of the generation; nil until wirePlan
+	progress *relay.Relay // of the generate and repair jobs; set by wireGeneration
+	deps     Deps
+	logger   *slog.Logger
+	r        repos
+	c        *core
+	chat     *ChatService
+	policy   *PolicyService
+	gate     *genstage.Gate // the automatic start of the generation; nil until wirePlan
 
 	generations *GenerationService
 	judges      *JudgeService
@@ -125,7 +127,7 @@ func newWiring(deps Deps) *wiring {
 		analytics:      repository.NewAnalyticsRepository(deps.DB),
 		genApprovals:   genapprovalrepo.New(deps.DB),
 	}
-	c.takeActions = takeActions{judges: r.judges, policies: r.policies}
+	c.takeActions = takeactions.Marker{Jobs: c.jobs, Judges: r.judges, Policies: r.policies}
 	chat := &ChatService{c}
 	generations := &GenerationService{core: c, Canceller: gencancel.Canceller{Queue: deps.Jobs}, shots: r.gens, progress: broker.New[generation.Progress]()}
 	judges := &JudgeService{core: c, judges: r.judges, generations: generations, frames: deps.Frames}
@@ -182,7 +184,7 @@ func (w *wiring) wireJudge() {
 	})
 	// Resumable: judging is repeatable and cheap, so an interrupted run is run again.
 	d.Jobs.Register(domain.JobJudge, w.judges.runner.Handle, true)
-	w.c.takeActions.judgeOn = func() bool { return gate.Open(d.Frames) }
+	w.c.takeActions.JudgeOn = func() bool { return gate.Open(d.Frames) }
 	w.takeJudge = ffgate.Judger{Judger: w.judges.runner, Frames: d.Frames}
 }
 
@@ -194,13 +196,14 @@ func (w *wiring) wireGeneration() {
 		return
 	}
 	progress := relay.New(w.notifyProgress)
+	w.progress = progress
 	w.generations.gen = generation.New(generation.Deps{
 		Generations: w.r.gens, World: w.r.world, Notes: w.r.notes, Projects: w.c.projects, Policies: w.r.policies, FreeBytes: d.FreeBytes, Assets: w.c.assets, Chat: w.chat, Jobs: d.Jobs,
 		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media,
 		Notify: progress.Notify,
 	})
 	d.Jobs.Register(domain.JobGenerate, progress.Wrap(w.generations.gen.Handle), false) // not resumable: a generation costs money, so an interrupted one is failed
-	w.c.takeActions.gen = w.generations.gen
+	w.c.takeActions.Gen = w.generations.gen
 	w.gate.SetGenerator(w.generations.gen, modelroute.Effective(d.Models)) // the Orchestrator starts the generation of the plan through it; the plan names the models a start would use
 }
 
@@ -214,14 +217,14 @@ func (w *wiring) wireRepair() {
 	repairDeps := repair.Deps{
 		Generations: w.r.gens, Judges: w.r.judges, Repairs: w.r.repairs, JobRepo: w.c.jobs, Policies: w.r.policies, Projects: w.c.projects, Takes: w.r.takes,
 		Regenerator: w.generations.gen, Chat: w.chat, Jobs: d.Jobs, LLM: d.LLM, Shadow: d.Jev, Logger: w.logger,
-		Notify: w.notifyProgress,
+		Notify: w.progress.Notify,
 	}
 	if d.Media != nil { // splicing a Partial Regeneration into its Take needs ffmpeg
 		repairDeps.Splicer, repairDeps.Judge = ffgate.Splicer{Splicer: w.takes, Tools: d.Media}, w.judges.runner
 	}
 	w.repairs.agent = repair.New(repairDeps)
 	// Not resumable: a repair costs money, so an interrupted one is failed, not repeated.
-	d.Jobs.Register(domain.JobRepair, w.repairs.agent.Handle, false)
+	d.Jobs.Register(domain.JobRepair, w.progress.Wrap(w.repairs.agent.Handle), false)
 }
 
 // wireDirector sets up DIRECTOR MODE. It runs after wireGeneration and wireRepair, whose agents it holds.

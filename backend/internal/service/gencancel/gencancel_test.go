@@ -62,3 +62,19 @@ func TestCancel_EndsOnlyTheGenerationOfThatShot(t *testing.T) {
 	_, err = c.Cancel(ctx, "a")
 	assert.Error(t, err, "nothing left to cancel")
 }
+
+// A repair of the Shot is cancelled like its generation.
+func TestCancel_EndsTheRepairOfTheShot(t *testing.T) {
+	ctx := context.Background()
+	q := jobqueue.New(repository.NewJobRepository(testdb.Open(t)), jobqueue.Options{Workers: 1})
+	noop := func(context.Context, domain.Job) error { return nil }
+	q.Register(domain.JobGenerate, noop, false)
+	q.Register(domain.JobRepair, noop, false)
+	job, err := q.Enqueue(ctx, domain.JobRepair, map[string]string{"shot_id": "a"})
+	require.NoError(t, err)
+
+	ids, err := gencancel.Canceller{Queue: q}.Cancel(ctx, "a")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{job.ID}, ids)
+}

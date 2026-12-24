@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/gpucall"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 	"github.com/ousiassllc/mam/backend/internal/domain/modellicense"
 	"github.com/ousiassllc/mam/backend/internal/gpugate"
 )
@@ -121,7 +124,8 @@ func (s *Service) SetGate(g *gpugate.Gate) {
 
 // Lease waits until no local generation is running or queued, when the calls go to a managed server, so that no call starts it (or
 // loads its model) on a GPU that is in use; the returned function ends the call. A generation does not start while a lease is held.
-// It waits for as long as ctx lasts: a generation that hangs is ended by its own limits. It implements localllm.ManagedServer.
+// It waits for as long as ctx lasts: a generation that hangs is ended by its own limits. While it waits, the owner of ctx (the Shot)
+// is shown as waiting for the GPU. It implements localllm.ManagedServer.
 func (s *Service) Lease(ctx context.Context) (release func(), err error) {
 	s.mu.Lock()
 	gate := s.gate
@@ -129,7 +133,15 @@ func (s *Service) Lease(ctx context.Context) (release func(), err error) {
 	if gate == nil || !s.InUse() {
 		return func() {}, nil
 	}
-	return gate.Lease(ctx, nil)
+	waited := false
+	release, err = gate.Lease(ctx, live.OwnerOf(ctx), func() {
+		waited = true
+		progress.Report(ctx, progress.Update{Waiting: true, Message: gpucall.WaitingMessage})
+	})
+	if err == nil && waited {
+		progress.Report(ctx, progress.Update{Status: "GPU が空いたので続けます"})
+	}
+	return release, err
 }
 
 // InUse says whether the calls go to a managed server (the user chose it and the app has one). It implements localllm.ManagedServer.

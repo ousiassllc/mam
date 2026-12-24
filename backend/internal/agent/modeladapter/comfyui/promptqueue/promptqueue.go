@@ -4,11 +4,13 @@ package promptqueue
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localhttp"
 )
 
@@ -42,8 +44,11 @@ func Has(entries [][]json.RawMessage, promptID string) bool {
 	return false
 }
 
-// cancelTries bounds one cancellation: the requests of it, one after another, have cancelTries times the time of one.
+// cancelTries bounds one cancellation: all of it takes at most cancelTries times the time of one request.
 const cancelTries = 6
+
+// shutdownCancel bounds the cancellation while mam shuts down.
+const shutdownCancel = 3 * time.Second
 
 // Cancel stops the prompt, if it is still queued or running, without touching the jobs of other clients, and returns
 // once the queue no longer lists it, so that the next job finds the GPU free. POST /api/jobs/<id>/cancel where the
@@ -52,22 +57,29 @@ const cancelTries = 6
 // ID. It never sends an unscoped interrupt or a clear. ComfyUI honours an interrupt only between two steps and may
 // answer slowly while a step runs, so every request has a deadline of its own and the whole thing is repeated: one
 // shared deadline let a slow first request take the fallback with it, and the job kept running (#1301). It runs after
-// the call's own context ended.
-func Cancel(client *localhttp.Client, promptID string) {
+// the call's own context (ctx) ended; when a shutdown ended it (jobqueue.ErrStopped), the requests are sent once, within
+// shutdownCancel, without waiting for the queue to drop the prompt.
+func Cancel(ctx context.Context, client *localhttp.Client, promptID string) {
 	one := 10 * time.Second
 	if u := client.Unresponsive; u > 0 {
 		one = min(one, u)
 	}
-	end := time.Now().Add(cancelTries * one)
+	total, once := cancelTries*one, errors.Is(context.Cause(ctx), jobqueue.ErrStopped)
+	if once {
+		total = min(one, shutdownCancel)
+	}
+	base, done := context.WithTimeout(context.WithoutCancel(ctx), total)
+	defer done()
+	end, _ := base.Deadline()
 	send := func(path string, body []byte) error {
-		ctx, stop := context.WithTimeout(context.Background(), one)
+		ctx, stop := context.WithTimeout(base, one)
 		defer stop()
 		_, err := client.Request(ctx, http.MethodPost, path, map[string]string{"Content-Type": "application/json"}, body, localhttp.MaxJSONBytes)
 		return err
 	}
 	for try := 0; ; try++ {
 		err := send("/api/jobs/"+url.PathEscape(promptID)+"/cancel", []byte("{}"))
-		ctx, stop := context.WithTimeout(context.Background(), one)
+		ctx, stop := context.WithTimeout(base, one)
 		q, qerr := Read(ctx, client)
 		stop()
 		if qerr == nil {
@@ -84,6 +96,9 @@ func Cancel(client *localhttp.Client, promptID string) {
 				body, _ := json.Marshal(map[string][]string{"delete": {promptID}})
 				err = send("/queue", body)
 			}
+		}
+		if once {
+			return
 		}
 		if !time.Now().Add(client.Poll()).Before(end) {
 			slog.Warn("ComfyUI did not confirm that the job was cancelled; it may still be using the GPU",

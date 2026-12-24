@@ -10,6 +10,9 @@ import (
 // CancelledReason is recorded on a job the user cancelled.
 const CancelledReason = "利用者が取り消しました"
 
+// ErrStopped is the cause (context.Cause) of the context of a handler that the shutdown of mam cuts short.
+var ErrStopped = errors.New("jobqueue: the queue stopped")
+
 // ErrCancelled is the cause (context.Cause) of the context of a handler whose job was cancelled.
 var ErrCancelled = errors.New("jobqueue: the job was cancelled")
 

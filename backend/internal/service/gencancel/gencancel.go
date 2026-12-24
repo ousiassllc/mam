@@ -1,4 +1,4 @@
-// Package gencancel cancels the generation of one Shot (spec/architecture/local-models.md §4.13).
+// Package gencancel cancels the generation or repair of one Shot (spec/architecture/local-models.md §4.13).
 package gencancel
 
 import (
@@ -17,22 +17,28 @@ type Queue interface {
 // Canceller cancels generations in Queue.
 type Canceller struct{ Queue Queue }
 
-// Cancel ends the generation (Takes, Candidates or Reference Pack) of the Shot, queued or running, and no other: the model
-// call that runs is cancelled on its server by its own id, and the Shot goes back to PLANNING. Takes that were made stay. It
-// returns the ids of the cancelled jobs.
+// Cancel ends the generation (Takes, Candidates or Reference Pack) and the repair of the Shot, queued or running, and no other
+// job: the model call that runs is cancelled on its server by its own id, and the Shot goes back to PLANNING. Takes that were
+// made stay. It returns the ids of the cancelled jobs.
 func (c Canceller) Cancel(ctx context.Context, shotID string) ([]string, error) {
-	jobs, err := c.Queue.Cancel(ctx, domain.JobGenerate, func(raw []byte) bool {
+	match := func(raw []byte) bool {
 		var p struct {
 			ShotID string `json:"shot_id"`
 		}
 		return json.Unmarshal(raw, &p) == nil && p.ShotID == shotID
-	})
-	ids := make([]string, 0, len(jobs))
-	for _, j := range jobs {
-		ids = append(ids, j.ID)
 	}
-	if err == nil && len(ids) == 0 {
-		err = apperr.New(apperr.CodeConflict).WithCause("この Shot には、取り消せる生成（実行中・順番待ち）がありません。")
+	ids := []string{}
+	for _, kind := range []domain.JobKind{domain.JobGenerate, domain.JobRepair} {
+		jobs, err := c.Queue.Cancel(ctx, kind, match)
+		for _, j := range jobs {
+			ids = append(ids, j.ID)
+		}
+		if err != nil {
+			return ids, err
+		}
 	}
-	return ids, err
+	if len(ids) == 0 {
+		return ids, apperr.New(apperr.CodeConflict).WithCause("この Shot には、取り消せる生成・Repair（実行中・順番待ち）がありません。")
+	}
+	return ids, nil
 }

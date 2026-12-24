@@ -25,6 +25,8 @@ type ShotCardData struct {
 	Repairable map[string]bool
 	// Candidates is whether 生成 starts Prompt Candidate Generation (the Quality Policy calls for it).
 	Candidates bool
+	// Queued is whether the generate or repair job of the running Shot still waits for a worker.
+	Queued bool
 	// Judgeable holds the unjudged Takes (by ID) whose Judge run the server accepts now (domain.CheckJudge).
 	Judgeable map[string]bool
 	// WaitLabel is the badge of a Shot that is PLANNING with no Take: what it waits for (mainline.Wait.ShotLabel). "" is 生成待ち.
@@ -237,14 +239,11 @@ templ ShotCard(d ShotCardData) {
 			<span class="flex items-center gap-2 text-xs text-mute-on-soft">
 				<a href={ templ.SafeURL(inspectorURL(d.Shot.ID)) } class="underline hover:text-ink">Inspector</a>
 				<span>{ secondsText(d.Shot.Duration) }</span>
-				if d.Shot.State == domain.ShotGenerating {
-					@shotrun.State(d.Shot.ID)
+				if d.Shot.State == domain.ShotGenerating || d.Shot.State == domain.ShotRepairing {
+					@shotrun.State(d.Shot, d.Queued, shotURL(d.ProjectID, d.Shot.SceneID, d.Shot.ID), shotTarget(d.Shot.ID))
 				}
 				if d.Shot.State == domain.ShotJudging {
 					@atoms.Spinner("Judge 中")
-				}
-				if d.Shot.State == domain.ShotRepairing {
-					@atoms.Spinner("Repair 中")
 				}
 				if d.Shot.State == domain.ShotPlanning && len(d.Takes) == 0 {
 					@atoms.Badge(atoms.BadgeWarn, shotWaitLabel(d))
