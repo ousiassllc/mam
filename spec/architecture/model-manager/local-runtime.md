@@ -663,6 +663,19 @@ PR #934 の研磨 2 周で出た minor（`--skip-minor` のため未対応だっ
 
 → **実装しない**。MLX 版は「出典・ライセンス・できること」を上に記録し、画面・MCP の理由の文でも名前を挙げる（`mlx-community/MuseTalk-1.5-q4`、MIT）。実装するなら、(a) 顔の検出・貼り戻しを含む `/v1/lipsync` のエンジンの設計（face detection に mmpose を使わない形）、(b) mlx・opencv などの macOS arm64 の wheel と python-build-standalone の `aarch64-apple-darwin` の固定、(c) 実機での確認、が要る。
 
+#### 2026-12-24 の追加調査（Issue #1081。実装は変えていない）
+
+macOS は引き続き自動導入の対象外。次に実装するときの出発点として、確かめたことを残す。
+
+- **mmcv**: PyPI の `mmcv` は 2.0.1 も最新の 2.2.0 もソース配布だけ（[PyPI の JSON](https://pypi.org/pypi/mmcv/json)）。OpenMMLab の索引は今回取り直していない。
+- **MLX 版**: [`mlx-community/MuseTalk-1.5-q4`](https://huggingface.co/mlx-community/MuseTalk-1.5-q4) はコミット `ff57bd4b`（2026-06-05）のままで、MIT、中身は UNet・VAE・Whisper の encoder だけ。モデルカードは、顔の検出・貼り戻しは上流の前処理を使うと書いている。
+- **他の移植**（GitHub の API）: [`xocialize/musetalk-mlx`](https://github.com/xocialize/musetalk-mlx)（最終 push 2026-06-15、ライセンス表示なし）、[`Lulzx/fast-lipsync`](https://github.com/Lulzx/fast-lipsync)（MIT、2026-10-29）、[`dahai80/musetalk-mlx`](https://github.com/dahai80/musetalk-mlx)（Apache-2.0、2026-11-26）、[`barnent1/musetalk-mac`](https://github.com/barnent1/musetalk-mac)（NOASSERTION、2026-10-14）。
+- **上流の [PR #434](https://github.com/TMElyralab/MuseTalk/pull/434)**（2026-12-10、未マージ）: PyTorch の MPS で動かし、DWPose を外して S3FD の枠だけを使う。作者の計測（MacBook Air M5・32 GB・torch 2.15.0）は、30 秒・720x1280 で約 9.8 分、8 秒の動画のピークのメモリが 12.3 GB。顔検出は CPU のまま。Nefos Video では確かめていない。
+- **mmpose を使わない案（未実装・未検証）**: DWPose は同じ配布元に ONNX 版がある（`yzd-v/DWPose` のコミット `1a714410…` の `dw-ll_ucoco_384.onnx`、134,399,116 B、SHA-256 `724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843`、モデルカードは apache-2.0）。`onnxruntime` で動かし、`preprocessing.py` の枠の計算を Nefos Video のコードに移せば、mmcv・mmpose・mmdet なしで同じモデルの顔の点を使える見込み。MLX にしても顔検出（S3FD）と face-parse は PyTorch が要るので、MLX より PyTorch（MPS）を先に試すのがよい。
+- **macOS arm64 の部品**: `uv pip compile --python-platform aarch64-apple-darwin --python-version 3.10` で、`torch==2.5.1`・`torchvision==0.20.1`・`onnxruntime==1.19.2`・`numpy==1.23.5`（ほかは Windows 版と同じ版を優先）が解決でき、全パッケージに wheel があった（PyPI の SHA-256 と一致）。wheel の macOS の下限は最大で 12.0。Python は python-build-standalone の `cpython-3.10.22+20261009-aarch64-apple-darwin-install_only.tar.gz`（25,843,371 B、SHA-256 `02d1a66b5fe8676e6df5084f4e0b71779a4e6f1c46f192d3d3a12b7eb3a789ec`）。それより新しい 2026-10-26・2026-12-15 のリリースに 3.10 は無い。
+- **未確認**: この部品の組み合わせでの起動と生成（Linux でも Mac でも動かしていない）、MPS での動作・速度・必要なメモリ。
+
+
 ### 16.4 未確認・やっていないこと
 
 | 項目 | 状態 |
