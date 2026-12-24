@@ -18,6 +18,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 	"github.com/ousiassllc/mam/backend/internal/service/localspeech"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
 
@@ -243,7 +244,7 @@ func (s *EditorService) shotIndex(ctx context.Context, projectID, branchID strin
 		}
 		idx.byID[r.Shot.ID] = r
 		idx.scene[r.Shot.ID] = place
-		idx.labels[r.Shot.ID] = fmt.Sprintf("Scene %d · Shot %d", place+1, r.Shot.OrderIndex+1)
+		idx.labels[r.Shot.ID] = shotref.Ref{Scene: domain.Scene{OrderIndex: place}, Shot: r.Shot}.Label()
 	}
 	return idx, nil
 }

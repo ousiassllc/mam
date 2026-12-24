@@ -58,7 +58,7 @@ func (s *DirectorService) Chat(ctx context.Context, project domain.Project, targ
 	}
 	if ref != nil && ref.Scene.BranchID != "" {
 		// The Shot is on a Branch: the numbers of the message and of the Interpreter's answer are those
-		// of that Branch's story, not of the trunk (whose Scene 1 / Shot 1 is another Shot).
+		// of that Branch's story, not of the trunk (whose Scene 1 · Shot 1 is another Shot).
 		if shots, err = s.gens.StoryShots(ctx, project.ID, ref.Scene.BranchID); err != nil {
 			return nil, s.reportCommandFailure(ctx, project.ID, user.ID, outcome{}, err)
 		}

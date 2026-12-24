@@ -19,13 +19,13 @@ func FailureReason(err error) string {
 }
 
 // Summary is the chat notice of a Judge result: the verdict and the Issues.
-func Summary(shotNumber int, takeID string, res domain.JudgeResult) string {
+func Summary(shot string, takeID string, res domain.JudgeResult) string {
 	var b strings.Builder
 	verdict := "PASS"
 	if res.Result == domain.JudgeFail {
 		verdict = "FAIL"
 	}
-	fmt.Fprintf(&b, "Shot %d · Take %s の Judge 結果: %s（信頼度 %.2f）", shotNumber, textutil.ShortID(takeID), verdict, res.OverallConfidence)
+	fmt.Fprintf(&b, "%s · Take %s の Judge 結果: %s（信頼度 %.2f）", shot, textutil.ShortID(takeID), verdict, res.OverallConfidence)
 	for _, is := range res.Issues {
 		fmt.Fprintf(&b, "\n・[%s] %s", is.Severity, is.Type)
 		if is.TimeRange != "" {

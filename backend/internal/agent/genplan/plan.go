@@ -27,8 +27,8 @@ func (c Cost) Add(o Cost) Cost { return Cost{USD: c.USD + o.USD, Unknown: c.Unkn
 // Line is the plan of one Shot that has no Take and is not being made.
 type Line struct {
 	ShotID string `json:"shot_id"`
-	// Number is the 1-based position of the Shot in the Project (Scene order, then Shot order), as the screens count.
-	Number  int     `json:"number"`
+	// Label names the Shot as the screens do (shotref.Ref.Label).
+	Label   string  `json:"label"`
 	Seconds float64 `json:"seconds"`
 	// Pack is whether the Shot gets a Reference Pack (it has no Keyframe, and none was started); PackModels says which image models make it.
 	Pack       bool   `json:"pack"`

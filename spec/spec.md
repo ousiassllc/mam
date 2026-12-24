@@ -1279,9 +1279,11 @@ EXPORTED
 | Question | Brief の Subject の質問・食い違いの確認・Brief 全体の確認（「この内容でよいですか？」。生成の承認ではない）・Continue の次の方向の確認。DIRECTOR MODE の曖昧な指示の聞き返し（対象 Shot が決まらないなど）は Question カードにせず通常のテキストで返し、ユーザーは Take カードへの返信か「Scene 1 の Shot 2」のような次の発言で答える | 選択肢ボタン / 自由入力 /「AIに任せる」（Subject と Brief の確認カードには出ない） |
 | Approval | 確認ポイントの成果物（脚本・Rough Cut・Final）。v0.1.34 が出した旧「生成の承認」カードは読めるまま残る（§4.3。#1115 以降は新しく出さない）。M2 では Notes の World State 昇格提案（§9.4）も同じカードで提示する。昇格提案は非ブロッキング | 承認 / 修正を依頼（昇格提案では「修正を依頼」は却下） |
 | Keyframe | Keyframe / Reference Pack 画像 | 拡大、返信で修正指示 |
-| Take | 動画プレーヤー（Judge の Issue を時間軸のマーカーで表示）と生成の要約（モデル・解像度・秒数）。スレッドは追記のみなので、Judge が結果を保存するとサーバーはその Take のカードの更新（`card.updated`）を通知して、ライブ中のスレッドでもマーカーを描き直す。Judge 要約と Take 状態（AI Pick / 採用 / 除外）はカードには載せず、Judge が結果を保存するたびに別の発言として投稿する（「Shot N · Take X の Judge 結果: PASS/FAIL（信頼度）」と、AI Pick が変わったときの「AI Pick: Take X を採用/おすすめ」）。Take ごとの最新の状態は Take 比較で確認する | 再生、返信で指示、Take比較を開く |
+| Take | 動画プレーヤー（Judge の Issue を時間軸のマーカーで表示）と生成の要約（モデル・解像度・秒数）。スレッドは追記のみなので、Judge が結果を保存するとサーバーはその Take のカードの更新（`card.updated`）を通知して、ライブ中のスレッドでもマーカーを描き直す。Judge 要約と Take 状態（AI Pick / 採用 / 除外）はカードには載せず、Judge が結果を保存するたびに別の発言として投稿する（「Scene X · Shot Y · Take N の Judge 結果: PASS/FAIL（信頼度）」と、AI Pick が変わったときの「AI Pick: Take X を採用/おすすめ」）。Take ごとの最新の状態は Take 比較で確認する | 再生、返信で指示、Take比較を開く |
 | Progress | 生成・Repair の進捗（Judge の進捗は Shot カード側、結果は発言で通知） | なし（自動更新） |
 | Escalation | Retry Policy 上限到達などで AI が判断を求める内容。回答（選択肢ボタン / 自由入力）は記録されるだけで自動実行されない。回答後は（Project がこの回答待ちで AWAITING_APPROVAL にいたとき）REPAIRING に戻り、AI は「この判断は自動では実行されません」と返すので、ユーザーが設定の変更・Take の採用・Shot の指示の修正を画面から行う。ボタンが操作を持つ Escalation（`option_actions`）は、押すとその操作を実行して「判断を受け付けて、実行しました。」と答える。操作が実行できないとき（対象がもう無い・検査で断られるなど）は、実行した旨を答えずエラー（422）で理由を返し、**カードは開いたまま・Project の状態も変えず・この発言も記録しない**（もう一度答えられる）。同じカードへの返信は 1 件ずつ処理し、処理中に同じカードへ届いた 2 件目は 409（`ErrConflict`。操作を二重に実行しないため） | 選択肢ボタン / 自由入力 |
+
+チャットの発言・カードが Shot を指すときは、Editor・Inspector と同じ「Scene X · Shot Y」で書く（Branch の Shot は前に Branch 名が付く。#1314）。過去に保存された「Shot N」の発言・Take カードのタイトルは書き換えない。
 
 ## 23.3 補助ビュー
 

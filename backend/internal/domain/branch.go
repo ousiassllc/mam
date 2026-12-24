@@ -73,15 +73,15 @@ type BranchVersion struct {
 	CreatedAt         time.Time
 }
 
-// PointText says where the Branch starts, in the numbers of the series it hangs from ("Scene 2 / Shot 1 の後").
+// PointText says where the Branch starts, in the numbers of the series it hangs from ("Scene 2 · Shot 1 の後").
 func (b Branch) PointText() string {
 	switch b.PointType {
 	case BranchAtScene:
 		return fmt.Sprintf("Scene %d の頭", b.PointSceneNumber)
 	case BranchAtFrame:
-		return fmt.Sprintf("Scene %d / Shot %d の %.1f 秒", b.PointSceneNumber, b.PointShotNumber, b.PointOffsetSeconds)
+		return fmt.Sprintf("Scene %d · Shot %d の %.1f 秒", b.PointSceneNumber, b.PointShotNumber, b.PointOffsetSeconds)
 	}
-	return fmt.Sprintf("Scene %d / Shot %d の後", b.PointSceneNumber, b.PointShotNumber)
+	return fmt.Sprintf("Scene %d · Shot %d の後", b.PointSceneNumber, b.PointShotNumber)
 }
 
 // CleanBranchName trims a Branch name and reports whether it is usable: not empty and at most MaxBranchNameRunes characters.

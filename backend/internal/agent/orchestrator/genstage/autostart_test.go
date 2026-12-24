@@ -158,7 +158,7 @@ func TestAutoStart_AnUnknownPriceStartsAndTheOneAnnouncementSaysUnknown(t *testi
 	text := r.announcement()
 	for _, want := range []string{
 		"AUTO を選ぶことが、生成を始める同意です", "費用がかかります",
-		"Shot 3 件（Shot 1・2・3）",
+		"Shot 3 件（Scene 1 · Shot 1、Scene 1 · Shot 2、Scene 1 · Shot 3）",
 		"Reference Pack を作る Shot: 3 件", "gpt-image-2.6-flare / nano-banana",
 		"seedance-2.0（720p）", "合計最大 9 本",
 		"費用の見積: 不明", "単価が不明でも止めずに始めます",
@@ -223,7 +223,7 @@ func TestAutoStart_AnnouncesOncePerStartAndAgainOnlyForNewShots(t *testing.T) {
 	r.handle(id)
 
 	assert.Equal(t, 2, r.announcements(), "a Shot added to the plan is a new start")
-	assert.Contains(t, r.chat.notices()[len(r.chat.notices())-1], "対象: Shot 1 件（Shot 4）", "the announcement is of the Shot that is new")
+	assert.Contains(t, r.chat.notices()[len(r.chat.notices())-1], "対象: Shot 1 件（Scene 1 · Shot 4）", "the announcement is of the Shot that is new")
 }
 
 // DIRECTOR is the sure stop: a user who switches while a round is running is not billed for the Shots whose start was still ahead (review of #1115).

@@ -32,7 +32,7 @@ type Branch struct {
 	ParentID           string    `json:"parent_id,omitempty" jsonschema:"分岐点がある Branch。本線から分岐したものは空"`
 	Name               string    `json:"name"`
 	PointType          string    `json:"point_type" jsonschema:"scene, shot, frame"`
-	PointText          string    `json:"point_text" jsonschema:"画面と同じ分岐点の表記（Scene 2 / Shot 1 の後 など）"`
+	PointText          string    `json:"point_text" jsonschema:"画面と同じ分岐点の表記（Scene 2 · Shot 1 の後 など）"`
 	PointSceneID       string    `json:"point_scene_id,omitempty"`
 	PointShotID        string    `json:"point_shot_id,omitempty"`
 	PointOffsetSeconds float64   `json:"point_offset_seconds,omitempty"`
@@ -57,7 +57,7 @@ type TreeInput struct {
 // ShotOption is a Shot a Branch can be made at.
 type ShotOption struct {
 	ShotID string `json:"shot_id"`
-	Label  string `json:"label" jsonschema:"Scene 2 / Shot 1。Branch の Shot は Branch 名が前に付く"`
+	Label  string `json:"label" jsonschema:"Scene 2 · Shot 1。Branch の Shot は Branch 名が前に付く"`
 }
 
 // TreeOutput is the Branch tree page.

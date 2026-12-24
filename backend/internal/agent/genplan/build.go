@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 )
 
 // Launches are the stages of the Shots that were claimed, by Shot ID.
@@ -62,12 +63,11 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 		return Plan{}, err
 	}
 	type plannedShot struct {
-		shot   domain.Shot
-		number int
+		shot  domain.Shot
+		label string
 	}
 	var todo []plannedShot
 	var todoIDs []string
-	number := 0
 	for _, sc := range scenes {
 		shots, err := b.Plans.ListShots(ctx, sc.ID)
 		if err != nil {
@@ -78,12 +78,11 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 			return Plan{}, err
 		}
 		for _, shot := range shots {
-			number++
 			plan.Exists[shot.ID] = true
 			if !planned(shot, takes[shot.ID], launches[shot.ID]) {
 				continue
 			}
-			todo = append(todo, plannedShot{shot, number})
+			todo = append(todo, plannedShot{shot, shotref.Ref{Scene: sc, Shot: shot}.Label()})
 			todoIDs = append(todoIDs, shot.ID)
 		}
 	}
@@ -97,7 +96,7 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 	for _, p := range todo {
 		shot := p.shot
 		plan.ShotSpent[shot.ID] = spends[shot.ID]
-		line := Line{ShotID: shot.ID, Number: p.number, Seconds: shot.Duration}
+		line := Line{ShotID: shot.ID, Label: p.label, Seconds: shot.Duration}
 		if _, started := launches[shot.ID][genapprovalrepo.StageReferencePack]; !started && !hasKeyframe(shot) {
 			line.Pack, line.PackModels, line.PackCost = true, packModels, pack
 			plan.PackImageModels = packModels

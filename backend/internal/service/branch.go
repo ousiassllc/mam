@@ -54,7 +54,7 @@ type BranchTree struct {
 // BranchShotOption is a Shot a Branch can be made at, labelled by where it lies.
 type BranchShotOption struct {
 	ShotID string
-	// Label is "Scene 2 / Shot 1", prefixed with the Branch name for the Shot of a Branch.
+	// Label is "Scene 2 · Shot 1", prefixed with the Branch name for the Shot of a Branch.
 	Label string
 }
 
@@ -95,37 +95,11 @@ func (s *BranchService) Tree(ctx context.Context, projectID string) (BranchTree,
 	if err != nil {
 		return BranchTree{}, err
 	}
-	names := make(map[string]string, len(branches))
-	for _, b := range branches {
-		names[b.ID] = b.Name
-	}
 	tree := BranchTree{Project: project, Roots: buildTree(branches), Branches: branches}
 	for _, sh := range shots {
-		label := fmt.Sprintf("Scene %d / Shot %d", sh.Scene.OrderIndex+1, sh.Shot.OrderIndex+1)
-		if sh.Scene.BranchID != "" {
-			label = names[sh.Scene.BranchID] + ": " + label
-		}
-		tree.Shots = append(tree.Shots, BranchShotOption{ShotID: sh.Shot.ID, Label: label})
+		tree.Shots = append(tree.Shots, BranchShotOption{ShotID: sh.Shot.ID, Label: sh.Label()})
 	}
 	return tree, nil
-}
-
-// buildTree nests the Branches (oldest first) under the Branch their Branch Point lies in.
-func buildTree(branches []domain.Branch) []*BranchNode {
-	nodes := make(map[string]*BranchNode, len(branches))
-	for _, b := range branches {
-		nodes[b.ID] = &BranchNode{Branch: b}
-	}
-	var roots []*BranchNode
-	for _, b := range branches {
-		n := nodes[b.ID]
-		if parent, ok := nodes[b.ParentID]; ok && b.ParentID != "" {
-			parent.Children = append(parent.Children, n)
-			continue
-		}
-		roots = append(roots, n)
-	}
-	return roots
 }
 
 // Detail returns the Branch page.
@@ -304,126 +278,4 @@ func branchMadeError(err error) error {
 		return &AIError{Reason: "Branch は作成しましたが、最初の Shot を計画できませんでした: " + ai.Reason, Err: ai.Err}
 	}
 	return err
-}
-
-// Update renames the Branch and/or points it at another World State version of its own series
-// (PUT /branches/:id); the change is appended to branch_version. Neither given is a ValidationError.
-func (s *BranchService) Update(ctx context.Context, branchID string, name, worldStateVersion *string) (BranchDetail, error) {
-	if name == nil && worldStateVersion == nil {
-		return BranchDetail{}, invalid("", "変更する名前か World State のバージョンを指定してください")
-	}
-	var change repository.BranchChange
-	if worldStateVersion != nil {
-		n, err := strconv.Atoi(strings.TrimSpace(*worldStateVersion))
-		if err != nil || n < 1 {
-			return BranchDetail{}, invalid("world_state_version", "World State のバージョンは 1 以上の整数で指定してください")
-		}
-		change.WorldStateVersion = &n
-	}
-	if name != nil {
-		clean, ok := domain.CleanBranchName(*name)
-		if !ok {
-			return BranchDetail{}, invalid("name", "Branch の名前は %d 文字以内で入力してください", domain.MaxBranchNameRunes)
-		}
-		change.Name = &clean
-	}
-	branch, err := s.branches.Update(ctx, branchID, change)
-	switch {
-	case errors.Is(err, repository.ErrVersionNotFound):
-		return BranchDetail{}, invalid("world_state_version", "この Branch にそのバージョンの World State はありません")
-	case err != nil:
-		return BranchDetail{}, notFound(err)
-	}
-	return s.detail(ctx, branch)
-}
-
-// Fork makes count Branches at the Shot for a direction of the chat ("このカットから別展開を3つ作って")
-// and reports what happened, one line per Branch. directions are the developments the user named;
-// the AI proposes the rest (the NEXT candidates of Continue). With generation configured every
-// Branch gets its first Shot planned and generated (one the AI could propose no development for is
-// left to its own choice); without it the Branches are made empty. count is capped at domain.MaxBranchesPerRequest.
-func (s *BranchService) Fork(ctx context.Context, ref repository.ShotRef, typ domain.BranchPointType, count int, directions []string) ([]string, error) {
-	count = min(max(count, 1), domain.MaxBranchesPerRequest)
-	if !typ.Valid() {
-		typ = domain.BranchAtShot
-	}
-	directions = append([]string{}, directions[:min(len(directions), count)]...)
-	for i := range directions {
-		directions[i] = clipInstruction(directions[i]) // the chat's text is not a form field: cut, as the single-Shot commands do
-	}
-	if len(directions) < count && s.canContinue() {
-		// the Branches continue from the fork: the Shot proposed from is the last one at or before it, and
-		// later Shots of the series are not part of their story
-		in, err := s.continues.branchInput(ctx, ref, typ, ref.Scene.BranchID)
-		if err != nil {
-			return nil, err
-		}
-		proposal, err := s.continues.agent.Propose(ctx, in)
-		if err != nil {
-			return nil, aiError(err)
-		}
-		for _, c := range proposal.Candidates {
-			if len(directions) == count {
-				break
-			}
-			directions = append(directions, clipInstruction(c))
-		}
-	}
-	if s.canContinue() {
-		// the directions the AI proposed too: a forbidden one stops the request before the first Branch
-		if err := s.checkDirections(ctx, ref.ProjectID, directions...); err != nil {
-			return nil, err
-		}
-	}
-	var lines []string
-	for i := range count {
-		in := BranchInput{PointType: typ}
-		if i < len(directions) {
-			if s.canContinue() {
-				in.Direction = directions[i]
-			} else {
-				in.Name = domain.TruncateBranchName(directions[i]) // nothing can be generated: the direction only names the Branch (cut to length like a Direction)
-			}
-		}
-		d, err := s.create(ctx, ref.Shot.ID, in, s.canContinue())
-		if err != nil {
-			line, fatal := forkFailure(err)
-			if fatal != nil {
-				return lines, fatal
-			}
-			lines = append(lines, line)
-			continue
-		}
-		lines = append(lines, forkLine(d))
-	}
-	return lines, nil
-}
-
-// checkDirections returns ErrBrandViolation when a direction contains a forbidden expression of a
-// LOCK Brand constraint (spec §23: before anything is generated or made).
-func (s *BranchService) checkDirections(ctx context.Context, projectID string, directions ...string) error {
-	return checkBrandTexts(ctx, s.brands, projectID, directions...)
-}
-
-func forkLine(d BranchDetail) string {
-	line := fmt.Sprintf("Branch「%s」を %s から作成しました。", d.Branch.Name, d.Branch.PointText())
-	if d.Started {
-		return line + "最初の Shot の生成を始めました。"
-	}
-	return line
-}
-
-// forkFailure turns an error of one Branch into a line for the thread, or returns it as fatal when
-// the user cannot act on it.
-func forkFailure(err error) (string, error) {
-	var ai *AIError
-	switch {
-	case errors.As(err, &ai):
-		return ai.Reason, nil
-	case errors.Is(err, ErrBudgetExceeded):
-		return "予算上限を超えるため、Branch の最初の Shot は生成しませんでした（Branch は作成済みです）。", nil
-	case errors.Is(err, ErrBusy), errors.Is(err, ErrUnavailable):
-		return "Branch の最初の Shot を生成できませんでした（Branch は作成済みです）。", nil
-	}
-	return "", err
 }
