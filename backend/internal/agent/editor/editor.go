@@ -66,6 +66,8 @@ type ShotFacts struct {
 	TakeReady bool
 	// Dialogue is the line the Shot speaks ("speaker: text"; "" for a silent Shot).
 	Dialogue string
+	// Texts are the required texts the storyboard frame of the Shot shows.
+	Texts []textel.Required
 	// HasProduct is true when the product is in the Shot (its Canonical Shot Spec names one).
 	HasProduct bool
 	// EditingFixed is true when the Shot's Editing parameter is MANUAL or LOCK (spec/spec.md §6):

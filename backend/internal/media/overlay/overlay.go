@@ -44,8 +44,7 @@ func Filters(dir string, i int, caption string, texts []textel.Element, w, h int
 		}
 		fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:line_spacing=%d:x=(w-text_w)/2:y=h-text_h-%d",
 			filter, size, textStyle, size/4, size/6, h/12)
-		// The top of the caption's box: the elements at the bottom go above it.
-		floor = h - h/12 - (strings.Count(wrapped, "\n")+1)*(size*3/2) - size/4
+		floor = captionTop(size, wrapped, h)
 	}
 	blocks, _ := textel.Layout(texts, w, h, floor)
 	safe := textel.SafeArea(w, h)
@@ -184,4 +183,21 @@ func layoutCaption(text string, w, h int) (size int, wrapped string) {
 			return size, wrapped
 		}
 	}
+}
+
+// captionTop is the top of the caption's box: the elements at the bottom go above it.
+func captionTop(size int, wrapped string, h int) int {
+	return h - h/12 - (strings.Count(wrapped, "\n")+1)*(size*3/2) - size/4
+}
+
+// Fits reports whether Filters draws the text elements of a cut with this caption inside the safe area of a w x h
+// picture, none over another.
+func Fits(caption string, texts []textel.Element, w, h int) bool {
+	floor := h
+	if text := strings.TrimSpace(caption); text != "" {
+		size, wrapped := layoutCaption(text, w, h)
+		floor = captionTop(size, wrapped, h)
+	}
+	_, fits := textel.Layout(texts, w, h, floor)
+	return fits
 }

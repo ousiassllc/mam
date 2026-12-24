@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/textutil"
 )
 
@@ -22,7 +23,7 @@ var constraintPhrases = map[string]string{
 }
 
 // negativeTerms are what every prompt asks the model to avoid.
-var negativeTerms = []string{"blurry", "distorted face", "extra fingers", "warped text", "flickering", "watermark", "subtitles"}
+var negativeTerms = []string{"blurry", "distorted face", "extra fingers", "warped text", "flickering", "watermark", "subtitles", "captions", "overlaid text"}
 
 // Fit joins body and tail and keeps the tail whole: when the result would exceed limit, the body is
 // shortened. The tail holds what the model must not lose (the Constraints, the Avoid list); the
@@ -56,7 +57,7 @@ func Fold(prompt, negative string) string {
 func AvoidSentence(avoid []string) string { return " Avoid: " + strings.Join(avoid, ", ") + "." }
 
 // Describe writes the spec as prose. It returns the prompt without its Constraints, the Constraints
-// sentence (empty when there is none; " Constraints: ..." with its leading space) and the things to avoid.
+// sentence (" Constraints: ..." with its leading space; it always holds the standard text constraints) and the things to avoid.
 func Describe(s domain.ShotSpec, seconds float64, hasImages bool) (body, constraints string, avoid []string) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s.", strings.TrimRight(strings.TrimSpace(s.ShotObjective), ". "))
@@ -139,10 +140,9 @@ func Describe(s domain.ShotSpec, seconds float64, hasImages bool) (body, constra
 			must = append(must, humanize(c))
 		}
 	}
-	if len(must) > 0 {
-		constraints = fmt.Sprintf(" Constraints: %s.", strings.Join(must, "; "))
-	}
-	return b.String(), constraints, avoid
+	// Every clip, whatever its spec says: text is laid over it in editing.
+	must = append(must, textel.NoTextDirective, textel.SafeAreaDirective)
+	return b.String(), fmt.Sprintf(" Constraints: %s.", strings.Join(must, "; ")), avoid
 }
 
 func humanize(s string) string { return strings.TrimSpace(strings.ReplaceAll(s, "_", " ")) }
