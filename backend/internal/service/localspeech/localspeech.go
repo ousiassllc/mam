@@ -203,7 +203,7 @@ func Reason(err error) (string, bool) {
 	case errors.As(err, &um):
 		return um.UserMessage(), true
 	case errors.Is(err, localvoice.ErrUnknownProvider):
-		return "声のプロバイダーが正しくありません（elevenlabs か local を指定してください）", true
+		return "声のプロバイダーが正しくありません（elevenlabs・fal・replicate・openrouter・local・irodori のどれかを指定してください）", true
 	case errors.Is(err, localvoice.ErrUnknownLipSyncProvider):
 		return "口パクのプロバイダーが正しくありません（synclabs か local を指定してください）", true
 	}
