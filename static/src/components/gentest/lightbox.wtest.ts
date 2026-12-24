@@ -50,6 +50,10 @@ describe('the enlarged view of an input image (spec/components/gentest-screen.md
     thumb(0).click();
     expect(count()).to.equal('1 / 3');
     expect(q('[data-gt-lightbox-count]').getAttribute('aria-live')).to.equal('polite');
+    expect(image().alt, 'the enlarged image is named like its thumbnail').to.equal(
+      thumb(0).getAttribute('data-tooltip'),
+    );
+    expect(image().alt).to.not.equal('');
     expect(prev().disabled).to.equal(true);
     next().click();
     expect(count()).to.equal('2 / 3');
