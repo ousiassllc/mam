@@ -34,6 +34,9 @@ type Options struct {
 	// Prepare, when set, runs before every call of a model of a registered endpoint (the bundled ComfyUI is
 	// started here when it is not running). A failure is the failure of the call.
 	Prepare PrepareFunc
+	// Unresponsive, when set, is told that the ComfyUI of an endpoint stopped answering (localcfg.UnresponsiveError). It
+	// MUST NOT block.
+	Unresponsive func(endpoint string)
 }
 
 // Build returns the backends of cfg. A model of an endpoint that cannot be built (a bad base URL) is
@@ -58,6 +61,9 @@ func Build(cfg modeladapter.Config, keys credential.Store, o Options) modeladapt
 			continue
 		}
 		c.PollEvery = o.PollEvery
+		if o.Unresponsive != nil {
+			c.OnUnresponsive = func() { o.Unresponsive(name) }
+		}
 		clients[name] = c
 	}
 	for key, m := range cfg.LocalModels {

@@ -119,7 +119,9 @@ type Engine struct {
 	State        string
 	URL          string
 	ProcessError string
-	AutoStart    bool
+	// Recovery is what the latest automatic restart of an engine that stopped answering did ("" when there was none).
+	Recovery  string
+	AutoStart bool
 
 	Install *Progress
 	// Job is the install job the card reports on (running, or one that just ended): a polling card carries it, so that how

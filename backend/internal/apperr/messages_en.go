@@ -20,6 +20,12 @@ var messagesEn = map[string]string{ //nolint:gosec // texts of errors (they say 
 	"timeout.cause":  "The other side did not answer in time.",
 	"timeout.remedy": "Wait a while and try again. A cloud model may keep generating on the other side and be billed.",
 
+	"comfyui_unresponsive.cause":  "The local ComfyUI did not answer for {after}, so the generation was given up.",
+	"comfyui_unresponsive.remedy": "The bundled ComfyUI is restarted automatically (the model manager shows the result). Check and restart an external ComfyUI, then run it again.",
+
+	"gpu_not_freed.cause":  "The {service} of this PC could not be stopped or unloaded before the generation, so the GPU memory was not freed.",
+	"gpu_not_freed.remedy": "Stop {service} under \"Local LLM\" in the model manager, then run it again.",
+
 	"stalled.cause":  "The local generation showed no progress for {after} and was stopped.",
 	"stalled.remedy": "Check that ComfyUI has not stopped. If a heavy model shows no progress for long, raise the timeout (the time without progress before stopping) of the endpoint in Settings.",
 

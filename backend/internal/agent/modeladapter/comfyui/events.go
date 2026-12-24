@@ -136,7 +136,12 @@ func (b *Backend) listen(ctx context.Context, clientID string, t *tracker) (stop
 	if err != nil || b.Client.Sockets == nil {
 		return func() {}
 	}
-	conn, _, err := websocket.Dial(ctx, target, &websocket.DialOptions{HTTPClient: b.Client.Sockets, HTTPHeader: toHeader(header)})
+	dctx, stopDial := ctx, context.CancelFunc(func() {})
+	if b.Client.Unresponsive > 0 {
+		dctx, stopDial = context.WithTimeout(ctx, min(b.Client.Unresponsive, 30*time.Second))
+	}
+	defer stopDial()
+	conn, _, err := websocket.Dial(dctx, target, &websocket.DialOptions{HTTPClient: b.Client.Sockets, HTTPHeader: toHeader(header)})
 	if err != nil {
 		return func() {}
 	}

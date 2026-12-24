@@ -8,6 +8,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/commercial"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/shotrun"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 	"github.com/ousiassllc/mam/backend/internal/web/selector"
 )
@@ -208,8 +209,7 @@ func storyboardRows(f domain.ShotStoryboard) [][2]string {
 	return rows
 }
 
-// ShotCard is a Shot of the selected Scene: its objective, duration and state. Selecting it
-// opens the storyboard frame; its Takes are listed below.
+// ShotCard is a Shot of the selected Scene (objective, duration, state); selecting it opens the storyboard frame, its Takes are below.
 templ ShotCard(d ShotCardData) {
 	<li
 		id={ "shot-" + d.Shot.ID }
@@ -238,7 +238,7 @@ templ ShotCard(d ShotCardData) {
 				<a href={ templ.SafeURL(inspectorURL(d.Shot.ID)) } class="underline hover:text-ink">Inspector</a>
 				<span>{ secondsText(d.Shot.Duration) }</span>
 				if d.Shot.State == domain.ShotGenerating {
-					@atoms.Spinner("生成中")
+					@shotrun.State(d.Shot.ID)
 				}
 				if d.Shot.State == domain.ShotJudging {
 					@atoms.Spinner("Judge 中")
@@ -263,6 +263,7 @@ templ ShotCard(d ShotCardData) {
 		if d.Selected && !d.Shot.State.Busy() {
 			@ShotActions(d.Shot.ID, shotName(d.Shot), domain.CanContinue(d.Shot.State, d.Takes), d.Candidates)
 		}
+		@shotrun.Cancel(d.Shot, shotName(d.Shot), shotActionURL(d.Shot.ID, "generate", "cancel"), shotTarget(d.Shot.ID))
 		if showsProgressPlayer(d.Shot) {
 			<mam-video-player class="mt-2 block" ws-url={ shotProgressURL(d.Shot.ID) }></mam-video-player>
 		}

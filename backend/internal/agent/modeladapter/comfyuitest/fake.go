@@ -46,6 +46,9 @@ type Fake struct {
 	OutputBody []byte
 	// FailWith, when set, makes the prompt end in an execution_error with this message.
 	FailWith string
+	// MuteAfterPrompt makes the server answer nothing once it has accepted a prompt (a hung ComfyUI): every later
+	// request waits until the client gives up.
+	MuteAfterPrompt bool
 	// NoSocket makes /ws answer 404.
 	NoSocket bool
 	// CancelStatus is the status of POST /api/jobs/<id>/cancel (0: 200).
@@ -79,6 +82,14 @@ func (f *Fake) record(r *http.Request) {
 
 func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 	f.record(r)
+	f.mu.Lock()
+	mute := f.MuteAfterPrompt && len(f.submitted) > 0
+	f.mu.Unlock()
+	if mute {
+		_, _ = io.Copy(io.Discard, r.Body) // the server sees the client leave only once the body is read
+		<-r.Context().Done()
+		return
+	}
 	if f.serveServer(w, r) {
 		return
 	}

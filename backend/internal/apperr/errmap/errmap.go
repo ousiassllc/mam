@@ -103,8 +103,10 @@ func detailOf(err error) string {
 // classify is the table of the typed failures, in the order they are told apart: what says exactly what happened first, the
 // HTTP status of a vendor last (a ComfyUI that failed on the GPU answers 422 with the reason in the message).
 func classify(err error) *apperr.Error {
+	if e := gpuFailure(err); e != nil {
+		return e
+	}
 	var (
-		te           *localcfg.TimeoutError
 		fetchNoSpace *fetch.NoSpaceError
 		lost         *fetch.ConnectionLostError
 	)
@@ -117,8 +119,6 @@ func classify(err error) *apperr.Error {
 		return apperr.New(apperr.CodeKeyMissing).With("service", "{{key_missing.elevenlabs}}")
 	case localllm.IsUnreachable(err):
 		return apperr.New(apperr.CodeLocalLLMDown)
-	case errors.As(err, &te):
-		return localTimeout(te)
 	case errors.Is(err, modeladapter.ErrTimeLimit):
 		return apperr.New(apperr.CodeTimeout)
 	case modeladapter.RateLimited(err): // before the breaker: the 429 that opened it is the cause the user can act on

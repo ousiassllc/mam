@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 
@@ -50,6 +51,7 @@ func newOllama(t *testing.T, loaded ...string) *ollama {
 				return
 			}
 			o.unloaded = append(o.unloaded, body.Model)
+			o.loaded = slices.DeleteFunc(o.loaded, func(m string) bool { return m == body.Model })
 			_, _ = io.WriteString(w, `{"done":true,"done_reason":"unload"}`)
 		default:
 			http.NotFound(w, r)

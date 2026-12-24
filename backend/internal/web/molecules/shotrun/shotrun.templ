@@ -1,0 +1,33 @@
+// Package shotrun is what a Shot card shows of the generation that runs for it (spec/architecture/local-models.md §4.12, §4.13).
+package shotrun
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+)
+
+// State is the state of a generating Shot: it runs, or it waits for its turn on the GPU.
+templ State(shotID string) {
+	if gpugate.Default.Waiting(shotID) {
+		@atoms.Badge(atoms.BadgeWarn, "GPU 順番待ち")
+	} else {
+		@atoms.Spinner("生成中")
+	}
+}
+
+// Cancel is the button that cancels the generation of a Shot while it is GENERATING; its answer replaces the card (target).
+templ Cancel(shot domain.Shot, subject, url, target string) {
+	if shot.State == domain.ShotGenerating {
+		<div class="mt-2">
+			@atoms.ButtonFor(atoms.ToneNeutral, "生成を取り消す", subject, templ.Attributes{
+				"type":            "button",
+				"hx-post":         url,
+				"hx-target":       target,
+				"hx-swap":         "outerHTML",
+				"hx-disabled-elt": "this",
+				"hx-confirm":      "この Shot の生成を取り消しますか？ 作成済みの Take は残ります。",
+			})
+		</div>
+	}
+}

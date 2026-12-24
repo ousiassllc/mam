@@ -62,6 +62,9 @@ type Endpoint struct {
 	// TimeoutSeconds bounds one call (0: 10800 for ComfyUI, 900 for an OpenAI-compatible server). For a ComfyUI
 	// endpoint it is how long a job may show no progress, not its whole run (see StallLimit and CallLimit).
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
+	// UnresponsiveSeconds bounds how long a ComfyUI server may answer nothing before the job is given up
+	// (0: DefaultUnresponsiveSeconds; ComfyUI only).
+	UnresponsiveSeconds int `json:"unresponsive_seconds,omitempty"`
 }
 
 // Concurrency is MaxConcurrency with the default applied.
@@ -144,6 +147,9 @@ func ValidateEndpoint(name string, e Endpoint) []error {
 	}
 	if e.TimeoutSeconds < 0 || e.TimeoutSeconds > MaxTimeoutSeconds {
 		problem(FieldTimeoutSeconds, nil, fmt.Sprintf("timeout_seconds must be within 0-%d", MaxTimeoutSeconds))
+	}
+	if e.UnresponsiveSeconds < 0 || e.UnresponsiveSeconds > MaxTimeoutSeconds {
+		problem(FieldUnresponsiveSeconds, nil, fmt.Sprintf("unresponsive_seconds must be within 0-%d", MaxTimeoutSeconds))
 	}
 	return errs
 }

@@ -22,6 +22,12 @@ var messagesJa = map[string]string{ //nolint:gosec // texts of errors (they ment
 	"timeout.cause":  "相手の応答が時間内に返りませんでした。",
 	"timeout.remedy": "しばらく待ってからもう一度試してください。クラウドのモデルは、相手側では生成が続き、課金される場合があります。",
 
+	"comfyui_unresponsive.cause":  "ローカルの ComfyUI が {after} のあいだ応答しなかったため、生成を打ち切りました。",
+	"comfyui_unresponsive.remedy": "同梱の ComfyUI は自動で再起動します（結果はモデルマネージャーで確認できます）。外部の ComfyUI は、そのプロセスを確かめて再起動してから、もう一度実行してください。",
+
+	"gpu_not_freed.cause":  "生成の前に、この PC の {service} を止められず（降ろせず）、GPU のメモリを空けられませんでした。",
+	"gpu_not_freed.remedy": "モデルマネージャーの「ローカル LLM」で {service} を停止してから、もう一度実行してください。",
+
 	"stalled.cause":  "ローカルの生成が{after}のあいだ進まなかったため打ち切りました。",
 	"stalled.remedy": "ComfyUI が止まっていないか確かめてください。重いモデルで進みの出ない処理が続く場合は、設定画面の接続先でタイムアウト（進みが止まってから打ち切るまでの時間）を延ばしてください。",
 

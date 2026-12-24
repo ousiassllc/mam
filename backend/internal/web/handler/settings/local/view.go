@@ -46,7 +46,7 @@ func SectionData(svc *service.Service) view.Data {
 	for _, e := range v.Endpoints {
 		d.Endpoints = append(d.Endpoints, view.Endpoint{
 			Name: e.Name, Kind: string(e.Kind), KindLabel: kindLabel(e.Kind), BaseURL: e.BaseURL,
-			MaxConcurrency: e.MaxConcurrency, TimeoutSeconds: e.TimeoutSeconds,
+			MaxConcurrency: e.MaxConcurrency, TimeoutSeconds: e.TimeoutSeconds, Unresponsive: e.UnresponsiveSeconds,
 			Key: view.Key{Configured: e.Key.Configured, LastChars: e.Key.LastChars, Unavailable: e.Key.Unavailable}, Models: byEndpoint[e.Name],
 			NoPage: e.Name == service.ReservedEndpointName,
 		})

@@ -290,12 +290,23 @@ func EndpointModal(f EndpointForm, errMsg string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p id=\"local-endpoint-timeout-help\" class=\"max-w-prose text-sm text-ink\">ComfyUI は進みが止まってから数えます。空: ComfyUI 10800・互換 900。</p></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p id=\"local-endpoint-timeout-help\" class=\"max-w-prose text-sm text-ink\">ComfyUI は進みが止まってから数えます。空: ComfyUI 10800・互換 900。</p></div><div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"local-endpoint-unresponsive\">応答なしで打ち切る（秒）</label>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = atoms.Input(atoms.FieldMd, "w-32", templ.Attributes{
+				"id": "local-endpoint-unresponsive", "name": FieldUnresponsive, "type": "number", "min": "1", "step": "1", "value": f.Unresponsive,
+				"aria-describedby": "local-endpoint-unresponsive-help",
+			}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<p id=\"local-endpoint-unresponsive-help\" class=\"max-w-prose text-sm text-ink\">ComfyUI だけ。何も応答が無い時間の上限です。空: 300。</p></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if !f.Edit {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"local-endpoint-key-input\">API キー（任意）</label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"local-endpoint-key-input\">API キー（任意）</label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -306,12 +317,12 @@ func EndpointModal(f EndpointForm, errMsg string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p id=\"local-endpoint-key-help\" class=\"text-sm text-mute\">保存後は設定済みかどうかと末尾 4 文字だけを表示します。</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<p id=\"local-endpoint-key-help\" class=\"text-sm text-mute\">保存後は設定済みかどうかと末尾 4 文字だけを表示します。</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div id=\"local-form-test\" role=\"status\" aria-live=\"polite\" class=\"min-h-5\" data-testid=\"local-form-test\"></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div id=\"local-form-test\" role=\"status\" aria-live=\"polite\" class=\"min-h-5\" data-testid=\"local-form-test\"></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -354,7 +365,7 @@ func EndpointModal(f EndpointForm, errMsg string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
