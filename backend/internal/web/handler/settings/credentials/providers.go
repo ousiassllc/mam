@@ -29,7 +29,8 @@ var providerInfo = map[string]info{
 	"topaz":      {"動画のアップスケール・コマ補間（Topaz Video API。有料クラウド。単発生成の「動画を大きくする・滑らかにする」で使う）", "https://account.topazlabs.com/manage-api"},
 	"elevenlabs": {"音声（TTS・Music・SFX）", "https://elevenlabs.io/app/api/api-keys"},
 	"synclabs":   {"Lip Sync", ""},
-	"typesafe":   {"Repair の前段選別（Jev）", ""},
+	"typesafe":   {"判断モデル（Jev）と Repair の Jev 計測。「テキスト生成（LLM）」の判断モデルで TypeSafe を選んだときに使う", ""},
+	"cloudflare": {"判断モデル（Cloudflare Workers AI の Clef・Jev）。API トークン（Workers AI の Read と Edit）。アカウント ID は判断モデルの設定に入れる", "https://dash.cloudflare.com/?to=/:account/ai/workers-ai"},
 }
 
 func (i info) apply(v *view.ProviderView) {

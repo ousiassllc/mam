@@ -8,6 +8,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing"
+	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/judge"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
@@ -62,6 +63,8 @@ type Deps struct {
 	Judge judge.Config
 	// Jev is the TypeSafe Jev client of the Repair Agent's shadow run. Nil: no shadow run.
 	Jev repair.Shadow
+	// Decisions are the decision models of the roles (decision.json). Nil: no role is assigned.
+	Decisions *decision.Client
 	// Audio are the vendors of the Audio Director: ElevenLabs (TTS, cloned voices, Music, Sound Effects) and Sync Labs (Lip Sync). It needs Audio.Speech and Media; a missing Music / Sounds / LipSync leaves that layer out.
 	Audio         audiodirector.Providers
 	AudioSettings *audiosettings.Service // the saved audio providers (the settings screen and MCP write them)

@@ -33,6 +33,7 @@ var providers = []provider{
 	{"elevenlabs", "ElevenLabs", []string{"elevenlabs", "eleven labs", "イレブンラボ"}},
 	{"synclabs", "Sync Labs", []string{"sync labs", "synclabs", "sync.so", "シンクラボ"}},
 	{"typesafe", "TypeSafe（Jev）", []string{"typesafe", "jev", "タイプセーフ"}},
+	{"cloudflare", "Cloudflare（Workers AI）", []string{"cloudflare", "workers ai", "クラウドフレア"}},
 }
 
 // providerOf finds the provider the text names: its ID, its label or one of its names. The longest name found wins ("Kling 4.0" is not "Kling"); false when none is named

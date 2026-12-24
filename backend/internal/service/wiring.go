@@ -16,6 +16,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/orchestrator"
 	"github.com/ousiassllc/mam/backend/internal/agent/orchestrator/genstage"
 	"github.com/ousiassllc/mam/backend/internal/agent/repair"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/router"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/bgwork"
 	"github.com/ousiassllc/mam/backend/internal/characterdraft"
@@ -192,7 +193,7 @@ func (w *wiring) wireGeneration() {
 	progress := relay.New(w.notifyProgress)
 	w.generations.gen = generation.New(generation.Deps{
 		Generations: w.r.gens, World: w.r.world, Notes: w.r.notes, Projects: w.c.projects, Policies: w.r.policies, FreeBytes: d.FreeBytes, Assets: w.c.assets, Chat: w.chat, Jobs: d.Jobs,
-		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media, Supplied: suppliedrepo.New(d.DB),
+		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media, Supplied: suppliedrepo.New(d.DB), Decisions: d.Decisions,
 		Notify: progress.Notify,
 		Select: func(ctx context.Context, id string) error { _, err := w.takes.Select(ctx, id); return err },
 	})
@@ -217,6 +218,7 @@ func (w *wiring) wireRepair() {
 	if d.Media != nil { // splicing a Partial Regeneration into its Take needs ffmpeg
 		repairDeps.Splicer, repairDeps.Judge = ffgate.Splicer{Splicer: w.takes, Tools: d.Media}, w.judges.runner
 	}
+	repairDeps.Router = &router.Front{Decisions: d.Decisions, Look: w.generations.gen.ReviewImages, Logger: w.logger}
 	w.repairs.agent = repair.New(repairDeps)
 	// Not resumable: a repair costs money, so an interrupted one is failed, not repeated.
 	d.Jobs.Register(domain.JobRepair, w.repairs.agent.Handle, false)

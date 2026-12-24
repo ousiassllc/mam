@@ -76,6 +76,13 @@ func Load(ctx context.Context, store Store, images *refimage.Reader, projectID s
 	return s, nil
 }
 
+// Fresh makes the set resolve no image that was made before (the World State images and the end frame), only what
+// the client supplied or the user pinned from the Library.
+func (s *Set) Fresh() {
+	s.World = domain.WorldContext{}
+	s.Pinned = slices.DeleteFunc(s.Pinned, func(r domain.Reference) bool { return r.LibraryItem == "" })
+}
+
 // role names the World State slots that hold the asset.
 func role(id string, w domain.WorldContext) string {
 	var roles []string

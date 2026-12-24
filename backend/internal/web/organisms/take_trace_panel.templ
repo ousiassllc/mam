@@ -50,7 +50,7 @@ templ TakeTracePanel(t domain.TakeTrace) {
 						<li class="flex flex-wrap items-center gap-2">
 							@atoms.Badge(atoms.BadgeNeutral, r.Label())
 							<span>{ r.Name }</span>
-							<span class="text-xs text-mute">{ string(r.Model) + r.Use.Suffix() }</span>
+							<span class="text-xs text-mute">{ string(r.Model) + r.Use.Suffix() + r.Review.Suffix() }</span>
 						</li>
 					}
 				</ul>

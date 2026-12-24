@@ -17,6 +17,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/credential/probe"
 	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/decisionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/modelsettings"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/settings/settingshttp"
@@ -32,6 +33,25 @@ type Keys struct {
 	// Models holds the choice of the API provider of the cloud video models (models.json: video_provider). Nil leaves the choice out: the
 	// cards are those of the official provider.
 	Models *modelsettings.Service
+	// Decisions are the decision models: a provider they use shows its card under any API provider. Optional.
+	Decisions *decisionsettings.Service
+}
+
+// decisionProviders are the providers the decision models are assigned to.
+func (k Keys) decisionProviders(c *gin.Context) []string {
+	if k.Decisions == nil {
+		return nil
+	}
+	cfg, err := k.Decisions.Config()
+	if err != nil {
+		_ = c.Error(err)
+		return nil
+	}
+	var out []string
+	for _, r := range cfg.Roles {
+		out = append(out, r.Primary.Provider, r.Fallback.Provider)
+	}
+	return out
 }
 
 const (
@@ -63,10 +83,10 @@ func Data(c *gin.Context, k Keys) view.Data {
 	statuses, err := k.Svc.Status()
 	if err != nil {
 		_ = c.Error(err)
-		return view.Data{Unavailable: true, Providers: providerViews(k, visible(unknownStatuses(), selectedProvider(c, k)))}
+		return view.Data{Unavailable: true, Providers: providerViews(k, visible(unknownStatuses(), selectedProvider(c, k), k.decisionProviders(c)))}
 	}
 	choice, selected := providerChoice(c, k, statuses)
-	return view.Data{Providers: providerViews(k, visible(statuses, selected)), Provider: choice}
+	return view.Data{Providers: providerViews(k, visible(statuses, selected, k.decisionProviders(c))), Provider: choice}
 }
 
 // unknownStatuses are the providers without a state (the key store cannot be read): every card is "未設定" and cannot be edited.
@@ -201,7 +221,7 @@ func unreadable(c *gin.Context, k Keys, status int, notice string, statusErr err
 	_ = c.Error(statusErr)
 	c.Header("HX-Retarget", "#credential-panel")
 	c.Header("HX-Reswap", "outerHTML")
-	settingshttp.Render(c, status, view.Panel(view.Data{Unavailable: true, Notice: notice, Providers: providerViews(k, visible(unknownStatuses(), selectedProvider(c, k)))}))
+	settingshttp.Render(c, status, view.Panel(view.Data{Unavailable: true, Notice: notice, Providers: providerViews(k, visible(unknownStatuses(), selectedProvider(c, k), k.decisionProviders(c)))}))
 }
 
 // providerModelsOOB redraws the list of how the chosen API provider serves each model ("OpenRouter の API キー: 設定済み"), which reads the same key the card above it

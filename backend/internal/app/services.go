@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/imagematch"
-	"github.com/ousiassllc/mam/backend/internal/agent/jev"
 	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm/chatgptcodex"
@@ -23,6 +22,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localbackends"
 	"github.com/ousiassllc/mam/backend/internal/agent/prompttranslate"
 	"github.com/ousiassllc/mam/backend/internal/app/audiowire"
+	"github.com/ousiassllc/mam/backend/internal/app/decisionwire"
 	"github.com/ousiassllc/mam/backend/internal/app/nodewire"
 	"github.com/ousiassllc/mam/backend/internal/app/recoverwork"
 	"github.com/ousiassllc/mam/backend/internal/bundlezip"
@@ -162,12 +162,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger, 
 	}
 	closers = append(closers, judging.close)
 
-	jevCfg, err := jev.LoadConfig(cfg.JevConfigPath)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	// The Jev shadow run of the Repair Agent works once a TypeSafe API key is stored (credential provider "typesafe").
-	shadow, err := jev.New(jevCfg, keys, nil)
+	decisions, shadow, err := decisionwire.New(cfg.DataDir, cfg.JevConfigPath, keys, reasoning, db, logger)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -209,6 +204,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger, 
 		Faces:         judging.engine(),
 		Judge:         judging.config,
 		Jev:           shadow,
+		Decisions:     decisions,
 		Media:         previews,
 		Audio:         audiowire.Providers(keys, rts, mgr, previews),
 		AudioSettings: newAudioSettings(cfg, rts, keys), // read at every run

@@ -111,3 +111,4 @@
 | 1.104 | 2026-12-25 | `brief.content` に `required_texts`、`shot.shot_spec` の `storyboard` に `texts` を足した（マイグレーションなし） | Issue #1310 |
 | 1.105 | 2026-12-25 | `project_judge_feature`・`replan_proposal`（`20261224060000_judge_features_replan.sql`）と `judge_result.metrics.audio` を足した | Issue #1306 |
 | 1.106 | 2026-12-25 | `project.draft_generation`（`20261224050000_draft_generation.sql`）と、`take.model_parameters` の `stage`・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds` を足した | Issue #1305 |
+| 1.107 | 2026-12-25 | `repair_action.action_type` に `reference_rebuild`、`decided_by` に `router` を足し、判断モデルの呼び出しを `cost_ledger_entry` に記録することを書いた。テーブルの追加はない | Issue #1309 |

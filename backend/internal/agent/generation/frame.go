@@ -4,7 +4,10 @@ import (
 	"context"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
+	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/framegen"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/packbuild"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/frames"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -33,15 +36,23 @@ func (o *Orchestrator) buildFrame(ctx context.Context, ref repository.ShotRef, f
 	if err != nil {
 		return Progress{}, err
 	}
-	b := &packBuild{ref: ref, plans: []artdirector.Plan{plan}, ratio: aspectRatio(brief), results: make([]madeReference, 1)}
-	o.notify(Progress{ShotID: ref.Shot.ID, Action: ActionReferencePack, Stage: StageGenerating, Message: f.Label() + "を生成しています", TakesTotal: 1})
-	if err := o.generateOne(ctx, b, 0, inputs); err != nil {
+	set, err := refslot.Load(ctx, o.supplied, o.newImages(ref.ProjectID), ref.ProjectID, brief.Assets, ref.Shot, domain.WorldContext{})
+	if err != nil {
 		return Progress{}, err
 	}
-	made := b.results[0]
+	o.classifier.Apply(ctx, o.decisions, o.logger, decision.Scope{ProjectID: ref.ProjectID, ShotID: ref.Shot.ID}, &set)
+	b := packbuild.New(ref, []artdirector.Plan{plan}, set, aspectRatio(brief))
+	o.notify(Progress{ShotID: ref.Shot.ID, Action: ActionReferencePack, Stage: StageGenerating, Message: f.Label() + "を生成しています", TakesTotal: 1})
+	if err := o.generateReviewed(ctx, b, 0, inputs); err != nil {
+		return Progress{}, err
+	}
+	made := b.Results[0]
 	pack := repository.NewReferencePack{
-		ProjectID: ref.ProjectID, ShotID: ref.Shot.ID, Assets: []domain.Asset{made.asset},
-		References: frames.Put(ref.Shot.References(), f, domain.Reference{AssetID: made.asset.ID, Prompt: plan.Prompt, Model: made.output.Model, Use: made.use}),
+		ProjectID: ref.ProjectID, ShotID: ref.Shot.ID,
+		References: frames.Put(ref.Shot.References(), f, domain.Reference{AssetID: made.Asset.ID, Prompt: plan.Prompt, Model: made.Output.Model, Use: made.Use, Review: made.Review}),
+	}
+	if !made.Reused { // a supplied photo the gate fell back to is an asset already
+		pack.Assets = []domain.Asset{made.Asset}
 	}
 	if err := o.gens.SaveReferencePack(context.WithoutCancel(ctx), pack); err != nil {
 		o.removeMade(b)

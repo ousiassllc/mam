@@ -167,6 +167,28 @@ Jev の利用ルール:
 - **バージョン固定**: `jev-latest` は使わず、具体バージョンを指定する。モデル更新で選別結果が変わることを避けるため
 - **導入手順**: M1 では Repair Agent の LLM 判断のみで動かし、Jev を並走（シャドー）実行して LLM の選択との一致率・confidence 分布・遅延・コストを記録する。許容水準に達した場合のみ前段選別を有効化する。閾値と許容水準は実測で決定する（仕様では固定しない）
 
+## 4.6 判断モデル（Decision Model。Issue #1309。`internal/agent/decision`）
+
+型付きの質問（yes/no・選択）に画像と構造化データで答えるモデル。ロールごとに primary / fallback（プロバイダーとモデル）を `decision.json`（データディレクトリ）に持ち、設定画面「テキスト生成（LLM）」の「判断モデル」と MCP `get_decision_models`・`set_decision_models` で変える。保存は次の呼び出しから反映する。**割り当てが無いロールは何も呼ばず、これまでどおり動く**（VLM へ暗黙には切り替えない。費用が出る呼び出しを利用者が選んでいないのに増やさないため）。
+
+| ロール | 使うところ | 割り当てが無いとき |
+|---|---|---|
+| `reference_gate` | 参照・Keyframe・開始/終了フレームの品質ゲート（`spec/spec.md` §10.2） | 審査しない |
+| `asset_classifier` | 支給画像の正面／生活シーン／ロゴの仕分け | 仕分けない |
+| `repair_router` | Repair の戦略の前段選別（§11） | Repair Agent の LLM と Jev のシャドー実行（これまでどおり） |
+
+| プロバイダー | 呼び出し | API キー（資格情報） |
+|---|---|---|
+| `typesafe` | `POST https://api.typesafe.ai/v1/systemone`。画像は `assets`（base64。state から参照）と `TypeSafe-Danger-Zone-Images: true` ヘッダー（TypeSafe の画像入力は Danger Zone で、形式が変わりうる）。モデルは固定版のみ（[images](https://docs.typesafe.ai/images)） | `typesafe` |
+| `cloudflare` | `@cf/cloudflare/clef…` は `POST https://api.cloudflare.com/client/v4/accounts/<account>/ai/run/<model>`。本文の `model` はモデル名の末尾（`clef-2`）、画像は Clef の拡張 `images`（data URL）。`typesafe/jev…` は `…/ai/run` に `{model, input}`（AI Gateway）。応答は `result` に包まれる場合も受ける（[clef-2](https://developers.cloudflare.com/workers-ai/models/clef-2/)） | `cloudflare` |
+| `openrouter`（中継） | `POST https://openrouter.ai/api/v1/systemone`。画像は `assets`。応答の `usage.cost` を実費にする | `openrouter` |
+| `local-systemone` | 利用者が指定した System One 互換サーバーの `/v1/systemone`（オープンウェイトの Clef のローカル実行）。キーなし。モデル名に `clef` を含むときは `images`、それ以外は `assets` | なし |
+| LLM の各プロバイダー（`anthropic`・`openai`・`google`・`chatgpt-*`・`local`） | 既存の Reasoning LLM Adapter で同じ質問を JSON で答えさせる（`local` はローカル VLM） | 各 LLM と同じ |
+
+- **ローカル制限**: ほかのモデルと同じく「選んだものだけを呼ぶ」。外部へ出さないときは、各ロールの primary / fallback を `local`・`local-systemone` にする（判定だけを外部へ許す別の設定は置かない）。
+- **失敗**: primary が失敗（通信・HTTP エラー・キー未設定・答えが選択肢に無い）したら fallback を呼ぶ。両方失敗しても生成・Repair は止めない（審査なしで通して記録する／仕分けない／Repair Agent が選ぶ）。
+- **コスト**: 呼び出しごとに `cost_ledger_entry`（`provider` はモデル名）へ記録する。見積りは入力トークン × 公開単価（Jev $0.042・Clef 2 $0.24 / 100 万。VLM は LLM の単価表。単価を確かめていないモデルは 0）、実費は応答が返すプロバイダーだけ。予算の事前予約はしない（1 回の費用が画像 1 枚より 2 桁以上小さいため）。
+
 ## 5. 音声（Audio Director）
 
 | 機能（F-20対応） | プロバイダー | 選定理由 |
@@ -497,6 +519,8 @@ M1（F-14、Issue #10）で実装する Repair / Retake Loop の判断部分。�
 - **決定的ルール（Jev を経由しない）**: (1) Retry Policy の上限判定（Max retries per Shot・Max cost per Shot・Project 予算。`domain.EffectivePolicy.CanRetry`）、(2) LOCK 違反・Critical constraints（LOCK 違反のある Take は点数に関係なく不合格。`JudgeResult.Accepted`）、(3) 実行できない戦略の除外（`repair.Candidates`: Prompt が LOCK なら Prompt Repair / Partial Regeneration は除外、Reference が無ければ Reference Reinforcement、別モデルが無ければ Different Model、時間範囲を切れない Issue・high の Issue・LOCK 違反があれば Edit-Level Repair を除外。すでに試した戦略は繰り返さないが Full Retake は毎回新しい生成なので残す）、(4) `face_identity_drift` があり Reference Reinforcement が候補にあれば、それを選ぶ（`repair.Rule`）。候補が 1 つのときもルールで決める
 - **Repair Agent（Reasoning LLM、`llm.AgentRepair`）**: ルールで決まらないときだけ、残った候補の中から選ぶ。候補外の答えは採用しない。LLM が答えられないとき（キー無し・レート制限・不正な出力）は、Judge の `repair_strategy` が候補にあればそれを、無ければ Full Retake を使う。誰が決めたかは `repair_action.instructions.decided_by`（`rule` / `llm`）に残す
 - **不合格の判定**: Judge の結果が `fail`、LOCK 違反あり、または Judge が点数（`judge_result.scores`）を付けていて Minimum acceptance score（総合。Production Template の重みで軸別点数を平均）か軸別の最低点（Production Template の各軸）に届かないときに Repair の対象になる
+
+`repair_router`（§4.6）に割り当てがあるときは、決定的ルールより前にそのモデルへ候補を渡し、confidence が 0.6 以上なら採用する（`repair_action.instructions.decided_by` は `router`）。送るのは Issue の構造化された項目と、支給写真があるときは支給写真と Keyframe。低い・失敗は従来どおり。割り当てがあり Reference Pack がある Shot は、候補に **Reference Rebuild（`reference_rebuild`、参照の作り直し）** が加わる: 支給写真と利用者が固定した Library の画像以外の Reference Pack を作り直してから、同じ Shot Spec で Take を作る。
 
 ### 11.2 Retry Policy と Escalation
 

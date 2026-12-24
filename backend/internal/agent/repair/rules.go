@@ -14,6 +14,8 @@ type Situation struct {
 	Tried []domain.RepairAction
 	// HasReferences is true when the Shot has a Reference Pack to reinforce.
 	HasReferences bool
+	// CanRebuild is true when the Shot has a Reference Pack and a repair router is assigned.
+	CanRebuild bool
 	// PromptLocked is true when the Shot's Prompt is LOCKed: its Shot Spec may not be rewritten.
 	PromptLocked bool
 	// OtherModel is true when Different Model has another video model to go to (and it fits the budget).
@@ -43,6 +45,8 @@ func Candidates(s Situation) []domain.RepairAction {
 		case (a == domain.RepairPrompt || a == domain.RepairPartialRegeneration) && s.PromptLocked:
 			continue
 		case a == domain.RepairReferenceReinforce && !s.HasReferences:
+			continue
+		case a == domain.RepairReferenceRebuild && !s.CanRebuild:
 			continue
 		case a == domain.RepairDifferentModel && !s.OtherModel:
 			continue
