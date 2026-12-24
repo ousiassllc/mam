@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/overlay"
 )
 
 // Video codecs Render writes.
@@ -27,6 +30,8 @@ type Cut struct {
 	Overlap float64
 	// Caption is the text drawn over the cut ("" for none); ffmpeg needs the drawtext filter.
 	Caption string
+	// Texts are the text elements drawn over the cut, normalized (textel.Normalize).
+	Texts []textel.Element
 }
 
 // Length is the duration of the cut in seconds.
@@ -77,7 +82,7 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	captionDir := ""
 	captions := make([]string, len(clamped))
 	for i, c := range clamped {
-		if strings.TrimSpace(c.Caption) == "" {
+		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}
 		if captionDir == "" {
@@ -86,7 +91,7 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 			}
 			defer func() { _ = os.RemoveAll(captionDir) }()
 		}
-		if captions[i], err = captionFilter(captionDir, i, c.Caption, w, h); err != nil {
+		if captions[i], err = overlay.Filters(captionDir, i, c.Caption, c.Texts, w, h); err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
@@ -20,19 +21,20 @@ type transitionBody struct {
 }
 
 type editClipBody struct {
-	ShotID        string         `json:"shot_id"`
-	TakeID        string         `json:"take_id"`
-	Label         string         `json:"label" doc:"Scene / Shot position, e.g. Scene 1 · Shot 2"`
-	Kind          string         `json:"kind" enum:"main,insert,reaction" doc:"main is the story; insert / reaction are cutaways added in editing"`
-	Caption       string         `json:"caption,omitempty" doc:"Text drawn over the clip"`
-	Objective     string         `json:"objective,omitempty"`
-	SourceSeconds float64        `json:"source_seconds,omitempty" doc:"Length of the Take file"`
-	InPoint       float64        `json:"in_point"`
-	OutPoint      float64        `json:"out_point"`
-	Start         float64        `json:"start" doc:"Second the clip begins at in the video"`
-	Transition    transitionBody `json:"transition" doc:"How the clip follows the one before it"`
-	VideoURL      string         `json:"video_url,omitempty"`
-	ThumbnailURL  string         `json:"thumbnail_url,omitempty"`
+	ShotID        string           `json:"shot_id"`
+	TakeID        string           `json:"take_id"`
+	Label         string           `json:"label" doc:"Scene / Shot position, e.g. Scene 1 · Shot 2"`
+	Kind          string           `json:"kind" enum:"main,insert,reaction" doc:"main is the story; insert / reaction are cutaways added in editing"`
+	Caption       string           `json:"caption,omitempty" doc:"Text drawn over the clip"`
+	Texts         []textel.Element `json:"texts,omitempty" doc:"Text elements placed on the clip"`
+	Objective     string           `json:"objective,omitempty"`
+	SourceSeconds float64          `json:"source_seconds,omitempty" doc:"Length of the Take file"`
+	InPoint       float64          `json:"in_point"`
+	OutPoint      float64          `json:"out_point"`
+	Start         float64          `json:"start" doc:"Second the clip begins at in the video"`
+	Transition    transitionBody   `json:"transition" doc:"How the clip follows the one before it"`
+	VideoURL      string           `json:"video_url,omitempty"`
+	ThumbnailURL  string           `json:"thumbnail_url,omitempty"`
 }
 
 type editTimelineBody struct {
@@ -53,6 +55,8 @@ type editorLimitsBody struct {
 	MinClipSeconds       float64 `json:"min_clip_seconds"`
 	MaxTransitionSeconds float64 `json:"max_transition_seconds"`
 	MaxCaptionRunes      int     `json:"max_caption_runes"`
+	MaxTexts             int     `json:"max_texts"`
+	MaxTextRunes         int     `json:"max_text_runes"`
 }
 
 func newEditTimelineBody(v service.TimelineView) editTimelineBody {
@@ -62,15 +66,16 @@ func newEditTimelineBody(v service.TimelineView) editTimelineBody {
 		BranchID:   v.BranchID,
 		SaveURL:    paths.EditTimeline(v.ID),
 		PreviewURL: paths.EditTimeline(v.ID, "preview"),
-		Limits:     editorLimitsBody{MinClipSeconds: domain.MinClipSeconds, MaxTransitionSeconds: domain.MaxTransitionSeconds, MaxCaptionRunes: domain.MaxCaptionRunes},
-		Readonly:   !v.Editable,
+		Limits: editorLimitsBody{MinClipSeconds: domain.MinClipSeconds, MaxTransitionSeconds: domain.MaxTransitionSeconds, MaxCaptionRunes: textel.MaxCaptionRunes,
+			MaxTexts: textel.MaxElements, MaxTextRunes: textel.MaxTextRunes},
+		Readonly: !v.Editable,
 	}
 	for _, t := range domain.TransitionTypes() {
 		b.Transitions = append(b.Transitions, string(t))
 	}
 	for i, c := range v.Clips {
 		b.Clips[i] = editClipBody{
-			ShotID: c.ShotID, TakeID: c.TakeID, Kind: clipKind(c.Kind), Caption: c.Caption, Label: c.Label, Objective: c.Objective, SourceSeconds: c.SourceSeconds,
+			ShotID: c.ShotID, TakeID: c.TakeID, Kind: clipKind(c.Kind), Caption: c.Caption, Texts: c.Texts, Label: c.Label, Objective: c.Objective, SourceSeconds: c.SourceSeconds,
 			InPoint: c.In, OutPoint: c.Out, Start: c.Start, Transition: transitionBody{Type: string(c.Transition.Type), Seconds: c.Transition.Seconds},
 			VideoURL: c.VideoURL, ThumbnailURL: c.ThumbnailURL,
 		}

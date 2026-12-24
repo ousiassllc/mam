@@ -238,7 +238,7 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | Pace / Retention | SNS / SHORT VIDEO（Tempo・Retention）、DRAMA（Editing Rhythm） | 1 クリップの長さの上限（SNS 4 秒、DRAMA 6 秒） | 編集（Rough Cut 作成時に自動で短縮。Brief の Duration の許容範囲を下回らない） |
 | Hook | PRODUCT / CM（Hook）、SNS（Opening Hook） | 冒頭クリップを 3 秒以内で切り替える | 編集 |
 | CTA Timing | PRODUCT / CM、SNS（CTA） | 最後のクリップを 1.5 秒以上見せる | 編集（Take の長さの範囲で延長） |
-| Caption | SNS（Caption） | セリフのある Shot に字幕を入れる。タイムラインで編集でき、書き出し・プレビューに焼き込む | 編集 |
+| Caption | SNS（Caption） | セリフのある Shot に字幕を入れる。タイムラインで編集でき、書き出し・プレビューに焼き込む。字幕とは別に、PR 表記・商品名・価格・CTA・本文のテキスト要素を安全領域内の上・中・下に複数置ける（揃え・改行・表示時間を指定）。Windows では Windows の日本語フォント（メイリオ / 游ゴシック / MS ゴシック）で描き、どれも無ければ書き出しをエラーにする | 編集 |
 | Product Exposure | PRODUCT / CM | 商品が映る時間が全体の 25% 以上 | 素材不足（商品のインサートショットを追加） |
 | Reaction Shot / Insert Shot | DRAMA（Dialogue・Acting・Emotion） | セリフのクリップが 3 つ続いたらリアクションを挟む | 素材不足（リアクションショットを追加） |
 | Narrative Clarity | すべて | LLM による Editor Judge の講評（Shot の並びと物語の流れ） | 編集 または 素材不足 |
@@ -319,3 +319,4 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | 1.59 | 2026-11-10 | F-24 に、全体設定（API キー・プロバイダー・モデルの導入・割り当て・LoRA・書き出し・キャラクターの参照）をチャットから確認カード付きで操作できることを足した（#1140。詳細は `spec/components/chat-settings-operations.md`）。1.58 の時点で F-24 の行には足したが、履歴の行が無かった | PR #1141 のレビュー指摘（#1140 の履歴の行の抜け） |
 | 1.60 | 2026-11-12 | F-03 の確認ポイントを、MODE × 確認レベル × 確認ポイント（脚本・生成の開始・Rough Cut・Final）の仕様表として `spec/spec.md` §4.4 に書いた（生成の承認は、どの MODE・確認レベルでも新しく出さない。予算上限・キャンセル・二重起動の防止・使えないモデルの検出は AUTO でも効く）。表はドメインのテストで固定した | Issue #1111・#1108: #1115 で実装した自動開始を、受け入れ条件の「仕様表」の形で明示するため。なお #1108 の関連 Issue #85 は、コードの回帰ではなく、仕様（改訂 1.14）が「AUTO の自動実行範囲は Scene/Shot 計画まで」へ書き換えられて閉じていたため、本線の生成の段が元から無かったことが原因 |
 | 1.61 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.62 | 2026-12-24 | Caption にテキスト要素（位置・揃え・表示時間・役割・複数・改行）と Windows のフォントを追記 | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
