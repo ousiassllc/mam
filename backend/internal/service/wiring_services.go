@@ -6,6 +6,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/bundle"
 	"github.com/ousiassllc/mam/backend/internal/repository/review"
+	"github.com/ousiassllc/mam/backend/internal/service/healthsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
 )
@@ -14,11 +15,11 @@ import (
 func (w *wiring) services() *Services {
 	c, d := w.c, w.deps
 	return &Services{
-		Health:      NewHealthService(d.DB),
+		Health:      healthsvc.New(d.DB),
 		Credentials: NewCredentialService(d.Credentials),
 		Projects:    &ProjectService{c},
 		Chat:        w.chat,
-		Plans:       &PlanService{c, mainwait.Reader{Plans: c.plans, References: c.references, World: w.r.world, Gate: w.gate}},
+		Plans:       &PlanService{c, mainwait.Reader{Plans: c.plans, References: c.references, World: w.r.world, Gate: w.gate, Held: w.variants.Hold}},
 		Generation:  w.generations,
 		World:       w.worlds,
 		Director:    w.director,
@@ -39,6 +40,7 @@ func (w *wiring) services() *Services {
 		Review:      &ReviewService{core: c, reviews: review.New(d.DB), editors: w.editors.editors, chatSvc: w.chat, now: time.Now},
 		Analytics:   &AnalyticsService{c},
 		VoiceRef:    w.voiceRef,
+		Variants:    w.variants,
 		ShotAudio:   shotaudiosvc.New(shotaudiosvc.Deps{DB: d.DB, Shots: w.r.gens, Assets: c.assets, AssetsDir: d.AssetsDir, Record: c.recordIntervention, MaxSeconds: shotaudiosvc.SecondsOf(d.Models)}),
 	}
 }

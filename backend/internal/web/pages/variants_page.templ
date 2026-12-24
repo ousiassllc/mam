@@ -1,0 +1,19 @@
+package pages
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/web/layout"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/pagehead"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/sidenav"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/variants"
+)
+
+// VariantsPage is GET /projects/:id/variants: the plan variants of a Project side by side.
+templ VariantsPage(csrfToken string, p domain.Project, d variants.Data) {
+	@layout.AppLayout("複数案: "+p.Name, csrfToken, sidenav.InProject(sidenav.Variants, p)) {
+		@pagehead.Main(pagehead.Wide) {
+			@pagehead.Header("複数案", p.Name, "")
+			@variants.View(d)
+		}
+	}
+}
