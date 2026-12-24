@@ -106,9 +106,9 @@ func registerTakeAPI(api huma.API, services *service.Services) {
 			return nil, err
 		}
 		limits := takeLimitsBody{MaxSegments: domain.MaxTakeSegments, MinSegmentSeconds: domain.MinTakeSegmentSeconds, MinAxisScore: policy.Effective.MinAxisScore}
-		body := takeComparisonBody{ShotID: cmp.Shot.ID, DurationSeconds: cmp.Shot.Duration, Limits: limits, Takes: make([]takeBody, len(cmp.Takes))}
+		body := takeComparisonBody{ShotID: cmp.Shot.Shot.ID, DurationSeconds: cmp.Shot.Shot.Duration, Limits: limits, Takes: make([]takeBody, len(cmp.Takes))}
 		if cmp.PartialUse {
-			body.PartialURL = paths.Shot(cmp.Shot.ID, "takes", "partial")
+			body.PartialURL = paths.Shot(cmp.Shot.Shot.ID, "takes", "partial")
 		}
 		for i, t := range cmp.Takes {
 			body.Takes[i] = newTakeBody(t)
