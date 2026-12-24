@@ -30,9 +30,11 @@ type Input struct {
 	World    domain.WorldContext
 	// Spec is the Canonical Shot Spec of the Shot when it has one; the references then match it.
 	Spec *domain.ShotSpec
-	// UploadedImages is how many images the user uploaded (product photos, character sketches ...).
-	// The Art Director says per reference whether they are its material (Plan.UseUploaded).
-	UploadedImages int
+	// Photos are the images the client supplied (product photos, character sketches ...), numbered in their captions with the role
+	// that is known. The Art Director says per reference whether they are its material (Plan.UseUploaded, Plan.SourceImage).
+	Photos []llm.Image
+	// Arrange means the product is generated anew from its photo; else the photo itself is the Product Reference.
+	Arrange bool
 }
 
 // Plan is one image of the Reference Pack to generate.
@@ -43,6 +45,8 @@ type Plan struct {
 	// UseUploaded means the uploaded images are the material of this reference: the image is made
 	// by editing / following them instead of from the prompt alone.
 	UseUploaded bool `json:"use_uploaded,omitempty"`
+	// SourceImage is the number of the supplied photo that shows the subject best (0: not said).
+	SourceImage int `json:"source_image,omitempty"`
 }
 
 const system = `You are the Art Director of an AI video production team.
@@ -75,9 +79,7 @@ Rules:
 // included; at most one image per kind. An answer that breaks these rules is an error wrapping
 // planning.ErrInvalidPlan.
 func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
-	ans, err := llm.CompleteJSON[struct {
-		References []Plan `json:"references"`
-	}](ctx, d.llm, llm.AgentArtDirector, llm.Request{System: system, User: userPrompt(in)})
+	ans, err := d.ask(ctx, in)
 	if err != nil {
 		return nil, fmt.Errorf("art director: %w", err)
 	}
@@ -145,8 +147,8 @@ func userPrompt(in Input) string {
 			fmt.Fprintf(&b, "- location %q: time=%q lighting=%q weather=%q\n", l.Name, l.Time, l.LightingState, l.Weather)
 		}
 	}
-	if in.UploadedImages > 0 {
-		fmt.Fprintf(&b, "\n## Uploaded images\n%d image(s) uploaded by the user (product photos, characters, places ...).\n", in.UploadedImages)
+	if len(in.Photos) > 0 {
+		fmt.Fprintf(&b, "\n## Uploaded images\n%d image(s) supplied by the client, attached to this request.\n", len(in.Photos))
 	}
 	return b.String()
 }

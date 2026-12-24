@@ -53,6 +53,7 @@ import (
 	mediahandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/media"
 	restarthandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/restart"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/settingspage"
+	"github.com/ousiassllc/mam/backend/internal/web/handler/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
@@ -146,6 +147,7 @@ func Register(engine *gin.Engine, services *service.Services, s *Services, logge
 		engine.POST(paths.UpdateCheck(), updatehandler.Check(update))
 	}
 	registerRestart(engine, s)
+	suppliedphotos.Register(engine, services.Supplied)
 	if s != nil && s.MCP != nil {
 		h := mcphandler.Handlers{Svc: s.MCP, Page: pages.Page(paths.SettingsMCP)}
 		engine.GET(paths.MCPBindEdit(), h.EditBind)

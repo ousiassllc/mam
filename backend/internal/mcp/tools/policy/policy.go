@@ -5,22 +5,28 @@ package policy
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/supplied"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 )
 
 // Register adds the tools of this package.
 func Register(r *mcpkit.Registrar, svc *service.Services) {
-	h := handlers{svc: svc.Policy}
+	h := handlers{svc: svc.Policy, supplied: svc.Supplied}
 	mcpkit.Read(r, "get_project_settings",
-		"Project の設定画面の内容（制作テンプレート・Quality / Cost Policy・予算上限・コストの合計・ディスク使用量）。Brand は list_brand_constraints / list_brand_templates / Scene 別のコストは get_cost_summary / The project settings screen: template, policy, budget, cost totals, disk usage.",
+		"Project の設定画面の内容（制作テンプレート・支給写真の扱い・Quality / Cost Policy・予算上限・コストの合計・ディスク使用量）。Brand は list_brand_constraints / list_brand_templates / Scene 別のコストは get_cost_summary / The project settings screen: template, policy, budget, cost totals, disk usage.",
 		h.settings)
 	mcpkit.Write(r, "set_production_template",
 		"制作テンプレートを切り替える。次の Judge / Editor の評価から評価軸と優先順位が変わり、変更はスレッドに記録される / Switch the Production Template.",
 		h.setTemplate, mcpkit.Idempotent())
+	mcpkit.Write(r, "set_supplied_photo_mode",
+		"支給写真の扱いを変える。strict（厳格・既定）は支給の商品写真をそのまま Product 参照に使い、arrange（アレンジ）は写真をベースに生成し直す。次に作る Reference Pack から効き、変更はスレッドに記録される / Set how the supplied product photos are used.",
+		h.setSupplied, mcpkit.Idempotent())
 	mcpkit.Write(r, "set_quality_policy",
 		"Quality Policy を変える。limits を付けると Max retries・生成時間・合格スコアも設定する（4 項目すべて。省略した項目は Quality Policy の既定に戻る）。limits なしなら上限には触れない / Set the Quality Policy, optionally with every limit.",
 		h.setQuality, mcpkit.Idempotent())
@@ -41,7 +47,10 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 		h.archiveUnneeded, mcpkit.Idempotent())
 }
 
-type handlers struct{ svc *service.PolicyService }
+type handlers struct {
+	svc      *service.PolicyService
+	supplied *suppliedphotos.Service
+}
 
 // ProjectInput names the Project.
 type ProjectInput struct {
@@ -100,8 +109,9 @@ func policyOf(v service.PolicyView) Policy {
 // SettingsOutput is the settings screen of a Project without the Brand sections and the per-Scene cost.
 type SettingsOutput struct {
 	Policy
-	Cost    CostTotalsView `json:"cost" jsonschema:"Project 全体のコスト。Scene・Shot 別は get_cost_summary"`
-	Storage StorageOutput  `json:"storage"`
+	SuppliedPhotoMode string         `json:"supplied_photo_mode" jsonschema:"strict（支給写真をそのまま商品参照に使う）or arrange（写真をベースに生成し直す）"`
+	Cost              CostTotalsView `json:"cost" jsonschema:"Project 全体のコスト。Scene・Shot 別は get_cost_summary"`
+	Storage           StorageOutput  `json:"storage"`
 }
 
 func (h handlers) settings(ctx context.Context, in ProjectInput) (SettingsOutput, error) {
@@ -109,7 +119,11 @@ func (h handlers) settings(ctx context.Context, in ProjectInput) (SettingsOutput
 	if err != nil {
 		return SettingsOutput{}, err
 	}
-	return SettingsOutput{Policy: policyOf(v.PolicyView), Cost: costOf(v.Cost), Storage: storageOf(v.Storage)}, nil
+	mode, err := h.supplied.Mode(ctx, in.ProjectID)
+	if err != nil {
+		return SettingsOutput{}, suppliedError(err)
+	}
+	return SettingsOutput{Policy: policyOf(v.PolicyView), SuppliedPhotoMode: string(mode), Cost: costOf(v.Cost), Storage: storageOf(v.Storage)}, nil
 }
 
 // SetTemplateInput is the template to switch to.
@@ -121,6 +135,36 @@ type SetTemplateInput struct {
 func (h handlers) setTemplate(ctx context.Context, in SetTemplateInput) (Policy, error) {
 	v, err := h.svc.SetProductionTemplate(ctx, in.ProjectID, domain.ProductionTemplate(in.ProductionTemplate))
 	return policyOf(v), err
+}
+
+// SetSuppliedInput is the mode to switch to.
+type SetSuppliedInput struct {
+	ProjectID string `json:"project_id"`
+	Mode      string `json:"supplied_photo_mode" jsonschema:"strict or arrange"`
+}
+
+// SetSuppliedOutput is the saved mode.
+type SetSuppliedOutput struct {
+	ProjectID string `json:"project_id"`
+	Mode      string `json:"supplied_photo_mode"`
+}
+
+func (h handlers) setSupplied(ctx context.Context, in SetSuppliedInput) (SetSuppliedOutput, error) {
+	if err := h.supplied.SetMode(ctx, in.ProjectID, supplied.Mode(in.Mode)); err != nil {
+		return SetSuppliedOutput{}, suppliedError(err)
+	}
+	return SetSuppliedOutput(in), nil
+}
+
+// suppliedError turns a refusal of suppliedphotos into the error of package service the tools report.
+func suppliedError(err error) error {
+	switch {
+	case errors.Is(err, suppliedphotos.ErrNotFound):
+		return service.ErrNotFound
+	case errors.Is(err, suppliedphotos.ErrInvalidMode):
+		return &service.ValidationError{Field: "supplied_photo_mode", Message: err.Error()}
+	}
+	return err
 }
 
 // SetQualityInput is the Quality Policy and, optionally, the limits of the settings form.

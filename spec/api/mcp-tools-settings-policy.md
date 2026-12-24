@@ -20,8 +20,9 @@
 
 | ツール | 説明 | 入力 | 出力 | readOnly |
 |--------|------|------|------|----------|
-| `get_project_settings` | 設定画面の内容 | `project_id` | `project_id`, `production_template`, `evaluation_axes[]`（優先度順）, `quality_policy`, `limits`（保存された上書き）, `effective`（既定を重ねた実効値: `max_retries`, `max_generation_seconds`, `min_acceptance_score`, `min_axis_score`）, `project_budget_usd`, `shot_budget_usd`（null は上限なし）, `cost`（Project の合計）, `storage` | はい |
+| `get_project_settings` | 設定画面の内容 | `project_id` | `project_id`, `production_template`, `supplied_photo_mode`, `evaluation_axes[]`（優先度順）, `quality_policy`, `limits`（保存された上書き）, `effective`（既定を重ねた実効値: `max_retries`, `max_generation_seconds`, `min_acceptance_score`, `min_axis_score`）, `project_budget_usd`, `shot_budget_usd`（null は上限なし）, `cost`（Project の合計）, `storage` | はい |
 | `set_production_template` | 制作テンプレートを切り替える（スレッドに記録。冪等） | `project_id`, `production_template`（`product_cm` / `drama` / `anime` / `sns_short`） | `get_project_settings` の方針の部分（`production_template` … `shot_budget_usd`） | いいえ |
+| `set_supplied_photo_mode` | 支給写真の扱いを変える（`spec.md` §10.2。スレッドに記録。冪等） | `project_id`, `supplied_photo_mode`（`strict` / `arrange`） | `project_id`, `supplied_photo_mode` | いいえ |
 | `set_quality_policy` | Quality Policy を変える。`limits` を付けると 4 項目すべてをその値にする（省略した項目は既定に戻る。画面のフォームと同じ）。付けなければ上限は変えない（コンポーザーの切り替えと同じ）。冪等 | `project_id`, `quality_policy`（`fast` / `balanced` / `max_quality`）, `limits?`（`max_retries` 0〜10, `max_generation_seconds` 10〜3600, `min_acceptance_score` 0〜100, `min_axis_score` 0〜100） | 同上 | いいえ |
 | `set_project_budget` | 予算上限（USD）を設定する。省略した項目は上限なし（画面の空欄と同じ）。超える生成は `budget_exceeded`。チャットで予算を伝えたとき（確認カードのあと）も同じ経路で設定する（#1139）。冪等 | `project_id`, `project_budget_usd?`, `shot_budget_usd?`（0 より大きく 1,000,000 以下） | 同上 | いいえ |
 | `get_cost_summary` | Project・Scene・Shot ごとの見積りと実績（USD） | `project_id` | `project`, `unassigned`（`estimated`, `actual`, `entries`, `actual_entries`）, `project_ceiling_usd`, `shot_ceiling_usd`, `scenes[]`（`scene_id`, `branch_id`, `branch_name`, `order_index`, `title`, `totals`, `shots[]`） | はい |
@@ -76,6 +77,8 @@
 | `GET /projects/:id/settings` | `get_project_settings`（Brand は `list_brand_constraints`・`list_brand_templates`、Scene 別のコストは `get_cost_summary`、ディスクの区画だけは `get_storage_usage`） |
 | `PUT /projects/:id/production-template` | `set_production_template` |
 | `PUT /projects/:id/quality-policy` | `set_quality_policy` |
+| `GET /projects/:id/supplied-photos` | `get_project_settings` |
+| `PUT /projects/:id/supplied-photos` | `set_supplied_photo_mode` |
 | `PUT /projects/:id/budget` | `set_project_budget` |
 | `GET /projects/:id/cost-summary` | `get_cost_summary` |
 | `POST /projects/:id/takes/:takeId/archive` | `archive_take` |
@@ -133,3 +136,4 @@
 | 1.16 | 2026-11-10 | 冒頭の実装のパッケージの一覧に `tools/videoprovider`（`get_video_provider`・`set_video_provider` の実装）を足した | PR #1141 のレビュー指摘（一覧に無かった） |
 | 1.17 | 2026-11-11 | `get_video_provider` の出力から `available` を外した（未提供のときは常にエラーで返り、`false` は現れなかった） | PR #1141 のレビュー指摘 |
 | 1.18 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.19 | 2026-12-25 | `set_supplied_photo_mode` と `get_project_settings` の `supplied_photo_mode` を足した | Issue #1308 |

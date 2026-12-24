@@ -65,6 +65,8 @@ type Input struct {
 	Previous, Next *domain.ShotSpec
 	// References are shown to the Reasoning LLM (identity, product and look).
 	References []RefImage
+	// Supplied are the photos the client supplied (suppliedphotos.Load): what the product has to look like.
+	Supplied []llm.Image
 	// FaceSubjects are the Characters whose face similarity is measured, with their reference images.
 	FaceSubjects []FaceSubject
 	// Locked are the LOCKed dimensions: any Issue of at least medium severity in one of them is a
