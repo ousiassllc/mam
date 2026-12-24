@@ -74,7 +74,7 @@ func TestEstimateWarnsInABoxOfItsOwnWhenOnlySomeImagesAreLeftOut(t *testing.T) {
 	assert.Contains(t, body, "使われない入力画像があります")
 	assert.Contains(t, body, "最後のフレームを使えない")
 	assert.NotContains(t, body, `data-testid="gt-confirm-warnings"`, "the input warnings are not repeated in the plain list")
-	assert.Contains(t, body, "border-l-2", "the box is a banner in the ink of the page (#1163)")
+	assert.Contains(t, body, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm", "the box is a banner in the ink of the page (#1163)")
 	assert.NotContains(t, body, "text-warning")
 	assert.NotContains(t, body, "bg-warning")
 }

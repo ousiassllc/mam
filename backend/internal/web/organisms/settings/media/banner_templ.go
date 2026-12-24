@@ -36,7 +36,7 @@ func shortageText(s KeyShortage) string {
 
 // keyBanner is the one banner for the models whose API key is not registered: the sentence of the cause, one line for each missing key (the provider and the
 // models it would let the assignment use), and the one button to the screen that registers the keys. The state is told by the icon
-// and the words, in the ink of the page: a thin line at the left, no colour of a state.
+// and the words, in the ink of the page: no colour of a state.
 func keyBanner(b KeyBanner) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -54,7 +54,7 @@ func keyBanner(b KeyBanner) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"flex gap-3 rounded-lg border border-border border-l-2 bg-surface p-3 text-sm\" role=\"status\" data-testid=\"model-assignment-key-banner\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm\" role=\"status\" data-testid=\"model-assignment-key-banner\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

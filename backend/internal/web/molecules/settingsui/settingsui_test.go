@@ -179,13 +179,14 @@ func renderWith(t *testing.T, c templ.Component, children string) string {
 	return sb.String()
 }
 
-// A Banner is the box of one cause: the title, the lines and the one button, in the ink of the page with an icon and a thin line at the left and no colour of a state.
+// A Banner is the box of one cause: the title, the lines and the one button, in the ink of the page with an icon, no line at the left and no colour of a state.
 func TestBanner_HoldsTheTitleAndItsChildrenWithoutAStateColour(t *testing.T) {
 	html := renderWith(t, settingsui.Banner(atoms.IconKey, "alert", "x-banner", "足りません"), `<ul><li>一行</li></ul><a href="/settings/api-keys">API キーを設定</a>`)
 
 	assert.Contains(t, html, `role="alert"`)
 	assert.Contains(t, html, `data-testid="x-banner"`)
-	assert.Contains(t, html, `border-l-2`)
+	assert.Contains(t, html, `flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm`)
+	assert.NotContains(t, html, `border-l`, "the line at the left is for a quote and the current place only (#1220)")
 	assert.Contains(t, html, `>足りません</p>`)
 	assert.Contains(t, html, `<li>一行</li>`)
 	assert.Contains(t, html, `API キーを設定</a>`)

@@ -129,6 +129,6 @@ func TestPanel_TheProblemsAreInTheInkOfThePageWithNoYellow(t *testing.T) {
 
 	assert.Contains(t, html, `data-testid="credential-unavailable"`)
 	assert.Contains(t, html, `data-testid="api-provider-problem"`)
-	assert.Contains(t, html, "border-l-2")
+	assert.Contains(t, html, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm")
 	assert.NotContains(t, html, "warning")
 }

@@ -13,7 +13,7 @@ import "github.com/ousiassllc/mam/backend/internal/web/atoms"
 
 // Banner is the one box of the settings, model manager and single generation screens for a cause that stops or changes something (an API key that is not registered, a sign-in that has expired, a file that
 // cannot be read): the sentence of the cause as the title, one line for each thing it touches, and the one button that fixes it, as the children. The state is told by
-// the small icon at the left, a thin line beside it and the words, all in the ink of the page: no colour of a state (color-rules.md). role is "status", or "alert" for
+// the small icon at the left and the words, all in the ink of the page: no colour of a state (color-rules.md) and no line at the left (that is for a quote and the current place). role is "status", or "alert" for
 // what must interrupt a screen reader.
 func Banner(icon atoms.IconName, role, testID, title string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -33,14 +33,14 @@ func Banner(icon atoms.IconName, role, testID, title string) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var1 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"flex gap-3 rounded-lg border border-border border-l-2 bg-surface p-3 text-sm\" role=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm\" role=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(role).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/settingsui/notice.templ`, Line: 10, Col: 106}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/settingsui/notice.templ`, Line: 10, Col: 95}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -53,7 +53,7 @@ func Banner(icon atoms.IconName, role, testID, title string) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(testID).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/settingsui/notice.templ`, Line: 10, Col: 129}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/settingsui/notice.templ`, Line: 10, Col: 118}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
