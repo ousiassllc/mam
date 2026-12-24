@@ -11,19 +11,20 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
+	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/textutil"
 )
 
 // clipInstruction cuts a direction not typed into a form (the chat's, the AI's) to domain.MaxInstructionRunes.
 func clipInstruction(s string) string { return textutil.TruncateRunes(s, domain.MaxInstructionRunes) }
 
-// GenerationService starts the generation of a Shot (Prompt Autopilot → Model Adapter → Takes, F-06,
-// F-07, F-12) and the building of its Reference Pack (F-11), and streams their progress.
+// GenerationService starts and cancels the generation of a Shot (F-06, F-07, F-12) and its Reference Pack (F-11), and streams progress.
 type GenerationService struct {
 	*core
-	gen      *generation.Orchestrator // nil when generation is not configured
-	shots    *repository.GenerationRepository
-	progress *broker.Broker[generation.Progress]
+	gencancel.Canceller                          // Cancel: the generation of one Shot
+	gen                 *generation.Orchestrator // nil when generation is not configured
+	shots               *repository.GenerationRepository
+	progress            *broker.Broker[generation.Progress]
 }
 
 // ShotFragment is a Shot with its Project, for the fragment an action answers with.
@@ -92,10 +93,9 @@ func (s *GenerationService) Shot(ctx context.Context, shotID string) (ShotFragme
 	return ShotFragment{ProjectID: ref.ProjectID, ShotView: view}, nil
 }
 
-// SubscribeShot streams the progress of the Shot (WebSocket /ws/shots/:id). The first message says
-// what the Shot is doing now: a Shot being generated, judged or repaired gets its stage (a client that
-// connects mid-work missed the earlier messages), any other Shot gets "idle" (a client that connects
-// after the work ended must not wait for it).
+// SubscribeShot streams the progress of the Shot (WebSocket /ws/shots/:id). The first message says what the Shot is doing now:
+// one being generated, judged or repaired gets its stage (a client that connects mid-work missed the earlier messages), any
+// other gets "idle" (a client that connects after the work ended must not wait for it).
 //
 // The subscription is made before the state is read, so a done / failed message published in between
 // is received, not lost. A snapshot of a running Shot is queued only when no message has arrived

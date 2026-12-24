@@ -42,9 +42,9 @@ func registerActions(engine *gin.Engine, services *service.Services) {
 	engine.POST("/series/:id/episodes", handler.CreateEpisode(services.Series))
 	engine.PUT("/series/:id/characters/:characterId", handler.UpdateSeriesCharacter(services.Series))
 	engine.PUT("/series/:id/style", handler.UpdateSeriesStyle(services.Series))
-
 	engine.POST("/shots/:id/generate", handler.GenerateShot(services.Generation))
 	engine.POST("/shots/:id/generate/candidates", handler.GenerateCandidates(services.Generation))
+	engine.POST("/shots/:id/generate/cancel", handler.CancelGeneration(services.Generation))
 	engine.POST("/shots/:id/continue", handler.ProposeContinue(services.Continue))
 	engine.POST("/shots/:id/continue/confirm", handler.ConfirmContinue(services.Continue))
 	engine.POST("/shots/:id/reference-pack", handler.BuildReferencePack(services.Generation))

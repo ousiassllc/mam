@@ -26,6 +26,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
+	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 )
@@ -123,7 +124,7 @@ func newWiring(deps Deps) *wiring {
 	}
 	c.takeActions = takeActions{judges: r.judges, policies: r.policies}
 	chat := &ChatService{c}
-	generations := &GenerationService{core: c, shots: r.gens, progress: broker.New[generation.Progress]()}
+	generations := &GenerationService{core: c, Canceller: gencancel.Canceller{Queue: deps.Jobs}, shots: r.gens, progress: broker.New[generation.Progress]()}
 	judges := &JudgeService{core: c, judges: r.judges, generations: generations, frames: deps.Frames}
 	return &wiring{
 		deps: deps, logger: logger, r: r, c: c, chat: chat,

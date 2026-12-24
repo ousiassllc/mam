@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,6 +15,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/credential/credentialtest"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/service/llmlocal"
 )
 
@@ -228,19 +230,75 @@ func TestSave_UseManagedIsRefusedWhenTheFileIsPinned(t *testing.T) {
 	assert.ErrorIs(t, svc.Save(llmlocal.SaveInput{UseManaged: &on}), llmlocal.ErrPinned)
 }
 
-// Before a generation the managed server gives its memory back, whatever the Ollama switch says; without the choice the managed server is left alone.
-func TestBeforeGeneration_StopsTheManagedServerOnlyWhileItIsChosen(t *testing.T) {
+// runningManaged is a managed server whose process runs until Stop ends it (stuck: Stop has no effect on the process).
+type runningManaged struct {
+	stubManaged
+	alive, stuck bool
+}
+
+func (m *runningManaged) Stop(context.Context) error {
+	m.stopped++
+	m.alive = m.stuck
+	return nil
+}
+
+func (m *runningManaged) Info(context.Context) llmlocal.ManagedInfo {
+	return llmlocal.ManagedInfo{State: llmlocal.ManagedStopped, Alive: m.alive}
+}
+
+// Before a generation the llama.cpp of mam gives the GPU back whichever server the calls go to.
+func TestBeforeGeneration_StopsTheLlamaCppOfMamWhateverTheUse(t *testing.T) {
+	for _, use := range []llmlocal.Use{llmlocal.UseLlamaCpp, llmlocal.UseOllama, llmlocal.UseCustom} {
+		svc, _ := newService(t, settingsPath(t), false)
+		m := &runningManaged{alive: true}
+		svc.SetManaged(m)
+		svc.SetManagedOllama(&stubManaged{})
+		require.NoError(t, svc.SetUse(use))
+
+		require.NoError(t, svc.BeforeGeneration(context.Background()), use)
+
+		assert.False(t, m.alive, use)
+	}
+}
+
+// A server that is told to stop and keeps running holds the generation back, with the reason.
+func TestBeforeGeneration_AServerThatDoesNotStopIsAReleaseError(t *testing.T) {
 	svc, _ := newService(t, settingsPath(t), false)
-	m := &stubManaged{}
-	svc.SetManaged(m)
+	svc.SetManaged(&runningManaged{alive: true, stuck: true})
 
-	require.NoError(t, svc.BeforeGeneration(context.Background()))
-	assert.Zero(t, m.stopped, "not chosen: the calls do not go to it")
+	err := svc.BeforeGeneration(context.Background())
 
-	on := true
-	require.NoError(t, svc.Save(llmlocal.SaveInput{UseManaged: &on}))
-	require.NoError(t, svc.BeforeGeneration(context.Background()))
-	assert.Equal(t, 1, m.stopped)
+	var held *gpugate.ReleaseError
+	require.ErrorAs(t, err, &held)
+	assert.Equal(t, "llama.cpp", held.Label)
+}
+
+// While a local generation is wanted, a call of the managed server waits: it is not started (or loaded) under the generation.
+func TestLease_HoldsTheManagedServerOffWhileAGenerationIsInProgress(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		svc := llmlocal.New(settingsPath(t), false, nil, nil)
+		svc.SetManaged(&stubManaged{})
+		on := true
+		require.NoError(t, svc.Save(llmlocal.SaveInput{UseManaged: &on}))
+		gate := gpugate.New(1)
+		svc.SetGate(gate)
+		ticket := gate.Enter("shot")
+
+		var leased bool
+		go func() {
+			release, err := svc.Lease(t.Context())
+			if err == nil {
+				leased = true
+				release()
+			}
+		}()
+		synctest.Wait()
+		assert.False(t, leased, "queued counts as in progress")
+
+		ticket.Leave()
+		synctest.Wait()
+		assert.True(t, leased)
+	})
 }
 
 func TestManagedModels_IsTheModelOfTheManagedServerOnlyWhileChosen(t *testing.T) {

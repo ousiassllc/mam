@@ -105,7 +105,7 @@ func TestEndpoint_EditCannotRenameOrChangeTheKind(t *testing.T) {
 	body := edit.Body.String()
 	assert.Contains(t, body, `data-testid="local-endpoint-fixed"`, "the name and the kind are shown")
 	fields := fieldNames(t, body, "local-endpoint-form")
-	assert.ElementsMatch(t, []string{"base_url", "max_concurrency", "timeout_seconds"}, fields, "the name and the kind are not fields of an edit")
+	assert.ElementsMatch(t, []string{"base_url", "max_concurrency", "timeout_seconds", "unresponsive_seconds"}, fields, "the name and the kind are not fields of an edit")
 	assert.NotContains(t, fields, "api_key", "the key has its own form")
 
 	// A hand-made request that carries a new name and kind changes neither.

@@ -41,9 +41,10 @@ type history struct {
 	} `json:"status"`
 }
 
-// state asks the history for the prompt: done is false while it queues or runs (the entry is not there yet).
-func (b *Backend) state(ctx context.Context, promptID string) (h history, done bool, err error) {
-	err = b.Client.Repeat(ctx, func() error {
+// state asks the history for the prompt: done is false while it queues or runs (the entry is not there yet). A server that
+// answers none of the requests, and sends no message of the job, ends it (localcfg.UnresponsiveError).
+func (b *Backend) state(ctx context.Context, promptID string, t *tracker) (h history, done bool, err error) {
+	err = b.Client.Repeat(ctx, t.lastSign, func(ctx context.Context) error {
 		data, err := b.Client.Request(ctx, http.MethodGet, "/history/"+url.PathEscape(promptID), nil, nil, localhttp.MaxJSONBytes)
 		if err != nil {
 			return err
@@ -140,7 +141,11 @@ func cmpType(t string) string {
 // through to the queue. It never sends an unscoped interrupt or a clear. It runs after the call's own
 // context ended, so it has its own short deadline.
 func (b *Backend) cancel(promptID string) {
-	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	limit := 10 * time.Second
+	if u := b.Client.Unresponsive; u > 0 {
+		limit = min(limit, u)
+	}
+	ctx, stop := context.WithTimeout(context.Background(), limit)
 	defer stop()
 	if _, err := b.Client.Request(ctx, http.MethodPost, "/api/jobs/"+url.PathEscape(promptID)+"/cancel", jsonHeader, []byte("{}"), localhttp.MaxJSONBytes); err == nil {
 		return

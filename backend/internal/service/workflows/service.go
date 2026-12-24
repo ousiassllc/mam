@@ -66,7 +66,11 @@ type Deps struct {
 	// Engine is the bundled ComfyUI; nil when the app has none (an endpoint named bundled-comfyui is then not started).
 	Engine Engine
 	// StagingDir is where a downloaded result is staged until it is stored.
-	StagingDir string
+	// Prepare readies this PC for a run of the endpoint (the local LLM gives the GPU back); nil for nothing. Unresponsive is
+	// told that the ComfyUI of an endpoint stopped answering; it must not block.
+	Prepare      func(ctx context.Context, endpoint string) error
+	Unresponsive func(endpoint string)
+	StagingDir   string
 	// RunsDir holds the results of run_workflow (<RunsDir>/<run id>/).
 	RunsDir   string
 	LoadAsset AssetLoader

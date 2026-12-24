@@ -19,7 +19,6 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
-	"github.com/ousiassllc/mam/backend/internal/agent/resilience"
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/httpclient"
@@ -53,6 +52,11 @@ type Client struct {
 	// endpoint's timeout, see localcfg.Endpoint.StallLimit). Now is the clock that measures it (nil: time.Now).
 	Stall time.Duration
 	Now   func() time.Time
+	// Unresponsive is how long requests for a ComfyUI job may all go unanswered before the job is given up with a
+	// *localcfg.UnresponsiveError (0: no limit; localcfg.Endpoint.UnresponsiveLimit). OnUnresponsive, when set, is told of
+	// such an end (the app restarts the bundled ComfyUI).
+	Unresponsive   time.Duration
+	OnUnresponsive func()
 	// StagingDir is where downloaded videos are staged ("" selects the system temporary directory).
 	StagingDir string
 }
@@ -66,7 +70,7 @@ func New(name string, e localcfg.Endpoint, keys credential.Store, stagingDir str
 	requests := safefetch.NewEndpointClient()
 	return &Client{
 		Name: name, Base: strings.TrimRight(e.BaseURL, "/"), Keys: keys, Requests: requests, Sockets: requests,
-		Files: files, StagingDir: stagingDir, Stall: e.StallLimit(),
+		Files: files, StagingDir: stagingDir, Stall: e.StallLimit(), Unresponsive: e.UnresponsiveLimit(),
 	}, nil
 }
 
@@ -179,20 +183,6 @@ func (c *Client) transportError(err error) error {
 	return c.Error(0, "", httpclient.RedactURL(err))
 }
 
-// Repeat runs fn again while it fails with an unavailable answer, until ctx ends: the job is running at the
-// endpoint already, so the deadline of the call, not a number of tries, bounds it. fn must be repeatable.
-func (c *Client) Repeat(ctx context.Context, fn func() error) error {
-	retryAfter := func(err error) time.Duration {
-		var pe *modeladapter.ProviderError
-		if errors.As(err, &pe) {
-			return pe.RetryAfter
-		}
-		return 0
-	}
-	return resilience.Repeat(ctx, resilience.Backoff{Base: c.Poll(), Max: resilience.JobRetryMaxDelay},
-		resilience.Hooks{Unavailable: modeladapter.IsUnavailable, RetryAfter: retryAfter}, fn)
-}
-
 // Download fetches the file at fileURL (an absolute URL: an answer of the endpoint names it) and returns it
 // with its Content-Type. With stage the body is streamed to a file of the staging directory (a video);
 // otherwise it is kept in memory (an image). It only runs after the job was accepted, so a transient failure
@@ -202,7 +192,8 @@ func (c *Client) Download(ctx context.Context, fileURL string, stage bool, limit
 		blob modeladapter.Blob
 		mime string
 	)
-	err := c.Repeat(ctx, func() (err error) {
+	// The download has no deadline of its own (a large file): only its headers are bounded (doBounded).
+	err := c.Repeat(ctx, nil, func(context.Context) (err error) {
 		blob, mime, err = c.downloadOnce(ctx, fileURL, stage, limit)
 		return err
 	})
@@ -224,7 +215,7 @@ func (c *Client) downloadOnce(ctx context.Context, fileURL string, stage bool, l
 	for k, v := range auth {
 		req.Header.Set(k, v)
 	}
-	res, err := c.Files.Do(req)
+	res, err := c.doBounded(c.Files, req)
 	if err != nil {
 		return modeladapter.Blob{}, "", c.transportError(err)
 	}

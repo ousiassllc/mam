@@ -34,6 +34,8 @@ const (
 	CodeRateLimited      Code = "rate_limited"           // 429
 	CodeServerError      Code = "server_error"           // 5xx
 	CodeConnectionFailed Code = "connection_failed"      // the endpoint could not be reached
+	CodeUnresponsive     Code = "comfyui_unresponsive"   // a ComfyUI answered nothing for its unresponsive limit
+	CodeGPUNotFreed      Code = "gpu_not_freed"          // a local LLM of mam could not be stopped or unloaded before a generation
 	CodeCircuitOpen      Code = "circuit_open"           // calls to the vendor are paused after repeated failures
 	CodeVRAM             Code = "vram_oom"               // the GPU ran out of memory (CUDA OOM)
 	CodeDiskFull         Code = "disk_full"              // no free disk space
@@ -157,6 +159,8 @@ var specs = map[Code]spec{
 	CodeRateLimited:      {ClassRateLimited, nil},
 	CodeServerError:      {ClassUpstream, nil},
 	CodeConnectionFailed: {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
+	CodeUnresponsive:     {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
+	CodeGPUNotFreed:      {ClassConflict, []Place{PlaceModelMgr}},
 	CodeCircuitOpen:      {ClassUpstream, nil},
 	CodeVRAM:             {ClassUpstream, nil},
 	CodeDiskFull:         {ClassUnavailable, []Place{PlaceModelMgr}},

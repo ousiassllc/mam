@@ -248,7 +248,11 @@ func (b *Backend) upload(ctx context.Context, v values, promptID string) (map[in
 			}
 			in = &modeladapter.Input{Data: data, MimeType: mime}
 		}
-		name, err := b.uploadOne(ctx, in, fmt.Sprintf("mam-%s-%d", promptID[:8], i))
+		var name string
+		err := b.Client.Bounded(ctx, func(ctx context.Context) (err error) {
+			name, err = b.uploadOne(ctx, in, fmt.Sprintf("mam-%s-%d", promptID[:8], i))
+			return err
+		})
 		if err != nil {
 			return nil, err
 		}

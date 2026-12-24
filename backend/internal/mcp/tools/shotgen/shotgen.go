@@ -33,6 +33,9 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	mcpkit.Write(r, "build_reference_pack",
 		"Shot の Reference Pack を（再）生成する。job_id を返す / (Re)build the Reference Pack of a Shot.",
 		buildPack(r, svc.Generation), mcpkit.OpenWorld())
+	mcpkit.Write(r, "cancel_shot_generation",
+		"Shot の実行中・順番待ちの生成（generate_shot・generate_shot_candidates・build_reference_pack など）を 1 件だけ取り消す。ComfyUI のそのジョブを ID 指定で止め、Shot を PLANNING に戻す。ほかの Shot のジョブは動き続ける。できた Take は残る。取り消せる生成が無ければ conflict / Cancel the running or queued generation of one Shot.",
+		cancelGeneration(svc.Generation))
 	mcpkit.Write(r, "propose_continue",
 		"完了した Shot の続きの展開候補を、チャットの質問カードとして提案する（同期。confirm_continue で答える）/ Propose how to continue after a completed Shot.",
 		propose(svc.Continue), mcpkit.OpenWorld())
@@ -80,6 +83,30 @@ func generate(r *mcpkit.Registrar, kind string, act shotAction) mcpkit.Handler[S
 			return ShotJobOutput{}, err
 		}
 		return ShotJobOutput{JobRef: ref, ShotID: frag.ID, ShotState: string(frag.State)}, nil
+	}
+}
+
+// CancelOutput is what cancel_shot_generation answers.
+type CancelOutput struct {
+	ShotID    string   `json:"shot_id"`
+	ShotState string   `json:"shot_state"`
+	JobIDs    []string `json:"cancelled_job_ids" jsonschema:"取り消したジョブ（get_job の state は cancelled）/ the cancelled jobs"`
+}
+
+func cancelGeneration(svc *service.GenerationService) mcpkit.Handler[ShotInput, CancelOutput] {
+	return func(ctx context.Context, in ShotInput) (CancelOutput, error) {
+		if _, err := svc.Shot(ctx, in.ShotID); err != nil { // an unknown Shot is not_found, not "nothing to cancel"
+			return CancelOutput{}, err
+		}
+		ids, err := svc.Cancel(ctx, in.ShotID)
+		if err != nil {
+			return CancelOutput{}, err
+		}
+		frag, err := svc.Shot(ctx, in.ShotID)
+		if err != nil {
+			return CancelOutput{}, err
+		}
+		return CancelOutput{ShotID: frag.ID, ShotState: string(frag.State), JobIDs: ids}, nil
 	}
 }
 

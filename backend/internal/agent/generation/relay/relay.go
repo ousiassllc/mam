@@ -7,10 +7,12 @@ package relay
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sync"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -51,7 +53,11 @@ func (r *Relay) Wrap(handle func(context.Context, domain.Job) error) func(contex
 			ctx = live.WithOwner(ctx, p.ShotID)
 			ctx = progress.With(ctx, func(u progress.Update) { r.report(p.ShotID, p.Action, u) })
 		}
-		return handle(ctx, job)
+		err := handle(ctx, job)
+		if errors.Is(context.Cause(ctx), jobqueue.ErrCancelled) { // the cards that follow the Shot learn that it is over
+			r.Notify(generation.Progress{ShotID: p.ShotID, Action: p.Action, Stage: generation.StageFailed, Message: jobqueue.CancelledReason})
+		}
+		return err
 	}
 }
 
@@ -63,6 +69,10 @@ func (r *Relay) report(shotID string, action generation.Action, u progress.Updat
 		r.last[shotID] = cur
 	}
 	r.mu.Unlock()
-	cur.Message = fmt.Sprintf("%s（%d%%）", cur.Message, u.Percent)
+	if u.Waiting {
+		cur.Message = u.Message
+	} else {
+		cur.Message = fmt.Sprintf("%s（%d%%）", cur.Message, u.Percent)
+	}
 	r.next(cur)
 }

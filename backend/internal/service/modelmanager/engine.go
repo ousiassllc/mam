@@ -15,6 +15,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/proc"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/track"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/instlog"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/recovery"
 )
 
 // JobRef is a started job: poll it with JobStatus. Existing is true when the same work was already queued or
@@ -52,7 +53,8 @@ type EngineView struct {
 	License  catalog.License `json:"license"`
 	Variants []VariantView   `json:"variants"`
 	// InstallJob is the install that is queued or running ("" for none).
-	InstallJob string `json:"install_job,omitempty"`
+	InstallJob string             `json:"install_job,omitempty"`
+	Recovery   *recovery.Recovery `json:"recovery,omitempty"` // the latest restart of an engine that stopped answering
 }
 
 // Engine describes the bundled engine.
@@ -60,7 +62,7 @@ func (s *Service) Engine() EngineView {
 	v := EngineView{
 		Supported: s.bundled, Status: s.engine.Status(), Process: s.proc.Status(), AutoStart: s.state.Get().AutoStart,
 		Endpoint: BundledEndpoint, Dir: s.Layout.Root, SourceURL: s.cat.Engine.SourceURL, License: s.cat.Engine.License,
-		InstallJob: s.activeJob(engineTarget), Variants: []VariantView{},
+		InstallJob: s.activeJob(engineTarget), Variants: []VariantView{}, Recovery: s.Recovery.Last(),
 	}
 	if err := s.Layout.CheckWritable(); err != nil {
 		v.WritableError = err.Error()

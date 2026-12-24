@@ -35,6 +35,8 @@ type View struct {
 	rtm.Status
 	Process   proc.Status `json:"process"`
 	AutoStart bool        `json:"auto_start"`
+	// StartedBy is what started the server that runs or starts (StartedByUser, StartedByAutoStart, StartedOnDemand); "" otherwise.
+	StartedBy string `json:"started_by,omitempty"`
 	// Dir is the directory below localai that holds the runtime; Writable is false (with WritableError) when mam.exe is in a
 	// place the user cannot write to. Neither is probed (nothing is created) on a machine that cannot run the runtime.
 	Dir           string `json:"dir"`
@@ -83,6 +85,9 @@ func (s *Service) view(ctx context.Context, inst *instance) View {
 		} else {
 			v.Writable = true
 		}
+	}
+	if by := inst.startedBy.Load(); by != nil && (v.Process.State == proc.StateRunning || v.Process.State == proc.StateStarting) {
+		v.StartedBy = *by
 	}
 	v.Weights = weightsView(inst, v.Installed)
 	v.Choice = inst.chosen()

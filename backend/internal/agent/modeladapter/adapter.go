@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/agegate"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/gpucall"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/limitclock"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/usable"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/viaprovider"
 	"github.com/ousiassllc/mam/backend/internal/agent/resilience"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 )
 
 // ImageOutput is a generated image with how it was made.
@@ -56,6 +58,7 @@ type Adapter struct {
 	// timeLimit maps the limit of a video job to the one that is applied; nil applies it as given.
 	timeLimit func(time.Duration) time.Duration
 	logger    *slog.Logger
+	GPU       *gpugate.Gate // arbitrates this PC's GPU; nil: no limit
 	// Usable is what the application tells about the models (usable now, adult, pinned): modelroute reads it before a generation starts.
 	Usable usable.Source
 }
@@ -175,7 +178,7 @@ func (a *Adapter) GenerateImageVia(ctx context.Context, route ImageRoute, purpos
 	var failures []error
 	for i, t := range targets {
 		backend := st.backends.Image[t.Model]
-		if backend == nil {
+		if backend == nil || gpucall.Silent(failures, string(VendorOf(t.Model))) {
 			failures = append(failures, fmt.Errorf("%s: no backend", t.Model))
 			continue
 		}
@@ -223,7 +226,7 @@ func (a *Adapter) GenerateVideo(ctx context.Context, primary, fallback VideoTarg
 	clock := &limitclock.Clock{Limit: job.MaxTime}
 	for i, t := range targets {
 		backend := st.backends.Video[t.Model]
-		if backend == nil {
+		if backend == nil || gpucall.Silent(failures, string(st.cfg.VendorOf(t.Model))) {
 			failures = append(failures, fmt.Errorf("%s: no backend", t.Model))
 			continue
 		}
@@ -266,7 +269,7 @@ func call[T any](ctx context.Context, a *Adapter, st *state, v Vendor, clock *li
 	if b.IsOpen() {
 		return zero, fmt.Errorf("%s: %w", model, ErrCircuitOpen)
 	}
-	release, err := lim.Acquire(ctx)
+	release, err := gpucall.Acquire(ctx, lim, a.GPU, string(v), st.vendors[v].BaseURL) // the wait is outside both time limits
 	if err != nil {
 		return zero, err
 	}

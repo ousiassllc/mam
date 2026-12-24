@@ -8,12 +8,16 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
 )
 
 // KindGenerateShot is the job kind of a Shot generation (generation, Prompt Candidates).
 const KindGenerateShot = "generate_shot"
+
+// WaitingGPUMessage is the message of a job that waits for its turn on the GPU.
+const WaitingGPUMessage = "GPU の順番待ちです（前のローカル生成が終わると始まります）"
 
 // Register adds get_job, list_jobs and the Probe of KindGenerateShot.
 func Register(r *mcpkit.Registrar, svc *service.Services) {
@@ -48,6 +52,9 @@ func shotProbe(gen *service.GenerationService) mcpkit.Probe {
 		switch frag.State {
 		case domain.ShotGenerating:
 			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Take を生成しています", runningSteps(job.Target)
+			if gpugate.Default.Waiting(job.Target) {
+				p.WaitingGPU, p.Message = true, WaitingGPUMessage
+			}
 		case domain.ShotJudging:
 			p.State, p.Message = mcpkit.JobRunning, "AI Video Judge が判定しています"
 		case domain.ShotRepairing:

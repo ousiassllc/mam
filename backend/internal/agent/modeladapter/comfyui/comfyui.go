@@ -75,7 +75,12 @@ type output struct {
 // run is one generation: upload the inputs, queue the workflow, wait for it, fetch the file. A failure
 // before the server accepted the prompt is returned as it is (the Adapter may repeat the call); a failure
 // after it is marked modeladapter.AfterSubmit, since the job is running on the GPU.
-func (b *Backend) run(ctx context.Context, v values, stage bool) (output, error) {
+func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err error) {
+	defer func() { // the app restarts the bundled engine that stopped answering
+		if unresponsive(err) && b.Client.OnUnresponsive != nil {
+			b.Client.OnUnresponsive()
+		}
+	}()
 	wf := b.Model.Workflow
 	if wf == nil {
 		return output{}, b.Client.Failed("the model has no workflow")
@@ -102,11 +107,15 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (output, error)
 	stop := b.listen(ctx, clientID, track)
 	defer stop()
 
-	id, err := b.submit(ctx, graph, clientID, promptID)
+	id := promptID
+	err = b.Client.Bounded(ctx, func(ctx context.Context) (err error) {
+		id, err = b.submit(ctx, graph, clientID, promptID)
+		return err
+	})
 	if err != nil {
 		// The answer may have been lost with the job queued: cancel it by the ID chosen here, so that a
 		// repeated call does not run the workflow twice.
-		if modeladapter.IsUnavailable(err) {
+		if ctx.Err() != nil || modeladapter.IsUnavailable(err) || unresponsive(err) {
 			b.cancel(promptID)
 		}
 		return output{}, err
@@ -114,7 +123,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (output, error)
 	track.setPrompt(id)
 	h, err := b.wait(ctx, id, track)
 	if err != nil {
-		if ctx.Err() != nil || errors.Is(err, modeladapter.ErrTimeout) { // the call ended, or the job stalled
+		if ctx.Err() != nil || errors.Is(err, modeladapter.ErrTimeout) || unresponsive(err) { // the call ended, or the job stalled or the server went silent
 			b.cancel(id)
 		}
 		return output{}, modeladapter.AfterSubmit(err)
@@ -136,7 +145,7 @@ func (b *Backend) wait(ctx context.Context, promptID string, t *tracker) (histor
 	tick := time.NewTicker(b.Client.Poll())
 	defer tick.Stop()
 	for {
-		h, done, err := b.state(ctx, promptID)
+		h, done, err := b.state(ctx, promptID, t)
 		switch {
 		case err != nil:
 			return history{}, err
@@ -158,6 +167,12 @@ func (b *Backend) wait(ctx context.Context, promptID string, t *tracker) (histor
 		case <-tick.C:
 		}
 	}
+}
+
+// unresponsive says the server answered nothing for too long (localcfg.UnresponsiveError).
+func unresponsive(err error) bool {
+	var u *localcfg.UnresponsiveError
+	return errors.As(err, &u)
 }
 
 // imageMime is the type of an output image: its Content-Type, else its extension, else sniffed.

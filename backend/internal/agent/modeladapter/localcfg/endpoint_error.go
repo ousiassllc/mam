@@ -12,6 +12,8 @@ const (
 	FieldBaseURL        EndpointField = "base_url"
 	FieldMaxConcurrency EndpointField = "max_concurrency"
 	FieldTimeoutSeconds EndpointField = "timeout_seconds"
+	// FieldUnresponsiveSeconds is unresponsive_seconds.
+	FieldUnresponsiveSeconds EndpointField = "unresponsive_seconds"
 )
 
 // Limits of the numbers of an endpoint (0 is "the default" and always allowed).

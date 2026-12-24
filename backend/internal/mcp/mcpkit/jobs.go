@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
 	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -49,6 +50,7 @@ type JobStatus struct {
 	Done       int            `json:"done,omitempty" jsonschema:"終わった数（Take など）/ items finished"`
 	Total      int            `json:"total,omitempty" jsonschema:"全体の数 / items in all"`
 	Steps      *live.View     `json:"progress,omitempty" jsonschema:"動いているローカル ComfyUI の生成の進み具合（node / step / max_step / percent / elapsed_seconds / eta_seconds）。取れないとき（クラウドのモデル・準備中・終わった後）は省略 / step, percent and time left of the local ComfyUI call that is running; left out when unknown"`
+	WaitingGPU bool           `json:"waiting_for_gpu,omitempty" jsonschema:"GPU の順番待ち（前のローカル生成が終わるまで始まらない）。このとき state は queued / waiting for its turn on the GPU"`
 	Result     map[string]any `json:"result,omitempty" jsonschema:"成功したときの結果（take_id など）/ result when it succeeded (e.g. take_ids)"`
 	Error      string         `json:"error,omitempty" jsonschema:"失敗の理由 / why it failed"`
 	ErrorID    string         `json:"error_id,omitempty" jsonschema:"internal の失敗の相関 ID。get_app_logs の attrs に {\"error_id\": …} で渡すと原因のログ行が見つかる / correlation id of an internal failure: find its cause with get_app_logs (attrs error_id)"`
@@ -76,9 +78,11 @@ type Progress struct {
 	Done    int
 	Total   int
 	// Steps is how far the model call that runs is, nil when no step is known.
-	Steps  *live.View
-	Result map[string]any
-	Error  string
+	Steps *live.View
+	// WaitingGPU says the running job waits for its turn on the GPU: its state is then queued.
+	WaitingGPU bool
+	Result     map[string]any
+	Error      string
 	// ErrorID is the correlation id of an internal failure (ReportError); "" for any other state.
 	ErrorID string
 	// Failure is the failure as the common error, when the Probe knows it (the failure of the work, not of the queue).
@@ -263,6 +267,7 @@ func (j *Jobs) live(ctx context.Context, e *entry) (_ JobStatus, gone bool, _ er
 			return JobStatus{}, false, err
 		}
 		st.State, st.Message, st.Done, st.Total, st.Steps, st.Result, st.Error, st.ErrorID, st.Failure = p.State, p.Message, p.Done, p.Total, p.Steps, p.Result, p.Error, p.ErrorID, p.Failure
+		st.WaitingGPU = p.WaitingGPU
 	}
 	if e.queueJobID != "" {
 		row, err := j.row(ctx, e.queueJobID)
@@ -273,6 +278,9 @@ func (j *Jobs) live(ctx context.Context, e *entry) (_ JobStatus, gone bool, _ er
 			return JobStatus{}, false, err
 		}
 		applyRow(&st, row, k.probe != nil)
+	}
+	if st.WaitingGPU && st.State == JobRunning { // the job table says running: its handler waits
+		st.State = JobQueued
 	}
 	return st, false, nil
 }
@@ -291,6 +299,9 @@ func applyRow(st *JobStatus, row domain.Job, probed bool) {
 	case domain.JobFailed:
 		st.State, st.Error, st.ErrorID = JobFailed, row.Error, ""
 		st.Failure = failureOf(row.ErrorInfo)
+		if row.Error == jobqueue.CancelledReason {
+			st.State = JobCancelled
+		}
 	case domain.JobSucceeded:
 		if !probed {
 			st.State = JobSucceeded
