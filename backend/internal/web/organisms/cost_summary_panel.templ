@@ -56,7 +56,7 @@ templ CostSummaryPanel(projectID string, s domain.CostSummary) {
 						</tr>
 						for _, sh := range sc.Shots {
 							<tr class="text-ink">
-								<th scope="row" class="py-1 pl-4 pr-2 text-left font-normal">{ "Shot " + intText(sh.OrderIndex+1) + shotLabel(sh.Objective) }</th>
+								<th scope="row" class="py-1 pl-4 pr-2 text-left font-normal">{ shotCostLabel(sc, sh) }</th>
 								<td class="py-1 pr-2 text-right font-mono tabular-nums">{ usd(sh.Totals.Estimated) }</td>
 								<td class="py-1 text-right font-mono tabular-nums">{ actualText(sh.Totals) }</td>
 							</tr>
