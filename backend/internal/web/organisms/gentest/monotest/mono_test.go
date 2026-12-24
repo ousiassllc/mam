@@ -39,11 +39,11 @@ func assertNoYellow(t *testing.T, html string) {
 	}
 }
 
-// assertBanner asserts the shape of settingsui.Banner: the thin line, the surface and the ink of the page.
+// assertBanner asserts the shape of settingsui.Banner: the edge, the surface and the ink of the page.
 func assertBanner(t *testing.T, html, testID string) {
 	t.Helper()
 	assert.Equal(t, 1, strings.Count(html, `data-testid="`+testID+`"`), testID)
-	assert.Contains(t, html, "border-l-2 bg-surface")
+	assert.Contains(t, html, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm")
 	assert.Contains(t, html, "text-ink")
 }
 

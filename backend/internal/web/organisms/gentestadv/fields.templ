@@ -71,8 +71,8 @@ templ advancedSlider(kind, label, name, value, min, max, step string, def float6
 	<div class="flex flex-col gap-1" data-gt-adv-field={ kind }>
 		<div class="flex flex-wrap items-center gap-3 text-xs text-ink">
 			<span class="w-20 shrink-0">{ label }</span>
-			<label class="flex items-center gap-2">
-				@atoms.Choice("", templ.Attributes{"type": "checkbox", "checked": value != "", "data-gt-adv-on": "", "data-testid": "gt-" + kind + "-on", "aria-label": label + "を上書きする"})
+			<label class="flex items-center gap-2 text-sm text-ink">
+				@atoms.Switch("", templ.Attributes{"checked": value != "", "data-gt-adv-on": "", "data-testid": "gt-" + kind + "-on", "aria-label": label + "を上書きする"})
 				<span>上書きする</span>
 			</label>
 			<input

@@ -30,6 +30,8 @@
 
 /* The common look of every <input type="checkbox"> (guide §4 "フォーム"): 18px, --r-sm, an outer edge of --mute, a tick on the --accent fill. */
 @import "./checkbox.css" layer(components);
+/* The common look of every switch (<input type="checkbox" role="switch">, #1220): an on/off setting that stays in effect. */
+@import "./switch.css" layer(components);
 
 /* The scrollbar of every scrolling area, vertical and horizontal (B1-B6): 8px, no arrows, a round --mute thumb; the OS bar stays with forced colours. */
 @import "./scrollbar.css";

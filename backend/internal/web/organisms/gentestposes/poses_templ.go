@@ -693,7 +693,7 @@ func GalleryPanel(w Wire, g Gallery) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "</label><fieldset class=\"flex flex-col gap-1 text-xs text-mute\" data-testid=\"gt-pose-angles\"><legend class=\"mb-1\">アングル</legend><div class=\"flex flex-wrap gap-1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "</label><fieldset class=\"flex flex-col gap-1 text-xs text-mute\" data-testid=\"gt-pose-angles\"><legend class=\"mb-1 text-xs text-mute\">アングル</legend><div class=\"flex flex-wrap gap-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -804,7 +804,7 @@ func GalleryPanel(w Wire, g Gallery) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "</div></fieldset><fieldset class=\"flex flex-col gap-1 text-xs text-mute\" data-testid=\"gt-pose-kinds\"><legend class=\"mb-1\">画像の種類</legend><div class=\"flex flex-wrap gap-1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "</div></fieldset><fieldset class=\"flex flex-col gap-1 text-xs text-mute\" data-testid=\"gt-pose-kinds\"><legend class=\"mb-1 text-xs text-mute\">画像の種類</legend><div class=\"flex flex-wrap gap-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

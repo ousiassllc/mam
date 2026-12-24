@@ -27,9 +27,9 @@ func shortageText(s KeyShortage) string {
 
 // keyBanner is the one banner for the models whose API key is not registered: the sentence of the cause, one line for each missing key (the provider and the
 // models it would let the assignment use), and the one button to the screen that registers the keys. The state is told by the icon
-// and the words, in the ink of the page: a thin line at the left, no colour of a state.
+// and the words, in the ink of the page: no colour of a state.
 templ keyBanner(b KeyBanner) {
-	<section class="flex gap-3 rounded-lg border border-border border-l-2 bg-surface p-3 text-sm" role="status" data-testid="model-assignment-key-banner">
+	<section class="flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm" role="status" data-testid="model-assignment-key-banner">
 		@atoms.Icon(atoms.IconKey, "mt-1 size-icon-md shrink-0 text-mute")
 		<div class="flex min-w-0 flex-1 flex-col gap-2">
 			<p class="font-semibold text-ink" data-testid="model-assignment-key-banner-title">{ bannerTitle(b) }</p>

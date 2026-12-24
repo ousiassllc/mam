@@ -12,8 +12,8 @@ import (
 templ refOptions(c Compose) {
 	if c.Media != "video" {
 		<div class="flex flex-col gap-3" data-gt-options data-testid="gt-ref-options">
-			<label class="flex items-center gap-2 text-sm" data-gt-avoid hidden?={ !c.RefUI().Show() }>
-				@atoms.Choice("", templ.Attributes{"type": "checkbox", "name": FieldAvoidPose, "value": "on", "checked": c.AvoidPose, "disabled": !c.RefUI().Show(), "data-testid": "gt-avoid-pose"})
+			<label class="flex items-center gap-2 text-sm text-ink" data-gt-avoid hidden?={ !c.RefUI().Show() }>
+				@atoms.Switch("", templ.Attributes{"name": FieldAvoidPose, "value": "on", "checked": c.AvoidPose, "disabled": !c.RefUI().Show(), "data-testid": "gt-avoid-pose"})
 				<span>参照画像のポーズ・構図を真似させない</span>
 			</label>
 			if c.LoRAField != nil {

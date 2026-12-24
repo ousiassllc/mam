@@ -94,9 +94,9 @@ templ Box(f Form) {
 				</label>
 			</div>
 			<fieldset class="flex flex-wrap items-end gap-3 text-xs text-ink" aria-describedby="gt-assign-help">
-				<legend class="mb-1">続けてスロットに割り当てる</legend>
+				<legend class="mb-1 text-xs text-mute">続けてスロットに割り当てる</legend>
 				<label class="flex flex-col gap-1" for="gt-assign-target">
-					<span>対象</span>
+					<span class="text-xs text-mute">対象</span>
 					@atoms.Select(atoms.FieldMd, "", templ.Attributes{"id": "gt-assign-target", "name": "assign_target"}) {
 						<option value="">割り当てない</option>
 						<option value="character">キャラクター</option>
@@ -105,11 +105,11 @@ templ Box(f Form) {
 					}
 				</label>
 				<label class="flex flex-col gap-1" for="gt-assign-id">
-					<span>対象の ID</span>
+					<span class="text-xs text-mute">対象の ID</span>
 					@atoms.Input(atoms.FieldMd, "", templ.Attributes{"id": "gt-assign-id", "name": "assign_id", "type": "text"})
 				</label>
 				<label class="flex flex-col gap-1" for="gt-assign-slot">
-					<span>スロット（face・body など）</span>
+					<span class="text-xs text-mute">スロット（face・body など）</span>
 					@atoms.Input(atoms.FieldMd, "", templ.Attributes{"id": "gt-assign-slot", "name": "assign_slot", "type": "text"})
 				</label>
 				<p id="gt-assign-help" class="w-full text-sm text-ink">省略可。種類が合うものだけ。LOCK されたスロットは変えられません。</p>
