@@ -15,8 +15,8 @@ import (
 // escalate asks the user for a decision when the Retry Policy stops the loop: an Escalation card,
 // posted at every Confirmation Level.
 func (a *Agent) escalate(ctx context.Context, shot repository.ShotRef, takeID string, res domain.JudgeResult, verdict domain.RetryVerdict) error {
-	text := fmt.Sprintf("Shot %d の Repair を止めました: %s。\n最新の Judge 結果（Take %s）: %s",
-		shot.Shot.OrderIndex+1, verdict.Reason(), textutil.ShortID(takeID), Summarize(res))
+	text := fmt.Sprintf("%s の Repair を止めました: %s。\n最新の Judge 結果（Take %s）: %s",
+		shot.Label(), verdict.Reason(), textutil.ShortID(takeID), Summarize(res))
 	options := []string{
 		"設定で上限を引き上げてから、もう一度 Repair を実行する",
 		"最も良い Take をそのまま採用する",
@@ -35,8 +35,8 @@ func (a *Agent) escalate(ctx context.Context, shot repository.ShotRef, takeID st
 func (a *Agent) announceRegenerated(ctx context.Context, st *step, action domain.RepairAction) {
 	notice := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindText,
-		Content: fmt.Sprintf("Shot %d を %s で再生成しました（再試行 %d/%d 回目）。新しい Take を Judge します。",
-			st.shot.Shot.OrderIndex+1, action.Label(), st.retries+1, st.eff.MaxRetries),
+		Content: fmt.Sprintf("%s を %s で再生成しました（再試行 %d/%d 回目）。新しい Take を Judge します。",
+			st.shot.Label(), action.Label(), st.retries+1, st.eff.MaxRetries),
 	}
 	if err := a.Chat.Announce(context.WithoutCancel(ctx), st.shot.ProjectID, notice); err != nil {
 		a.Logger.Error("post repair notice failed", "shot_id", st.shot.Shot.ID, "err", err)
@@ -51,8 +51,8 @@ func (a *Agent) announceEditLevel(ctx context.Context, shot repository.ShotRef, 
 	for _, is := range res.Issues {
 		ranges = append(ranges, fmt.Sprintf("%s（%s）", is.TimeRange, is.Type))
 	}
-	content := fmt.Sprintf("Shot %d の Take %s は再生成せず、編集で直します（Edit-Level Repair）。該当区間: %s",
-		shot.Shot.OrderIndex+1, textutil.ShortID(takeID), strings.Join(ranges, "、"))
+	content := fmt.Sprintf("%s の Take %s は再生成せず、編集で直します（Edit-Level Repair）。該当区間: %s",
+		shot.Label(), textutil.ShortID(takeID), strings.Join(ranges, "、"))
 	if adopted {
 		content += "\nこの Take を採用し、Rough Cut に載せます。"
 	}
@@ -74,7 +74,7 @@ func (a *Agent) fail(ctx context.Context, shot repository.ShotRef, err error, re
 	reason := FailureReason(err)
 	notice := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindText,
-		Content: fmt.Sprintf("Shot %d の Repair に失敗しました: %s\n対処したら、もう一度 Repair を実行してください。", shot.Shot.OrderIndex+1, reason),
+		Content: fmt.Sprintf("%s の Repair に失敗しました: %s\n対処したら、もう一度 Repair を実行してください。", shot.Label(), reason),
 	}
 	if aerr := a.Chat.Announce(context.WithoutCancel(ctx), shot.ProjectID, notice); aerr != nil {
 		a.Logger.Error("post repair failure notice failed", "shot_id", shot.Shot.ID, "err", aerr)

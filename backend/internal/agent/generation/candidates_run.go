@@ -56,7 +56,7 @@ func (r *candidateRun) take(ctx context.Context, s Strategy, strategy domain.Can
 	if err != nil {
 		return judged{}, err
 	}
-	takeID, err := o.makeTake(ctx, r.ref, pv, s, job, domain.TakeLineage{WorldStateVersion: r.sc.world.Version, References: r.sc.references}, fmt.Sprintf("Shot %d · Take %d", r.ref.Shot.OrderIndex+1, number), r.sc.policy.Effective().MaxGenerationTime, strategy)
+	takeID, err := o.makeTake(ctx, r.ref, pv, s, job, domain.TakeLineage{WorldStateVersion: r.sc.world.Version, References: r.sc.references}, fmt.Sprintf("%s · Take %d", r.ref.Label(), number), r.sc.policy.Effective().MaxGenerationTime, strategy)
 	if err != nil {
 		return judged{}, err
 	}
@@ -213,7 +213,7 @@ func (r *candidateRun) finish(ctx context.Context, mode domain.GenerationMode) j
 // summary is the chat notice that closes a run: every Take with its verdict and the Best Take.
 func (r *candidateRun) summary(mode domain.GenerationMode, all []judged, pick judged, judgedAny bool) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Shot %d: %s で %d 件の Take を生成しました。", r.ref.Shot.OrderIndex+1, mode.Label(), len(all))
+	fmt.Fprintf(&b, "%s: %s で %d 件の Take を生成しました。", r.ref.Label(), mode.Label(), len(all))
 	for _, j := range all {
 		verdict := "未評価"
 		if j.result != nil {

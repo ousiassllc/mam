@@ -105,7 +105,7 @@ func (a *Agent) StartPartial(ctx context.Context, takeID string, req PartialRequ
 	}
 	card := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindProgress, RefID: job.ID,
-		Content: fmt.Sprintf("Shot %d の %s だけを再生成しています", shot.Shot.OrderIndex+1, domain.FormatTimeRanges(req.Ranges)),
+		Content: fmt.Sprintf("%s の %s だけを再生成しています", shot.Label(), domain.FormatTimeRanges(req.Ranges)),
 	}
 	if err := a.Chat.Announce(ctx, shot.ProjectID, card); err != nil {
 		a.Logger.Error("post partial regeneration progress card failed", "shot_id", shot.Shot.ID, "job_id", job.ID, "err", err)
@@ -142,17 +142,17 @@ func (a *Agent) runPartial(ctx context.Context, shot repository.ShotRef, p paylo
 // not worth making does not fail the repair: the user is told and has the regenerated Take.
 func (a *Agent) splice(ctx context.Context, shot repository.ShotRef, baseTakeID, regeneratedTakeID string, ranges []domain.TimeRange) {
 	ctx = context.WithoutCancel(ctx)
-	no := shot.Shot.OrderIndex + 1
+	name := shot.Label()
 	splicedID, err := a.Splicer.SpliceRegenerated(ctx, shot.Shot.ID, baseTakeID, regeneratedTakeID, ranges)
 	var text string
 	switch {
 	case err != nil:
 		a.Logger.Error("splice partial regeneration failed", "shot_id", shot.Shot.ID, "take_id", regeneratedTakeID, "err", err)
-		text = fmt.Sprintf("Shot %d の %s をつなぎ込めませんでした（%s）。再生成した Take は Shot 全体の Take として残っています。", no, domain.FormatTimeRanges(ranges), err)
+		text = fmt.Sprintf("%s の %s をつなぎ込めませんでした（%s）。再生成した Take は Shot 全体の Take として残っています。", name, domain.FormatTimeRanges(ranges), err)
 	case splicedID == "":
-		text = fmt.Sprintf("Shot %d は %s が Shot のほとんどを占めるため、つなぎ込まず再生成した Take をそのまま残しました。", no, domain.FormatTimeRanges(ranges))
+		text = fmt.Sprintf("%s は %s が Shot のほとんどを占めるため、つなぎ込まず再生成した Take をそのまま残しました。", name, domain.FormatTimeRanges(ranges))
 	default:
-		text = fmt.Sprintf("Shot %d の %s だけを再生成した Take を、元の Take につなぎ込みました。つなぎ込んだ Take を Judge します（元の Take と再生成した Take はそのまま残っています）。", no, domain.FormatTimeRanges(ranges))
+		text = fmt.Sprintf("%s の %s だけを再生成した Take を、元の Take につなぎ込みました。つなぎ込んだ Take を Judge します（元の Take と再生成した Take はそのまま残っています）。", name, domain.FormatTimeRanges(ranges))
 		if a.Judge != nil {
 			if _, err := a.Judge.Start(ctx, splicedID); err != nil {
 				a.Logger.Error("start judge of spliced take failed", "take_id", splicedID, "err", err)

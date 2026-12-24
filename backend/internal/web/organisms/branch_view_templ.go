@@ -21,7 +21,7 @@ import (
 // BranchShotOption is a Shot a new Branch can start from.
 type BranchShotOption struct {
 	ShotID string
-	// Label is "Scene 2 / Shot 1", prefixed with the name of the Branch for a Shot of a Branch.
+	// Label is "Scene 2 · Shot 1", prefixed with the name of the Branch for a Shot of a Branch.
 	Label string
 }
 
@@ -81,9 +81,9 @@ func branchPointText(b domain.Branch) string {
 	case domain.BranchAtScene:
 		return fmt.Sprintf("Scene %d の頭から", b.PointSceneNumber)
 	case domain.BranchAtFrame:
-		return fmt.Sprintf("Scene %d / Shot %d の %.1f 秒地点から", b.PointSceneNumber, b.PointShotNumber, b.PointOffsetSeconds)
+		return fmt.Sprintf("Scene %d · Shot %d の %.1f 秒地点から", b.PointSceneNumber, b.PointShotNumber, b.PointOffsetSeconds)
 	}
-	return fmt.Sprintf("Scene %d / Shot %d の後から", b.PointSceneNumber, b.PointShotNumber)
+	return fmt.Sprintf("Scene %d · Shot %d の後から", b.PointSceneNumber, b.PointShotNumber)
 }
 
 func branchWorldText(n int) string {

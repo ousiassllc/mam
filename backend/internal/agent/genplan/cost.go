@@ -2,22 +2,11 @@ package genplan
 
 import (
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/chatgptid"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
-
-// numbers writes the Shot numbers as "1・2・3".
-func numbers(nums []int) string {
-	text := make([]string, len(nums))
-	for i, n := range nums {
-		text[i] = strconv.Itoa(n)
-	}
-	return strings.Join(text, "・")
-}
 
 // priced is the estimate of one call that costs c: a price above 0 is known, a local model without a price is free, anything else (a
 // cloud model without a price in models.json, the ChatGPT subscription's model) is unknown. It never makes a price up.

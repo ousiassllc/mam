@@ -29,7 +29,7 @@ func (o *Orchestrator) announceKeyframes(ctx context.Context, b *packBuild) {
 		}
 		card := domain.ChatMessage{
 			Role: domain.RoleAssistant, Kind: domain.KindKeyframe, RefID: r.asset.ID,
-			Content: fmt.Sprintf("Shot %d: %s（%s・%s）", b.ref.Shot.OrderIndex+1, label, r.output.Model, r.use.Label()),
+			Content: fmt.Sprintf("%s: %s（%s・%s）", b.ref.Label(), label, r.output.Model, r.use.Label()),
 		}
 		if err := o.chat.Announce(context.WithoutCancel(ctx), b.ref.ProjectID, card); err != nil {
 			o.logger.Error("post keyframe card failed", "asset_id", r.asset.ID, "err", err)

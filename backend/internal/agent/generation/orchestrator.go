@@ -169,18 +169,18 @@ type payload struct {
 }
 
 // progressText is the content of the progress card of a job.
-func progressText(a Action, shot domain.Shot, models string) string {
+func progressText(a Action, shot, models string) string {
 	return progressLine(a, shot) + "\n" + models
 }
 
-func progressLine(a Action, shot domain.Shot) string {
+func progressLine(a Action, shot string) string {
 	switch a {
 	case ActionReferencePack:
-		return fmt.Sprintf("Shot %d の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています", shot.OrderIndex+1)
+		return fmt.Sprintf("%s の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています", shot)
 	case ActionCandidates:
-		return fmt.Sprintf("Shot %d の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）", shot.OrderIndex+1)
+		return fmt.Sprintf("%s の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）", shot)
 	}
-	return fmt.Sprintf("Shot %d を生成しています（Shot Spec の作成 → 動画生成）", shot.OrderIndex+1)
+	return fmt.Sprintf("%s を生成しています（Shot Spec の作成 → 動画生成）", shot)
 }
 
 func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p payload) (domain.Job, error) {
@@ -199,7 +199,7 @@ func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p pa
 		o.release(ctx, ref.Shot.ID)
 		return domain.Job{}, fmt.Errorf("enqueue generate job: %w", err)
 	}
-	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progressText(p.Action, ref.Shot, p.models), RefID: job.ID}
+	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progressText(p.Action, ref.Label(), p.models), RefID: job.ID}
 	if err := o.chat.Announce(ctx, ref.ProjectID, card); err != nil {
 		o.logger.Error("post progress card failed", "shot_id", ref.Shot.ID, "job_id", job.ID, "err", err)
 	}

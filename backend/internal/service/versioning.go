@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -106,4 +107,53 @@ func (s *VersionService) RestoreBranchWorldState(ctx context.Context, branchID s
 		return BranchHistory{}, lockedOrNotFound(err)
 	}
 	return s.Branch(ctx, branchID)
+}
+
+// buildTree nests the Branches (oldest first) under the Branch their Branch Point lies in.
+func buildTree(branches []domain.Branch) []*BranchNode {
+	nodes := make(map[string]*BranchNode, len(branches))
+	for _, b := range branches {
+		nodes[b.ID] = &BranchNode{Branch: b}
+	}
+	var roots []*BranchNode
+	for _, b := range branches {
+		n := nodes[b.ID]
+		if parent, ok := nodes[b.ParentID]; ok && b.ParentID != "" {
+			parent.Children = append(parent.Children, n)
+			continue
+		}
+		roots = append(roots, n)
+	}
+	return roots
+}
+
+// Update renames the Branch and/or points it at another World State version of its own series
+// (PUT /branches/:id); the change is appended to branch_version. Neither given is a ValidationError.
+func (s *BranchService) Update(ctx context.Context, branchID string, name, worldStateVersion *string) (BranchDetail, error) {
+	if name == nil && worldStateVersion == nil {
+		return BranchDetail{}, invalid("", "変更する名前か World State のバージョンを指定してください")
+	}
+	var change repository.BranchChange
+	if worldStateVersion != nil {
+		n, err := strconv.Atoi(strings.TrimSpace(*worldStateVersion))
+		if err != nil || n < 1 {
+			return BranchDetail{}, invalid("world_state_version", "World State のバージョンは 1 以上の整数で指定してください")
+		}
+		change.WorldStateVersion = &n
+	}
+	if name != nil {
+		clean, ok := domain.CleanBranchName(*name)
+		if !ok {
+			return BranchDetail{}, invalid("name", "Branch の名前は %d 文字以内で入力してください", domain.MaxBranchNameRunes)
+		}
+		change.Name = &clean
+	}
+	branch, err := s.branches.Update(ctx, branchID, change)
+	switch {
+	case errors.Is(err, repository.ErrVersionNotFound):
+		return BranchDetail{}, invalid("world_state_version", "この Branch にそのバージョンの World State はありません")
+	case err != nil:
+		return BranchDetail{}, notFound(err)
+	}
+	return s.detail(ctx, branch)
 }

@@ -59,7 +59,7 @@ func (a *Agent) Start(ctx context.Context, takeID string, auto bool) (domain.Job
 	}
 	card := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindProgress, RefID: job.ID,
-		Content: fmt.Sprintf("Shot %d を Repair しています（Judge 結果から戦略を選んで再生成）", shot.Shot.OrderIndex+1),
+		Content: fmt.Sprintf("%s を Repair しています（Judge 結果から戦略を選んで再生成）", shot.Label()),
 	}
 	if err := a.Chat.Announce(ctx, shot.ProjectID, card); err != nil {
 		a.Logger.Error("post repair progress card failed", "shot_id", shot.Shot.ID, "job_id", job.ID, "err", err)
