@@ -99,7 +99,8 @@ describe('<mam-weight-help>: the "?" of the prompt weights says what the chosen 
   it('says what to do while no model is chosen', async () => {
     const { help } = await form([]);
     expect(help.querySelectorAll('li').length).to.equal(0);
-    expect(help.querySelector('[data-testid="gt-weight-none"]')).not.to.equal(null);
+    // It is read on the see-through glass of the help popover: the ink of the panel, never --mute (C11).
+    expect(help.querySelector('[data-testid="gt-weight-none"]')!.className).not.to.contain('text-mute');
   });
 
   it('can be taken out of the page and put back without leaving its listeners behind', async () => {

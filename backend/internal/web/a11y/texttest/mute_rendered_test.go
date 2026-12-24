@@ -40,7 +40,7 @@ func renderedScreens(t *testing.T) map[string]string {
 	for _, rest := range []string{"", "/brief", "/scenes", "/world-state", "/references", "/settings", "/analytics", "/branches", "/edit", "/reviews", "/notes"} {
 		pages["project"+rest] = s.PageAt(paths.Project(project.ID) + rest)
 	}
-	for _, path := range []string{paths.Home(), paths.Analytics(), paths.Reviews(), paths.Jobs(), paths.GenerationTest(), paths.GenerationTestHistory(), paths.GenerationTestPrompts(), paths.GenerationTestInpaint()} {
+	for _, path := range []string{paths.Home(), paths.Analytics(), paths.Reviews(), paths.Jobs(), paths.GenerationTest(), paths.GenerationTest() + "?tier=detail&mf=1&available_only=0", paths.GenerationTestHistory(), paths.GenerationTestPrompts(), paths.GenerationTestInpaint()} {
 		pages[path] = s.PageAt(path)
 	}
 	maps.Copy(pages, posePickerScreens(t, s))
@@ -78,6 +78,30 @@ func TestRendered_TextOfSeveralSentencesIsNotMute(t *testing.T) {
 			t.Errorf("%s: %s: the items say their own colour, the list does not (C6)", name, found)
 		}
 	}
+}
+
+// What is behind the glass of a popover or a toast is not known (no scrim: a bright picture may be under it), so nothing on it is --mute (C11; color-rules.md §1).
+func TestRendered_NoMuteTextOnSeeThroughGlass(t *testing.T) {
+	var panels int
+	for name, page := range renderedScreens(t) {
+		root, err := parseRendered(page)
+		require.NoError(t, err)
+		var walk func(n *muteNode, onGlass bool)
+		walk = func(n *muteNode, onGlass bool) {
+			if _, panel := n.attr["data-help-panel"]; panel || n.classes["glass-toast"] {
+				onGlass = true
+				panels++
+			}
+			if onGlass && (n.classes["text-mute"] || n.classes["text-mute-on-soft"]) {
+				t.Errorf("%s: <%s> on the see-through glass is muted: it is text-ink (C11)", name, n.tag)
+			}
+			for _, k := range n.kids {
+				walk(k, onGlass)
+			}
+		}
+		walk(root, false)
+	}
+	require.Positive(t, panels, "the screens have help popovers")
 }
 
 // smallSentences lists the elements of the tags that say their own size in text-xs (12px) and whose own text is two sentences or more: 12px is for a note of one
