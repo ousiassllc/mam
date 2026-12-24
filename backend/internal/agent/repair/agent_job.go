@@ -7,6 +7,8 @@ import (
 	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/takerank"
+	"github.com/ousiassllc/mam/backend/internal/agent/takeaction"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -37,12 +39,12 @@ func (a *Agent) Start(ctx context.Context, takeID string, auto bool) (domain.Job
 		return domain.Job{}, err
 	}
 	// The claim below decides who owns the Shot; this is the decision the Shot card draws its Repair button by.
-	switch domain.CheckRepair(latest, policy.Effective(), policy.Template, shot.Shot.State) {
-	case domain.RepairNotJudged:
+	switch takeaction.CheckRepair(latest, policy.Effective(), policy.Template, shot.Shot.State) {
+	case takeaction.RepairNotJudged:
 		return domain.Job{}, ErrNotJudged
-	case domain.RepairAccepted:
+	case takeaction.RepairAccepted:
 		return domain.Job{}, ErrAccepted
-	case domain.RepairBusy:
+	case takeaction.RepairBusy:
 		return domain.Job{}, ErrBusy
 	}
 	claimed, err := a.Generations.StartRepair(ctx, shot.Shot.ID)
@@ -151,14 +153,14 @@ func (a *Agent) Continue(ctx context.Context, shotID string) {
 func baseTake(verdicts []repository.TakeVerdict, policy domain.ProjectPolicy) (string, bool) {
 	eff := policy.Effective()
 	var (
-		best   Scored
+		best   takerank.Scored
 		baseID string
 	)
 	for _, v := range verdicts {
 		if v.Result == nil || v.Pending || v.Result.Accepted(eff, policy.Template) {
 			return "", false
 		}
-		if rank := Rank(*v.Result, policy.Template); baseID == "" || !best.Beats(rank) {
+		if rank := takerank.Rank(*v.Result, policy.Template); baseID == "" || !best.Beats(rank) {
 			best, baseID = rank, v.Take.ID
 		}
 	}

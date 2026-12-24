@@ -1,0 +1,37 @@
+// Package judgefeatures is the "Judge と Repair の拡張" section of the settings screen.
+package judgefeatures
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain/judgefeature"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// Form switches the optional abilities of the Judge and the Repair Agent (spec/spec.md §12.6, §12.7, §13.1).
+// A change is saved at once.
+templ Form(projectID string, f judgefeature.Features) {
+	<form
+		id="judge-features-form"
+		class="flex flex-col gap-3"
+		hx-put={ paths.Project(projectID, "judge-features") }
+		hx-trigger="change"
+		hx-target="this"
+		hx-swap="outerHTML"
+	>
+		<fieldset class="flex flex-col gap-3">
+			<legend class="sr-only">Judge と Repair の拡張</legend>
+			@toggle("audio_judge", "音声の評価", "Judge が映像と一緒に Take の音声を聞き、映像との合い方と内容も評価します（音声を受け取れるのは Gemini のモデルです）。", f.AudioJudge)
+			@toggle("replan", "後続カットの修正案", "採用した Take が前提を変えたとき、後続の Shot の修正案をチャットに出します。承認するまで何も変わりません。", f.Replan)
+			@toggle("repair_memory", "修正履歴の再利用", "過去の Repair でうまくいった調整・失敗した調整を、次のプロンプト生成と Repair に渡します。", f.RepairMemory)
+		</fieldset>
+	</form>
+}
+
+templ toggle(name, label, note string, on bool) {
+	<label class="flex cursor-pointer items-start gap-3 rounded-lg bg-panel p-3">
+		<input type="checkbox" name={ name } value="on" checked?={ on } class="mt-1 size-4 shrink-0"/>
+		<span class="flex flex-col gap-1">
+			<span class="text-sm">{ label }</span>
+			<span class="text-sm text-mute-on-soft">{ note }</span>
+		</span>
+	</label>
+}

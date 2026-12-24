@@ -86,6 +86,9 @@ func userPrompt(s Situation, candidates []domain.RepairAction) string {
 		}
 		fmt.Fprintf(&b, "\n\nALREADY TRIED on this shot (they did not give a usable Take): %s", strings.Join(names, ", "))
 	}
+	if s.Memory != "" {
+		b.WriteString("\n\nPAST REPAIRS in this project (prefer what fixed the same issue, avoid what did not):\n" + s.Memory)
+	}
 	return b.String()
 }
 

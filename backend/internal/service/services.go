@@ -21,6 +21,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest"
 	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
+	"github.com/ousiassllc/mam/backend/internal/service/judgefeatures"
 	"github.com/ousiassllc/mam/backend/internal/service/llmlocal"
 	"github.com/ousiassllc/mam/backend/internal/service/localmodels"
 	"github.com/ousiassllc/mam/backend/internal/service/localruntime"
@@ -77,6 +78,7 @@ type Services struct {
 	Director      *DirectorService
 	Policy        *PolicyService
 	Supplied      *suppliedphotos.Service // how supplied photos are treated (spec/spec.md §10.2)
+	Features      *judgefeatures.Service  // the optional abilities of the Judge and the Repair Agent per Project (spec/spec.md §12.6)
 	Judge         *JudgeService
 	Repair        *RepairService
 	Continue      *ContinueService
@@ -111,7 +113,7 @@ type Services struct {
 func (s *Services) ChatOps() *chatops.Runtime { return s.Director.chatOps }
 
 // Close stops the background workers and kills the running Take preview conversions. Call it on shutdown, after the job queue stopped.
-func (s *Services) Close() { s.Takes.previews.Close(); s.Editor.Close() }
+func (s *Services) Close() { s.Takes.previews.Close(); s.Editor.Close(); s.Takes.replans.Close() }
 
 // Recover puts Shots left GENERATING, REPAIRING or JUDGING by an abnormal termination back to PLANNING. It MUST run
 // after New and before the job queue starts, twice: before the queue resolves its running jobs (their generate jobs are
@@ -132,6 +134,7 @@ func New(deps Deps) *Services {
 	w.wireDirector()
 	w.wireContinuity()
 	w.wireEditor()
+	w.wireReplanning()
 	w.watchJobs()
 	return w.services()
 }

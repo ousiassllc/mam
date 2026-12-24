@@ -12,27 +12,6 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/resilience"
 )
 
-// Request is one model call. The prompt is text; Agents that judge pictures (AI Video Judge)
-// attach them as Images.
-type Request struct {
-	System string
-	User   string
-	// Images are shown to the model after User, in order (multimodal Agents only).
-	Images []Image
-	// MaxTokens bounds the answer. Zero selects DefaultMaxTokens.
-	MaxTokens int
-	// JSON asks the provider for a JSON object answer where it has such a mode.
-	JSON bool
-}
-
-// Image is a picture attached to a Request. Caption, when set, is given to the model as text
-// just before the picture (e.g. "frame 3, t=1.5s").
-type Image struct {
-	MimeType string
-	Data     []byte
-	Caption  string
-}
-
 // DefaultMaxTokens is the answer limit when Request.MaxTokens is zero.
 const DefaultMaxTokens = 8192
 
@@ -290,7 +269,7 @@ func (c *Client) callTarget(ctx context.Context, agent Agent, t Target, req Requ
 func (c *Client) attempt(ctx context.Context, backend Backend, t Target, req Request) (Completion, error) {
 	callCtx, cancel := context.WithTimeout(ctx, c.cfg.Timeout())
 	defer cancel()
-	done, err := backend.Complete(callCtx, t.Model, req)
+	done, err := backend.Complete(callCtx, t.Model, forProvider(req, t.Provider))
 	if err != nil && ctx.Err() == nil && errors.Is(callCtx.Err(), context.DeadlineExceeded) {
 		return Completion{}, fmt.Errorf("%w after %s: %w", ErrTimeout, c.cfg.Timeout(), err)
 	}

@@ -96,16 +96,26 @@ func (s *ChatService) RespondApproval(ctx context.Context, projectID, messageID 
 
 // settlePromotion carries out the answer of a Notes promotion card (F-31): approving writes the
 // proposal into the World State, requesting changes rejects it. The AI's answer in turn is replaced
-// by what happened. Other cards are left alone.
+// by what happened. A replan proposal card (#1306) is carried out the same way. Other cards are left alone.
 func (s *ChatService) settlePromotion(ctx context.Context, card domain.ChatMessage, turn *repository.Turn) error {
-	if card.RefType != domain.RefNotePromotion {
-		return nil
-	}
 	decision := DecisionRequestChanges
 	if turn.Approval != nil && turn.Approval.Status == domain.ApprovalApproved {
 		decision = DecisionApprove
 	}
-	answer, err := s.notes.settlePromotion(ctx, card, decision)
+	var (
+		answer string
+		err    error
+	)
+	switch {
+	case card.RefType == domain.RefNotePromotion:
+		answer, err = s.notes.settlePromotion(ctx, card, decision)
+	case card.RefType == domain.RefReplan && s.replans != nil:
+		if answer, err = s.replans.Settle(ctx, card.RefID, decision == DecisionApprove); errors.Is(err, repository.ErrConflict) {
+			err = ErrConflict
+		}
+	default:
+		return nil
+	}
 	if err != nil {
 		return err
 	}

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/repair"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/takerank"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
@@ -101,11 +102,11 @@ func TestFallback_UsesTheJudgesRecommendationWhenItIsACandidate(t *testing.T) {
 }
 
 func TestScored_BeatsPrefersNoLockViolationThenScoreThenFewerHighIssues(t *testing.T) {
-	assert.True(t, repair.Scored{Score: 10, HasScore: true}.Beats(repair.Scored{Score: 90, HasScore: true, Lock: true}))
-	assert.True(t, repair.Scored{Score: 80, HasScore: true}.Beats(repair.Scored{Score: 70, HasScore: true}))
-	assert.True(t, repair.Scored{Score: 1, HasScore: true}.Beats(repair.Scored{}), "a scored Take beats an unscored one")
-	assert.True(t, repair.Scored{High: 0}.Beats(repair.Scored{High: 2}))
-	assert.False(t, repair.Scored{High: 1}.Beats(repair.Scored{High: 1}), "a tie is not a win")
+	assert.True(t, takerank.Scored{Score: 10, HasScore: true}.Beats(takerank.Scored{Score: 90, HasScore: true, Lock: true}))
+	assert.True(t, takerank.Scored{Score: 80, HasScore: true}.Beats(takerank.Scored{Score: 70, HasScore: true}))
+	assert.True(t, takerank.Scored{Score: 1, HasScore: true}.Beats(takerank.Scored{}), "a scored Take beats an unscored one")
+	assert.True(t, takerank.Scored{High: 0}.Beats(takerank.Scored{High: 2}))
+	assert.False(t, takerank.Scored{High: 1}.Beats(takerank.Scored{High: 1}), "a tie is not a win")
 }
 
 func contains(list []domain.RepairAction, a domain.RepairAction) bool {

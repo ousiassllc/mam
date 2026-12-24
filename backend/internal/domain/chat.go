@@ -52,6 +52,7 @@ const (
 	RefJob            = "job"           // Progress card: ref_id is the job ID (status is read live)
 	RefShot           = "shot"          // Escalation card: ref_id is the shot ID (optional)
 	RefNotePromotion  = "note_promotion"
+	RefReplan         = "replan_proposal"
 	RefContinue       = "continue"        // Question card of Continue: ref_id is the completed shot ID
 	RefExport         = "export"          // Text notice of a finished export: ref_id is the export ID (the chat draws its download link)
 	RefOperation      = "operation"       // Question card that confirms an operation (#1139): ref_id is the operation type
@@ -76,7 +77,7 @@ type ChatMessage struct {
 
 // IsBlockingApproval reports whether the message is an approval card that holds the Project in AWAITING_APPROVAL until answered (Notes promotions never block).
 func (m ChatMessage) IsBlockingApproval() bool {
-	return m.Kind == KindApproval && m.RefType != RefNotePromotion
+	return m.Kind == KindApproval && m.RefType != RefNotePromotion && m.RefType != RefReplan
 }
 
 // CardBody is the JSON stored in content of question and escalation cards. The "AIに任せる" button is always added by the renderer and is not stored.

@@ -54,6 +54,8 @@ type Input struct {
 	// Notes are the production notes the Planner may use as context (spec/spec.md §9.4). The caller
 	// records their versions in prompt_version.note_refs.
 	Notes []domain.NoteView
+	// Memory is what past repairs of the Project came to (repairmemory.Text); "" when there is none.
+	Memory string
 }
 
 // strategyDirectives tell the Planner what a Prompt Candidate puts first. Every strategy keeps the
@@ -168,6 +170,9 @@ func userPrompt(in Input) string {
 		for _, r := range in.References {
 			fmt.Fprintf(&b, "- %s%s\n", r.Kind, nameSuffix(r.Name))
 		}
+	}
+	if in.Memory != "" {
+		b.WriteString("\n## Past repairs in this project (issues of earlier takes and what fixed them: plan so that they do not happen, using what worked)\n" + in.Memory)
 	}
 	if t := domain.NotesText(in.Notes); t != "" {
 		b.WriteString("\n## Production notes (context only: the world state, the constraints and the director's instruction win over them)\n" + t)

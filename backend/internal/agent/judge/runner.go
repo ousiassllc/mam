@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/avsync"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/textutil"
@@ -26,6 +27,8 @@ type Deps struct {
 	Policies *repository.PolicyRepository
 	// Brands gives the Safety / Brand Constraints of the Project, which the Judge enforces (F-23). Optional.
 	Brands *repository.BrandRepository
+	// Sound gives the sound of a Take of a Project that has the audio evaluation on. Optional.
+	Sound func(ctx context.Context, projectID string, shotSpec []byte, videoPath string) *avsync.Sound
 	// Takes and Projects make the AI Pick after every result (F-15). Both nil: no Take is picked.
 	Takes    *repository.TakeRepository
 	Projects *repository.ProjectRepository
@@ -215,7 +218,7 @@ func (r *Runner) store(ctx context.Context, ref repository.TakeRef, res domain.J
 	if err != nil {
 		return domain.JudgeResult{}, err
 	}
-	content := Summary(shot.Label(), ref.Take.ID, saved) + r.pick(ctx, ref)
+	content := Summary(shot.Label(), ref.Take.ID, saved) + avsync.SummaryLine(saved.Metrics.Audio) + r.pick(ctx, ref)
 	notice := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: content}
 	if err := r.Chat.Announce(context.WithoutCancel(ctx), ref.ProjectID, notice); err != nil {
 		r.Logger.Error("post judge result failed", "take_id", ref.Take.ID, "err", err)

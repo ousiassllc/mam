@@ -28,12 +28,12 @@ type ShotCardData struct {
 	Storyboard *domain.ShotStoryboard // nil when the Shot has no storyboard frame
 	Takes      []domain.Take
 	Selected   bool
-	// Repairable holds the Takes (by ID) whose Repair the server accepts now (domain.CheckRepair):
+	// Repairable holds the Takes (by ID) whose Repair the server accepts now (takeaction.CheckRepair):
 	// only they get a Repair button.
 	Repairable map[string]bool
 	// Candidates is whether 生成 starts Prompt Candidate Generation (the Quality Policy calls for it).
 	Candidates bool
-	// Judgeable holds the unjudged Takes (by ID) whose Judge run the server accepts now (domain.CheckJudge).
+	// Judgeable holds the unjudged Takes (by ID) whose Judge run the server accepts now (takeaction.CheckJudge).
 	Judgeable map[string]bool
 	// WaitLabel is the badge of a Shot that is PLANNING with no Take: what it waits for (mainline.Wait.ShotLabel). "" is 生成待ち.
 	WaitLabel string
@@ -231,9 +231,9 @@ func ShotActions(shotID, subject string, canContinue bool, candidates bool) temp
 // replaces the AI Pick) or exclude it, and the one that repairs it. They answer with the Shot card,
 // which has to be drawn as selected or not like the card they replace: the buttons send that in
 // "selected" (selected is whether the card they sit on is the selected one). The Repair button is
-// left out unless the server accepts it (domain.CheckRepair): the Take is judged and not accepted, and
+// left out unless the server accepts it (takeaction.CheckRepair): the Take is judged and not accepted, and
 // the Shot is not busy (generating or repairing). The Judge button runs the AI Video Judge on a Take that
-// has no result (never judged, or the run failed); it is drawn only when domain.CheckJudge accepts it.
+// has no result (never judged, or the run failed); it is drawn only when takeaction.CheckJudge accepts it.
 func TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

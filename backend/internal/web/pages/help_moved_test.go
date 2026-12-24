@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ousiassllc/mam/backend/internal/web/organisms"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/gentest"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/chatgpt"
@@ -21,6 +20,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/local"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/mcp"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/media"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/settingsbody"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
 )
 
@@ -76,7 +76,7 @@ func TestScreens_LongExplanationsAreInTheHelpNotOnThePage(t *testing.T) {
 		{"generation test", pages.GenerationTestPage("tok", gentest.Compose{Prompts: []gentest.PromptText{{}}}),
 			[]string{"プロジェクトに属さない画像・動画の生成です", "結果は Take・コスト台帳には入りません", "複数選べます。代替のモデルへは切り替えません", "そのままモデルに送ります", "1 回に", "番号の順にモデルへ渡します"},
 			[]string{"単発生成", "モデル", "プロンプト", "入力画像（省略可）", "見積りを見る"}},
-		{"project settings", pages.SettingsPage("tok", organisms.SettingsBodyData{}),
+		{"project settings", pages.SettingsPage("tok", settingsbody.Data{}),
 			[]string{"FAST は少ない Take と高速モデル", "LOCK の制約に違反した Take・成果物はスコアに関係なく不合格", "テンプレートを更新・削除しても既存の Project には反映されません"},
 			[]string{"Quality Policy", "Brand / Safety Constraints", "Brand Templates"}},
 	}

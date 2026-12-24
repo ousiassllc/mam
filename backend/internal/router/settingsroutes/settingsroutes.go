@@ -40,6 +40,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/handler/gentest/chatscreen"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/gentest/comfyscreen"
 	jobshandler "github.com/ousiassllc/mam/backend/internal/web/handler/jobs"
+	"github.com/ousiassllc/mam/backend/internal/web/handler/judgefeatures"
 	modelmgrhandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr"
 	companionhandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion"
 	ffmpeghandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion/ffmpeg"
@@ -148,6 +149,7 @@ func Register(engine *gin.Engine, services *service.Services, s *Services, logge
 	}
 	registerRestart(engine, s)
 	suppliedphotos.Register(engine, services.Supplied)
+	judgefeatures.Register(engine, services.Features)
 	if s != nil && s.MCP != nil {
 		h := mcphandler.Handlers{Svc: s.MCP, Page: pages.Page(paths.SettingsMCP)}
 		engine.GET(paths.MCPBindEdit(), h.EditBind)

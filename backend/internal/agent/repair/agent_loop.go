@@ -113,6 +113,9 @@ func (a *Agent) chooseStrategy(ctx context.Context, st *step) (choice, bool, err
 		Result: st.res, Tried: domain.TriedActions(st.history), HasReferences: len(st.shot.Shot.References()) > 0,
 		PromptLocked: locks.Locked(domain.ParamPrompt), OtherModel: otherErr == nil,
 	}
+	if a.Memory != nil {
+		situation.Memory = a.Memory(ctx, st.shot.ProjectID)
+	}
 	candidates := Candidates(situation)
 	action, reason, decider, extra := a.decide(ctx, situation, candidates)
 

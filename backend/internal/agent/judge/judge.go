@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/avsync"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -79,6 +80,8 @@ type Input struct {
 	// check the Take against them; a broken LOCK constraint fails the Take whatever the score is,
 	// a broken Advisory one is only a low severity warning.
 	Brand domain.BrandConstraints
+	// Sound is the sound of the Take (avsync.Source); nil: the sound is not evaluated.
+	Sound *avsync.Sound
 }
 
 // Evaluate judges a Take. The returned result has no ID, TakeID or CreatedAt yet.
@@ -111,6 +114,7 @@ func (j *Judge) Evaluate(ctx context.Context, in Input) (domain.JudgeResult, err
 	result.Issues = append(result.Issues, faceIssues...)
 	result.Issues = append(result.Issues, specBrandIssues(in)...)
 	result.Metrics = metrics
+	result.Metrics.Audio, result.Issues = in.Sound.Result(ans.Audio, result.Issues)
 	Decide(&result, ans.verdict())
 	return result, nil
 }

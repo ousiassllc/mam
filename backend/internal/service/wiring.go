@@ -172,6 +172,7 @@ func (w *wiring) wireJudge() {
 		Takes: w.r.takes, Projects: w.c.projects, Brands: w.r.brands,
 		Judge:     judge.New(d.LLM, d.Frames, d.Faces, cfg, w.logger),
 		AssetsDir: d.AssetsDir, Logger: w.logger,
+		Sound:      w.features().Sound(d.Media),
 		Notify:     w.notifyProgress,
 		TakeJudged: w.chat.TakeJudged,
 	})
@@ -209,6 +210,7 @@ func (w *wiring) wireRepair() {
 	repairDeps := repair.Deps{
 		Generations: w.r.gens, Judges: w.r.judges, Repairs: w.r.repairs, JobRepo: w.c.jobs, Policies: w.r.policies, Projects: w.c.projects, Takes: w.r.takes,
 		Regenerator: w.generations.gen, Chat: w.chat, Jobs: d.Jobs, LLM: d.LLM, Shadow: d.Jev, Logger: w.logger,
+		Memory: w.features().Memory,
 		Notify: w.notifyProgress,
 	}
 	if d.Media != nil { // splicing a Partial Regeneration into its Take needs ffmpeg
@@ -292,5 +294,6 @@ func (w *wiring) watchJobs() {
 		}
 		// A finished generation / judge job may complete an additional Shot of the Editor → Reshoot Loop.
 		w.editors.ResumeEditing()
+		w.c.replans.Wake() // a Take may have been adopted
 	})
 }

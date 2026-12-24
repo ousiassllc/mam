@@ -6,6 +6,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/agent/repair"
+	"github.com/ousiassllc/mam/backend/internal/agent/takeaction"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -52,7 +53,7 @@ func (s *RepairService) ShadowReport(ctx context.Context) (domain.ShadowReport, 
 }
 
 // takeActions answers "may this Take be repaired / judged now" for the pages that draw a Repair or a
-// Judge button. The decisions are domain.CheckRepair and domain.CheckJudge, the ones the server refuses
+// Judge button. The decisions are takeaction.CheckRepair and takeaction.CheckJudge, the ones the server refuses
 // by (POST /takes/:id/repair and /judge are 409 otherwise), so that a button is drawn exactly when the
 // server accepts the request.
 type takeActions struct {
@@ -96,7 +97,7 @@ func (r takeActions) mark(ctx context.Context, projectID string, views []*ShotVi
 			case !errors.Is(err, repository.ErrNotFound):
 				return err
 			}
-			if domain.CheckRepair(latest, policy.Effective(), policy.Template, v.State) == domain.RepairAllowed {
+			if takeaction.CheckRepair(latest, policy.Effective(), policy.Template, v.State) == takeaction.RepairAllowed {
 				if v.Repairable == nil {
 					v.Repairable = map[string]bool{}
 				}
@@ -109,7 +110,7 @@ func (r takeActions) mark(ctx context.Context, projectID string, views []*ShotVi
 			if err != nil {
 				return err
 			}
-			if domain.CheckJudge(t, pending, v.State) == domain.JudgeAllowed {
+			if takeaction.CheckJudge(t, pending, v.State) == takeaction.JudgeAllowed {
 				if v.Judgeable == nil {
 					v.Judgeable = map[string]bool{}
 				}
