@@ -74,7 +74,7 @@
 
 - 今使える（上の判定）。成人向けモデルでない。ライセンスが「不可」でなく、「商用 OK のモデルだけを使う」設定（[model-license.md](model-license.md)）を通る
 - 用途: 画像は `edit_reference` なら参照画像を受け取れるモデルだけ。入力の画像がないと動かないワークフローは、画像には自動では選ばない（すべての画像に入力があるとは限らないため）。動画は動画モデルだけ
-- 入力: Shot に Keyframe（First Frame）があるなら First Frame を受け取れる動画モデルだけ（音声つきの Shot の S2V は Keyframe を参照画像として受ける。下の「音声つきの Shot」）。First Frame を必須とするワークフローは Keyframe があるときだけ。Last Frame・参照画像・**音声ファイル**（Wan 2.2 S2V 14B など。Issue #1153）を必須とするワークフローは、**音声のない Shot には自動では選ばない**（理由は「mam が渡さない入力（最後のフレーム・参照画像・音声）が必須」。音声ファイルを入力にするのは、Shot に音声を結び付けたときだけ。Audio Director の声の生成は別の機能）
+- 入力: Shot に Keyframe（First Frame）があるなら First Frame を受け取れる動画モデルだけ（音声つきの Shot の S2V は Keyframe を参照画像として受ける。下の「音声つきの Shot」）。First Frame を必須とするワークフローは Keyframe があるときだけ。Last Frame を必須とするワークフロー（FLF2V 専用）は終了フレーム（`spec/spec.md` §10）のある Shot だけ（無ければ理由は「最後のフレーム（終了フレーム）が必須（この Shot にはない）」。割り当てにあっても、もう一方の主 / 代替を使い、routing の候補にも入れない）。参照画像・**音声ファイル**（Wan 2.2 S2V 14B など。Issue #1153）を必須とするワークフローは、**音声のない Shot には自動では選ばない**（理由は「mam が渡さない入力（参照画像・音声）が必須」。音声ファイルを入力にするのは、Shot に音声を結び付けたときだけ。Audio Director の声の生成は別の機能）
 - 解像度・長さ: Quality Policy の解像度に対応し、最長のクリップが Shot の長さ以上の動画モデルだけ
 - Quality Policy: 解像度は Quality Policy が決める（上の「解像度」）。Policy ごとに別の割り当てを持つので、切り替えは Policy の経路が使えないときだけ働く
 

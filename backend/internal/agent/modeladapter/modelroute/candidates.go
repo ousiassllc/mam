@@ -66,6 +66,7 @@ type need struct {
 	// audio: the Shot has a sound file, which only a model that takes it can make the clip from (Issue #1153); reference: it has an image such a model takes as its one picture (a
 	// Keyframe or a reference of the Reference Pack).
 	audio, reference bool
+	lastFrame        bool               // the Shot has an end frame
 	assigned         []domain.ModelName // the models of the assignment, which are not candidates
 }
 

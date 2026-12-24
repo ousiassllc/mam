@@ -57,6 +57,8 @@ func (k ReferenceKind) Label() string {
 		return "Lighting"
 	case RefKeyframe:
 		return "Keyframe"
+	case RefEndFrame:
+		return "End Frame"
 	}
 	return string(k)
 }

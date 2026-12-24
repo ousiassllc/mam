@@ -6,6 +6,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/bundle"
 	"github.com/ousiassllc/mam/backend/internal/repository/review"
+	"github.com/ousiassllc/mam/backend/internal/service/framesvc"
 	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
@@ -29,7 +30,7 @@ func (w *wiring) services() *Services {
 		Judge:       w.judges,
 		Repair:      w.repairs,
 		Continue:    w.continues,
-		Reference:   &ReferenceService{c},
+		Reference:   &ReferenceService{core: c, Frames: framesvc.New(d.DB, w.r.gens, c.references)},
 		Trace:       &TraceService{traces: repository.NewTraceRepository(d.DB)},
 		Versions:    &VersionService{core: c, versions: w.r.versions, director: w.director, world: w.worlds},
 		Bundle:      &BundleService{core: c, bundles: bundle.New(d.DB), freeBytes: d.FreeBytes},

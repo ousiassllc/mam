@@ -206,11 +206,12 @@ const (
 	RefStyle     ReferenceKind = "style"
 	RefLighting  ReferenceKind = "lighting"
 	RefKeyframe  ReferenceKind = "keyframe"
+	RefEndFrame  ReferenceKind = "end_frame" // the frame a clip ends on (package frames); only the Shots that need one have it
 )
 
 // ReferenceKinds lists every kind in priority order.
 func ReferenceKinds() []ReferenceKind {
-	return []ReferenceKind{RefCharacter, RefProduct, RefLocation, RefStyle, RefLighting, RefKeyframe}
+	return []ReferenceKind{RefCharacter, RefProduct, RefLocation, RefStyle, RefLighting, RefKeyframe, RefEndFrame}
 }
 
 // Valid reports whether k is a known kind.

@@ -102,7 +102,7 @@ func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
 			p.Sheet = ""
 		}
 		switch {
-		case !p.Kind.Valid():
+		case !p.Kind.Valid() || p.Kind == domain.RefEndFrame: // an end frame is not part of a design: the user asks for it
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("reference %d has the unknown kind %q", i+1, p.Kind))
 		case p.Sheet != "" && p.Sheet != domain.SheetDetail:
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the product reference has the unknown sheet %q", p.Sheet))

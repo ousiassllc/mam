@@ -14,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/locktoggles"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/shotinspector/audiopanel"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/shotinspector/framepanel"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
@@ -135,6 +136,7 @@ templ View(d Data) {
 		</section>
 		@SpecSection(d)
 		@ReferencePackSection(d)
+		@framepanel.Placeholder(d.Shot.ID)
 		@audiopanel.Placeholder(d.Shot.ID)
 		<section aria-label="演出指示" class="flex flex-col gap-2">
 			<h3 class="text-sm font-semibold">演出指示</h3>

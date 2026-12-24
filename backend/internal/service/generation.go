@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/agegate"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/frames"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/textutil"
@@ -47,6 +48,11 @@ func (s *GenerationService) GenerateCandidates(ctx context.Context, shotID, inst
 // BuildReferencePack queues the (re)generation of the Shot's Reference Pack and returns the Shot.
 func (s *GenerationService) BuildReferencePack(ctx context.Context, shotID string) (ShotFragment, error) {
 	return s.begin(ctx, shotID, "", func() {}, func() (domain.Job, error) { return s.gen.StartReferencePack(ctx, shotID) })
+}
+
+// BuildFrame queues the (re)generation of the start or end frame of the Shot alone and returns the Shot.
+func (s *GenerationService) BuildFrame(ctx context.Context, shotID string, f frames.Frame) (ShotFragment, error) {
+	return s.begin(ctx, shotID, "", func() {}, func() (domain.Job, error) { return s.gen.StartFrame(ctx, shotID, f) })
 }
 
 // begin runs start, which queues the work, when generation is configured and instruction is short enough; record is called once it is queued (Production Analytics).

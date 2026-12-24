@@ -22,7 +22,7 @@ func Purpose(kind domain.ReferenceKind, hasInputs bool) modeladapter.ImagePurpos
 }
 
 func composed(kind domain.ReferenceKind) bool {
-	return kind == domain.RefStyle || kind == domain.RefLighting || kind == domain.RefKeyframe
+	return kind == domain.RefStyle || kind == domain.RefLighting || kind == domain.RefKeyframe || kind == domain.RefEndFrame
 }
 
 // Request is the request of one image. Refs describe the Inputs one to one: a local workflow with a reference mode uses only

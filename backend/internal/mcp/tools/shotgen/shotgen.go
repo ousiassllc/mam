@@ -33,6 +33,12 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	mcpkit.Write(r, "build_reference_pack",
 		"Shot の Reference Pack を（再）生成する。job_id を返す / (Re)build the Reference Pack of a Shot.",
 		buildPack(r, svc.Generation), mcpkit.OpenWorld())
+	mcpkit.Write(r, "generate_shot_frame",
+		"Shot の開始フレーム（frame=start）か終了フレーム（frame=end）だけを作る・作り直す。job_id を返す（種別は build_reference_pack と同じ）。開始フレームが無い Shot は validation / (Re)make the start or end frame of a Shot.",
+		buildFrame(r, svc.Generation), mcpkit.OpenWorld())
+	mcpkit.Write(r, "set_shot_frame",
+		"Shot の開始・終了フレームを既にある画像に差し替える、または終了フレームを外す。source=library（reference_id の画像）/ next_shot（次の Shot の開始フレームを終了フレームにする）/ none（終了フレームを外す）。新しく作るのは generate_shot_frame / Replace or remove the start or end frame of a Shot.",
+		setFrame(svc.Reference))
 	mcpkit.Write(r, "propose_continue",
 		"完了した Shot の続きの展開候補を、チャットの質問カードとして提案する（同期。confirm_continue で答える）/ Propose how to continue after a completed Shot.",
 		propose(svc.Continue), mcpkit.OpenWorld())

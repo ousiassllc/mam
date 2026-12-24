@@ -300,6 +300,11 @@ M2 の入出力契約（Issue #15）:
 | POST | `/projects/:id/references` | 参照画像をライブラリへ登録。`multipart/form-data`: `file`（必須、jpg/png/webp/gif、20MB まで）、`kind`（必須、`character|product|location|style|lighting`）、`name`（必須、100文字以内）、`tags`（任意、カンマ・空白・読点区切り、最大10個・各30文字以内） | F-11 |
 | DELETE | `/projects/:id/references/:referenceId` | ライブラリから外す（画像と、すでに Shot に付いた参照は残す）。クエリ `q`・`kind`・`tag` で、外した後の一覧に掛ける絞り込みを受ける（一覧の「ライブラリから外す」ボタンが `hx-vals` で現在の条件を載せる） | F-11 |
 | POST | `/shots/:id/references` | ライブラリの画像を Shot の Reference Pack に追加（ピン留め）。Body `reference_id` | F-11 |
+| GET | `/shots/:id/frames` | 開始・終了フレームの領域（Inspector が読み込む）。クエリ `card`（`start` / `end`）はチャットのカードの下の表示 | F-11 |
+| GET | `/projects/:id/assets/:assetId/frames` | Keyframe カードが読み込む領域。画像がどれかの Shot の開始・終了フレームならその操作、違えば空（200） | F-11 |
+| POST | `/shots/:id/frames/:frame` | `frame`（`start` / `end`）のフレームだけを作る・作り直す非同期ジョブ。202 と領域を返す | F-11 |
+| PUT | `/shots/:id/frames/:frame` | 既にある画像に差し替える。Body `source`（`library`（`reference_id`）/ `next_shot`（`end` のみ。次の Shot の開始フレーム）） | F-11 |
+| DELETE | `/shots/:id/frames/:frame` | 終了フレームを外す（`end` のみ） | F-11 |
 
 入出力契約:
 
@@ -307,6 +312,7 @@ M2 の入出力契約（Issue #15）:
 - `POST /projects/:id/references`: 成功時は更新後の一覧（201）に、空にした登録フォームを `hx-swap-oob` で添える。ファイルなし・拡張子と内容の不一致・サイズ超過・不正な `kind`・名前が空か長すぎる・タグが多すぎる／長すぎるは 422（何も保存しない。サイズ超過は本文全体が 20 MB + 1 MiB 以内のときだけで、超えれば §0 の 413）、存在しない Project は 404
 - `DELETE /projects/:id/references/:referenceId`: クエリ `q`・`kind`・`tag` の絞り込みを掛けた更新後の一覧（200。検索フォームにも同じ条件を描く。登録フォームは含まず、書きかけの入力を消さない）。当該 Project に無ければ 404
 - `POST /shots/:id/references`: 応答は更新後の Reference Pack の領域（`#reference-pack`。ピン留めした参照を含む。200。Inspector 全体は返さず、演出指示や Shot Spec の書きかけの入力を消さない）。同じ種別・同じ名前の参照があれば置き換える（Pack には Style と Lighting が各 1 枚なので、この 2 種別は名前に関係なく種別だけで置き換える。`domain.SameReference`、`spec/spec.md` §10.1）。`library_item` に登録 ID を記録する。Reference Pack の再生成ではピン留めした参照を残し、再生成しない。`reference_id` が空は 422、Shot または `reference_id`（同じ Project のもの）が無ければ 404、生成中・Repair 中・Judge 中の Shot（GENERATING / REPAIRING / JUDGING）は 409（`domain.ShotState.CanPinReference`。Shot Inspector は同じ述語で追加フォームを出さない）
+- `/shots/:id/frames…`（`spec/spec.md` §10「開始・終了フレーム」）: `GET` 以外も応答は領域だけ（Inspector 全体は返さない）。無い Shot・不正な `frame`（作り直し）・Project に無い `reference_id` は 404、生成・Repair・Judge 中は 409、開始フレームの無い Shot の終了フレーム・次の Shot に開始フレームが無い・不正な組み合わせは 422。`POST` は予算上限なら 402、使える画像モデルが無ければ 409
 
 ### 2.12 Team Collaboration（M3）
 
