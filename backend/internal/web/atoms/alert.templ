@@ -42,6 +42,14 @@ func alertTone(kind AlertKind) string {
 	return "text-info"
 }
 
+// alertTitleTone is the colour of the heading: the tone of the icon, but a warning's words sit on the 10% warning tint and take --warning-on-soft.
+func alertTitleTone(kind AlertKind) string {
+	if kind == AlertWarning {
+		return "text-warning-on-soft"
+	}
+	return alertTone(kind)
+}
+
 func alertIcon(kind AlertKind) IconName {
 	switch kind {
 	case AlertSuccess:
@@ -75,7 +83,7 @@ templ Alert(kind AlertKind, title, body string) {
 		<div class={ alertClass(kind) }>
 			@Icon(alertIcon(kind), "mt-1 size-icon-md shrink-0 "+alertTone(kind))
 			<div class="flex min-w-0 flex-1 flex-col gap-1">
-				<p class={ "font-semibold", alertTone(kind) }>{ title }</p>
+				<p class={ "font-semibold", alertTitleTone(kind) }>{ title }</p>
 				<p class="whitespace-pre-line break-words text-ink" data-alert-message>{ body }</p>
 			</div>
 			<button type="button" class="shrink-0 rounded-md p-1 text-mute transition-colors hover:bg-accent-soft hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" aria-label="閉じる" data-alert-close data-ripple>

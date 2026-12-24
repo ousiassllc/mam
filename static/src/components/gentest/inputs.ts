@@ -1,5 +1,6 @@
 import { hasFiles, highlightZone } from '../lib/ui/dropzone';
 import { markAdded, releasePicker, RowReorder } from './inputs-dom';
+import { Lightbox } from './lightbox';
 import { applyModels } from './inputs-models';
 import { defaultStrength, isUploadRef, moveItem, takeFiles, uploadRef } from './inputs-model';
 import { syncSliders } from '../slider/slider';
@@ -7,7 +8,7 @@ import { syncSliders } from '../slider/slider';
 /**
  * The input images of the generation test (spec/components/gentest-screen.md): one drop zone (drop or click, plus a dialog that
  * lists the images of a Project or of the history, which HTMX fills), the chosen images as numbered thumbnails that can be
- * removed, reordered (drag, or the chevron buttons), enlarged (a dialog), and given a role and a strength.
+ * removed, reordered (drag, or the chevron buttons), enlarged (a dialog, lightbox.ts), and given a role and a strength.
  *
  * The images chosen in the browser are not uploaded until the estimate: each is a File that this keeps, shows through an object
  * URL, and puts into the input `upload` in the order of the thumbnails; its thumbnail posts `ref=upload::#<n>` for the n-th file
@@ -25,6 +26,7 @@ class Inputs {
   private readonly maxBytes: number;
   // The listeners put on the form, which can outlive this (a form that is not swapped as a whole): removed with it.
   private readonly onForm = new AbortController();
+  private readonly lightbox: Lightbox;
 
   constructor(private readonly root: HTMLElement) {
     this.form = root.closest<HTMLElement>('form') ?? root;
@@ -32,6 +34,7 @@ class Inputs {
     this.fileInput = this.q<HTMLInputElement>('[data-gt-file]');
     this.max = Number(root.dataset.max) || 10;
     this.maxBytes = Number(root.dataset.maxBytes) || 0;
+    this.lightbox = new Lightbox(this.q<HTMLDialogElement>('[data-gt-lightbox]'), () => this.rows());
     // A role the form came with (a batch restored with "もう一度", a picture the page was opened with) is a choice: the first frame is only the starting
     // role of a picture that has none (#1009).
     for (const s of this.root.querySelectorAll<HTMLSelectElement>('[data-gt-role]'))
@@ -149,12 +152,10 @@ class Inputs {
     const opener = el.closest<HTMLElement>('[data-gt-open-picker]');
     if (opener) this.pickerFor(opener.dataset.gtOpenPicker).showModal();
     else if (el.closest('[data-gt-picker-close]')) el.closest('dialog')?.close();
-    else if (el.closest('[data-gt-lightbox-close]')) this.q<HTMLDialogElement>('[data-gt-lightbox]').close();
-    else if (el === this.q('[data-gt-lightbox]')) this.q<HTMLDialogElement>('[data-gt-lightbox]').close();
     else if (row && el.closest('[data-gt-remove]')) this.remove(row);
     else if (row && el.closest('[data-gt-move]'))
       this.move(row, Number(el.closest<HTMLElement>('[data-gt-move]')!.dataset.gtMove), el);
-    else if (row && el.closest('[data-gt-zoom]')) this.zoom(row);
+    else if (row && el.closest('[data-gt-zoom]')) this.lightbox.open(row, el.closest<HTMLElement>('[data-gt-zoom]')!);
   }
 
   /** The dialog an opener button opens: the pose gallery for "pose" (#986), else the picker of the Project's or the history's images. */
@@ -218,15 +219,6 @@ class Inputs {
     this.list.append(...order);
     this.sync();
     (row.querySelector<HTMLElement>(`[data-gt-move="${by}"]`) ?? (button as HTMLElement)).focus();
-  }
-
-  private zoom(row: HTMLElement): void {
-    const dialog = this.q<HTMLDialogElement>('[data-gt-lightbox]');
-    const img = this.q<HTMLImageElement>('[data-gt-lightbox-image]');
-    const thumb = row.querySelector('img');
-    img.src = thumb?.src ?? '';
-    img.alt = row.querySelector('[data-gt-zoom]')?.getAttribute('data-tooltip') ?? '';
-    dialog.showModal();
   }
 
   private say(text: string): void {

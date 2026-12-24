@@ -80,7 +80,7 @@ describe('mam-timeline-editor: accessible names', () => {
       'text-xs',
       'border-warning/40',
       'bg-warning/10',
-      'text-warning',
+      'text-warning-on-soft',
     ]) {
       expect(warn.classList.contains(name), name).to.equal(true);
     }

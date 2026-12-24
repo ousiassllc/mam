@@ -32,7 +32,7 @@ var colorAllowlist = map[string][]string{
 	"link and icon":   {"text-accent", "decoration-mute"},
 	"selected":        {"border-accent", "has-[:checked]:border-accent", "peer-checked:border-accent", "peer-checked:bg-accent-soft", "hover:border-accent", "border-t-accent", "border-accent-soft"},
 	"danger":          {"text-danger", "border-danger/40", "bg-danger/10", "hover:bg-danger/10"},
-	"warning":         {"text-warning", "border-warning/40", "bg-warning/10"},
+	"warning":         {"text-warning", "text-warning-on-soft", "border-warning/40", "bg-warning/10"},
 	"success":         {"text-success", "border-success/40", "bg-success/10"},
 	"info":            {"text-info", "border-info/40", "bg-info/10"},
 }
@@ -62,7 +62,7 @@ func classSet(groups map[string][]string) map[string]bool {
 // current, or an arbitrary value that is a colour. Sizes such as text-[10px] are not colours.
 var colorUtility = regexp.MustCompile(`^(?:bg|text|border(?:-[xyselrtb])?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|accent|caret|decoration|placeholder|shadow|inset-shadow|drop-shadow|from|via|to|selection|marker)-` +
 	`(?:(?:neutral|slate|gray|zinc|stone|taupe|mauve|mist|olive|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}` +
-	`|ink|bone|mute-on-soft|mute|rule-on-soft|surface|field|panel-nav|panel|card|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
+	`|ink|bone|mute-on-soft|mute|rule-on-soft|surface|field|panel-nav|panel|card|border|accent-soft|row-hover|accent|letterbox|focus|success|warning-on-soft|warning|danger|info` +
 	`|white|black|transparent|current|inherit|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|hwb|color:|var\()[^\]]*\])` +
 	`(?:/\d+|/\[[^\]]*\])?$`)
 
@@ -101,7 +101,7 @@ func TestSources_ColorUtilitiesAreInTheAllowlist(t *testing.T) {
 
 // The checker rejects what it should: the helper is not a pass-through.
 func TestColorUtility_RecognisesColoursAndNotSizes(t *testing.T) {
-	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "bg-card", "bg-panel", "bg-panel-nav", "bg-row-hover", "bg-letterbox", "text-mute", "text-mute-on-soft", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
+	for _, c := range []string{"bg-red-950/40", "text-amber-200", "border-t-indigo-400", "bg-[#123456]", "text-[rgb(1,2,3)]", "accent-red-400", "text-white", "bg-black", "border-transparent", "ring-offset-neutral-900", "text-neutral-500", "bg-zinc-900", "bg-surface", "bg-card", "bg-panel", "bg-panel-nav", "bg-row-hover", "bg-letterbox", "text-mute", "text-mute-on-soft", "text-warning-on-soft", "border-border", "bg-accent-soft/60", "bg-danger/10", "accent-danger", "border-t-accent"} {
 		assert.True(t, colorUtility.MatchString(c), c)
 	}
 	for _, c := range []string{"text-[10px]", "text-sm", "border-2", "border-l-2", "bg-clip-text", "rounded-md", "ring-2", "shadow-lg", "outline-hidden", "divide-y", "bg-linear-to-r", "font-semibold", "text-xl", "border-collapse"} {

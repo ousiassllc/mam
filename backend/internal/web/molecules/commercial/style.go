@@ -14,7 +14,16 @@ func noteClass(v View) string {
 	if v.Level == modellicense.No {
 		return base + "border-danger/40 bg-danger/10 text-danger"
 	}
-	return base + "border-warning/40 bg-warning/10 text-warning"
+	return base + "border-warning/40 bg-warning/10 text-warning-on-soft"
+}
+
+// noteIconClass keeps the icon of an amber Note on --warning, its words being --warning-on-soft; a red one inherits --danger.
+func noteIconClass(v View) string {
+	base := "mr-1 inline size-icon-sm align-text-bottom"
+	if v.Level == modellicense.No {
+		return base
+	}
+	return base + " text-warning"
 }
 
 func noteIcon(v View) atoms.IconName {
