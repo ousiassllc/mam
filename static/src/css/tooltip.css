@@ -1,0 +1,41 @@
+/*
+ * The tooltip (static/src/components/tooltip): 12px, padding 6 x 10, corners 4px, the glass of a popover. It fades in with every
+ * popover (motion.css: --motion-fade-in 320ms). It is a fixed box that the script places; a long text wraps.
+ */
+@layer components {
+  [data-tooltip-panel] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - 1rem);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 400;
+    text-align: left;
+    color: var(--ink);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: var(--glass-filter);
+    -webkit-backdrop-filter: var(--glass-filter);
+  }
+
+  /* An owner that the script made a tab stop: the focus ring, and above the click area of a card (modelcard.Item), so that the mouse reaches it. */
+  [data-tooltip-tab]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  [data-card] [data-tooltip-tab] {
+    position: relative;
+    z-index: 1;
+  }
+}
