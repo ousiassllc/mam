@@ -1,5 +1,5 @@
 import { expect } from '@open-wc/testing';
-import { setViewport } from '@web/test-runner-commands';
+import { emulateMedia, setViewport } from '@web/test-runner-commands';
 
 // What the real screens put on the page, drawn with the real Tailwind CSS (web-test-runner.config.mjs builds it from
 // src/css/app.css) in a phone-width window: the page must not scroll sideways. A wide thing scrolls inside its own box
@@ -114,6 +114,8 @@ describe('a desktop window (1280 px and 1440 px) (#915)', () => {
 
   beforeEach(async function () {
     this.timeout(60_000);
+    // The widths below are the Light ones (the Dark menu floats inset from the screen edge); the OS of the machine running the tests must not decide the theme.
+    await emulateMedia({ colorScheme: 'light' });
     stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = '/__tailwind.css';
