@@ -82,8 +82,8 @@
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 35%, var(--mute));
   --scrollbar-thumb-active: color-mix(in srgb, var(--ink) 65%, var(--mute));
 
-  /* The scrim behind a modal (O1): black in both themes (a veil over the page, not a surface). */
-  --scrim: rgb(0 0 0 / 0.7);
+  /* The scrim behind a modal (O1), a rule of mam: a near black veil over the page (#050505, never a pure black, guide C8), thinner in Light than in Dark (tokens-dark.css). */
+  --scrim: rgb(5 5 5 / 0.32);
 
   /* Motion (M1): hover is colour / background only, in --motion-base. */
   --motion-fast: 120ms;
