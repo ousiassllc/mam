@@ -65,6 +65,32 @@ func TestKleinChainsAReferenceLatentForEachReference(t *testing.T) {
 	assert.False(t, staged, "strength 1 keeps both to the end: one sampling")
 }
 
+// FLUX.3 Image Klein (Issue #1296) names its references <ref_image_0>, <ref_image_1>, ... in the prompt, in every part of a cut
+// sampling; the slots without a reference are gone.
+func TestFlux3KleinNamesItsReferencesFromZero(t *testing.T) {
+	f := comfyuitest.New(t)
+	b := backend(t, f, "edit-flux3-klein", nil)
+	_, err := b.GenerateImage(ctx(t), "", refs("<image2> in the pose of <image1>", ref("edit", 1), ref("", 1)))
+	require.NoError(t, err)
+	g := f.Graph()
+	assert.Equal(t, "<ref_image_1> in the pose of <ref_image_0>", str(g["6"].Inputs["text"]))
+	assert.Equal(t, `"402"/0`, linkTo(g["3"].Inputs["positive"]))
+	assert.Equal(t, `"502"/0`, linkTo(g["3"].Inputs["negative"]))
+	assert.Len(t, f.Uploads(), 2)
+	for _, id := range []string{"103", "203", "303", "403", "503", "110", "510"} {
+		_, found := g[id]
+		assert.False(t, found, "node %s is the slot of a further reference", id)
+	}
+
+	_, err = b.GenerateImage(ctx(t), "", refs("<image1> next to <image2>", ref("edit", 0.5), ref("edit", 1)))
+	require.NoError(t, err)
+	g = f.Graph()
+	assert.Equal(t, `"13"/0`, linkTo(g["mam_split_0"].Inputs["sigmas"]))
+	assert.Equal(t, 8.0, num(g["mam_split_0"].Inputs["step"]), "half of the 16 steps")
+	assert.Equal(t, "<ref_image_0> next to <ref_image_1>", str(g["mam_enc_0"].Inputs["text"]))
+	assert.Equal(t, "the reference image next to <ref_image_0>", str(g["mam_enc_1"].Inputs["text"]))
+}
+
 // More references than the four slots: the rest is not uploaded.
 func TestKleinTakesFourReferencesAtMost(t *testing.T) {
 	f := comfyuitest.New(t)
