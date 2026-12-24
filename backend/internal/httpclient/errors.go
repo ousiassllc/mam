@@ -36,3 +36,13 @@ func ParseRetryAfter(v string) time.Duration {
 	}
 	return 0
 }
+
+// Redact keeps the API key and the request URL out of an error message: a transport error carries
+// the full URL (a signed output link, for one), which must not reach a saved detail or the chat.
+func Redact(err error, key string) error {
+	err = RedactURL(err)
+	if key == "" {
+		return err
+	}
+	return errors.New(strings.ReplaceAll(err.Error(), key, "***"))
+}

@@ -61,11 +61,15 @@ type Providers struct {
 	Cloner       VoiceCloner
 	LipSync      LipSyncer
 	LocalLipSync LocalLipSyncer
+	// Relays are the cloud voices a run may choose instead of Speech, by their voice_provider value.
+	Relays map[localvoice.Provider]RelayVoice
 }
 
-// ElevenLabsProviders is Providers with every ElevenLabs capability of e.
-func ElevenLabsProviders(e *ElevenLabs) Providers {
-	return Providers{Speech: e, Music: e, Sounds: e, Cloner: e}
+// RelayVoice is a cloud voice sold by an API aggregator (relayvoice.Voice): Price is what speaking the text costs there.
+type RelayVoice interface {
+	Synthesizer
+	KeyChecker
+	Price(text string) float64
 }
 
 // LocalSynthesizer speaks a line on this machine in the voice of a reference recording (*gptsovits.Client, *irodori.Client).

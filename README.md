@@ -6,7 +6,7 @@ AI Video Production Agent。企画・脚本・演出・撮影・品質判定・�
 
 ## 声と口パクをローカルで作る（任意）
 
-声（セリフ・ナレーション）と口パクは、既定ではクラウド（ElevenLabs・Sync Labs）で作ります。**Windows + NVIDIA の GPU** の PC では、API 費用なしで、この PC のローカルモデルでも作れます。
+声（セリフ・ナレーション）と口パクは、既定ではクラウド（ElevenLabs・Sync Labs）で作ります。声は、動画生成で登録した fal.ai・Replicate・OpenRouter の API キーをそのまま使って、経由先の ElevenLabs でも作れます（設定の「音声・口パク」。BGM・効果音と口パクは ElevenLabs・Sync Labs のキーが要り、無ければ省いて書き出します）。**Windows + NVIDIA の GPU** の PC では、API 費用なしで、この PC のローカルモデルでも作れます。
 
 | 用途 | ローカルのモデル | 入手元 | ライセンス |
 |---|---|---|---|

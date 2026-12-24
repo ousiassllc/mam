@@ -45,6 +45,9 @@ templ choice(p Provider) {
 	@molecules.SettingsSectionH3(p.Title, p.Description) {
 		<ul role="list" class="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid={ "audio-" + p.Field }>
 			@cloudCard(p)
+			for _, r := range p.Relays {
+				@relayCard(p, r)
+			}
 			if p.Local != nil {
 				@localCard(p)
 			}

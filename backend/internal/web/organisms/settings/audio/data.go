@@ -17,7 +17,7 @@ const (
 )
 
 // Description is what the category says under its title.
-const Description = "声（セリフ・ナレーション）と口パクを、クラウド（ElevenLabs・Sync Labs）で作るか、この PC のローカルモデル（GPT-SoVITS・Irodori-TTS・MuseTalk 1.5）で作るかを選びます。何も選ばないときはクラウドです。ローカルは Windows + NVIDIA の GPU だけで動かせます（Nefos Video が自動で導入・起動します）。保存した内容は、次の音声作成から使われます。"
+const Description = "声（セリフ・ナレーション）と口パクを、クラウド（ElevenLabs・Sync Labs。声は fal.ai・Replicate・OpenRouter 経由の ElevenLabs も）で作るか、この PC のローカルモデル（GPT-SoVITS・Irodori-TTS・MuseTalk 1.5）で作るかを選びます。何も選ばないときはクラウドです。ローカルは Windows + NVIDIA の GPU だけで動かせます（Nefos Video が自動で導入・起動します）。保存した内容は、次の音声作成から使われます。"
 
 // Local is the local provider of a card: where it stands and why it cannot be used.
 type Local struct {
@@ -78,11 +78,34 @@ type Provider struct {
 	// CloudKey is the name of the API key of the cloud provider ("elevenlabs") and CloudKeySet whether it is stored.
 	CloudKey    string
 	CloudKeySet bool
+	// Relays are the cloud voices sold by an API aggregator (the voice only).
+	Relays []Relay
 	// Note is one more line under the card (what the choice does not change).
 	Note string
 	// CloneNotice is the notice under the cards of a choice that copies a voice from a recording ("" for none): the recording must be of a
 	// voice the user may copy (the person's own consent).
 	CloneNotice string
+}
+
+// Relay is the card of a cloud voice sold by an API aggregator.
+type Relay struct {
+	// Value is the value of its radio and the name of its API key; Label its title.
+	Value, Label string
+	// Price is the sentence of its price.
+	Price  string
+	KeySet bool
+	// Problem is why the chosen one cannot be used ("" for the others): the sentence a run fails with.
+	Problem string
+}
+
+// ChosenRelay is the aggregator the saved provider names, or false.
+func (p Provider) ChosenRelay() (Relay, bool) {
+	for _, r := range p.Relays {
+		if r.Value == p.Selected {
+			return r, true
+		}
+	}
+	return Relay{}, false
 }
 
 // LocalValue is the value of the local radio, IrodoriValue the value of the radio of the second local voice.

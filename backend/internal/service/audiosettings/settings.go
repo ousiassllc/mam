@@ -114,7 +114,7 @@ func (s *Service) Load() (Settings, error) {
 		}
 	}
 	if out.VoiceProvider == "" || !out.VoiceProvider.Valid() {
-		return Settings{}, fmt.Errorf("%w: %s: %q must be elevenlabs, local or irodori", ErrUnreadable, s.path, keyVoice)
+		return Settings{}, fmt.Errorf("%w: %s: %q must be elevenlabs, fal, replicate, openrouter, local or irodori", ErrUnreadable, s.path, keyVoice)
 	}
 	if out.LipSyncProvider == "" || !out.LipSyncProvider.Valid() {
 		return Settings{}, fmt.Errorf("%w: %s: %q must be synclabs or local", ErrUnreadable, s.path, keyLipSync)
@@ -161,7 +161,7 @@ func (s *Service) Save(ctx context.Context, u Update) error {
 func (s *Service) check(ctx context.Context, u Update) error {
 	if p := u.VoiceProvider; p != nil {
 		if *p == "" || !p.Valid() {
-			return &InvalidError{Field: keyVoice, Message: "声のプロバイダー（voice_provider）は elevenlabs・local（GPT-SoVITS）・irodori（Irodori-TTS）のどれかを指定してください"}
+			return &InvalidError{Field: keyVoice, Message: "声のプロバイダー（voice_provider）は elevenlabs・fal・replicate・openrouter・local（GPT-SoVITS）・irodori（Irodori-TTS）のどれかを指定してください"}
 		}
 		if p.IsLocal() {
 			if err := s.supported(ctx, p.Role(), keyVoice); err != nil {

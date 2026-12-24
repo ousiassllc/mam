@@ -53,6 +53,39 @@ templ cloudKey(p Provider) {
 	</p>
 }
 
+// relayCard is the card of a cloud voice sold by an API aggregator: its price, whether its API key is stored and the radio that chooses it.
+templ relayCard(p Provider, r Relay) {
+	@settingsui.CardItem(relayCardOf(p, r)) {
+		@chooser(p, r.Value, r.Label, p.Selected == r.Value, false, "audio-"+p.Field+"-"+r.Value)
+		if !r.KeySet {
+			@atoms.SmallButtonLinkFor(atoms.TonePrimary, "API キーを設定", r.Label, templ.SafeURL(paths.SettingsCategory(paths.SettingsAPIKeys)), nil)
+		}
+	}
+}
+
+func relayCardOf(p Provider, r Relay) settingsui.Card {
+	c := settingsui.Card{
+		ID: cardID(p, r.Value), TestID: "audio-card", TitleLevel: 4, Title: r.Label,
+		Attrs:       templ.Attributes{"data-field": p.Field, "data-which": r.Value},
+		Description: "クラウドで作ります。動画と同じ " + r.Value + " の API キーを使います。", Class: chosenClass, Details: relayDetails(r),
+	}
+	if r.KeySet {
+		c.Tone, c.State = atoms.BadgeOK, "API キー設定済み"
+	} else {
+		c.Tone, c.State = atoms.BadgeMuted, "API キー未設定"
+	}
+	return c
+}
+
+templ relayDetails(r Relay) {
+	<p class="break-words text-sm text-ink" data-testid={ "audio-price-" + r.Value }>{ r.Price }</p>
+	if r.Problem != "" {
+		@settingsui.Note(atoms.IconInfo, "status", "audio-key-problem-"+r.Value) {
+			{ r.Problem }
+		}
+	}
+}
+
 // localCard is the card of the local provider: its name, where it stands (the badge), the "商用注意" mark when its commercial use has a
 // condition, the radio that chooses it (disabled when this PC cannot run it) and the way to the model manager.
 templ localCard(p Provider) {

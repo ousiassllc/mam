@@ -39,7 +39,7 @@ type AudioOptions = audiosettings.Settings
 // GenerateAudioWith is GenerateAudio with the choices of the run.
 func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branchID string, opts AudioOptions) (_ EditorView, err error) {
 	if field := localvoice.InvalidProvider(opts.VoiceProvider, opts.LipSyncProvider); field != "" {
-		return EditorView{}, invalid(field, "声のプロバイダー（voice_provider）は elevenlabs か local、口パクのプロバイダー（lip_sync_provider）は synclabs か local を指定してください")
+		return EditorView{}, invalid(field, "声のプロバイダー（voice_provider）は elevenlabs・fal・replicate・openrouter・local・irodori のどれか、口パクのプロバイダー（lip_sync_provider）は synclabs か local を指定してください")
 	}
 	if s.audio == nil || !s.tools.Available() {
 		return EditorView{}, ErrUnavailable
@@ -98,7 +98,7 @@ func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branch
 	if err != nil {
 		return EditorView{}, err
 	}
-	in.Voices = localvoice.VoiceIDs(clones)
+	in.Voices, notes = localvoice.VoiceIDs(clones), append(notes, localvoice.CloneNotes(in.VoiceProvider, clones)...)
 	in.RunID = domain.NewID()
 	tl, err := s.audio.Produce(ctx, in)
 	if err != nil {
