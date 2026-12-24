@@ -32,6 +32,20 @@ func TestLoad_ALargePhotoIsScaledDown(t *testing.T) {
 	assert.Equal(t, image.Pt(1024, 512), image.Pt(cfg.Width, cfg.Height))
 }
 
+// In the strict mode the supplied photo is the Product Reference, which the Judge is shown as a reference image.
+func TestEvaluate_ALargeReferenceImageIsScaledDown(t *testing.T) {
+	var large bytes.Buffer
+	require.NoError(t, png.Encode(&large, image.NewRGBA(image.Rect(0, 0, 3000, 1500))))
+	model := &refusing{}
+	j := judge.New(model, oneFrame{}, nil, judge.DefaultConfig(), slog.New(slog.DiscardHandler))
+
+	_, err := j.Evaluate(context.Background(), judge.Input{References: []judge.RefImage{{Kind: domain.RefProduct, MimeType: "image/png", Data: large.Bytes()}}})
+
+	require.NoError(t, err)
+	require.Len(t, model.requests, 1)
+	assert.Equal(t, "image/jpeg", model.requests[0].Images[0].MimeType)
+}
+
 // refusing is a provider that takes no request with the supplied photo in it.
 type refusing struct{ requests []llm.Request }
 

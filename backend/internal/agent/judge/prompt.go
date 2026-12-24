@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/imagematch"
 	"github.com/ousiassllc/mam/backend/internal/agent/judge/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -22,7 +23,8 @@ func (j *Judge) request(in Input, clip Clip, metrics domain.JudgeMetrics) llm.Re
 		if r.Name != "" {
 			caption += ": " + r.Name
 		}
-		req.Images = append(req.Images, llm.Image{MimeType: r.MimeType, Data: r.Data, Caption: caption})
+		mime, data := imagematch.Fit(r.MimeType, r.Data) // a Product Reference may be the supplied photo itself
+		req.Images = append(req.Images, llm.Image{MimeType: mime, Data: data, Caption: caption})
 	}
 	req.Images = append(req.Images, in.Supplied...)
 	for i, f := range evenly(clip.Frames, j.cfg.Frames.ReviewFrames) {
