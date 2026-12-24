@@ -6,15 +6,17 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/bundle"
 	"github.com/ousiassllc/mam/backend/internal/repository/review"
+	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
+	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 )
 
 // services assembles the DI root from what was wired.
 func (w *wiring) services() *Services {
 	c, d := w.c, w.deps
 	return &Services{
-		Health:      NewHealthService(d.DB),
+		Health:      healthcheck.New(d.DB),
 		Credentials: NewCredentialService(d.Credentials),
 		Projects:    &ProjectService{c},
 		Chat:        w.chat,
@@ -23,6 +25,7 @@ func (w *wiring) services() *Services {
 		World:       w.worlds,
 		Director:    w.director,
 		Policy:      w.policyService(),
+		Supplied:    suppliedphotos.New(d.DB, w.policyService().announce),
 		Judge:       w.judges,
 		Repair:      w.repairs,
 		Continue:    w.continues,

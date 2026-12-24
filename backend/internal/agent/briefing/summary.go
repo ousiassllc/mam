@@ -92,6 +92,9 @@ func knownLines(b domain.Brief, withOpen bool) string {
 	if b.AdditionalInstruction != "" {
 		sb.WriteString("- Additional Instruction: " + strings.ReplaceAll(b.AdditionalInstruction, "\n", " / ") + mark(b.SourceOf(domain.BriefAdditionalInstruction)) + "\n")
 	}
+	for _, r := range b.RequiredTexts {
+		sb.WriteString("- 画面に載せる文字（" + r.Label() + "）: " + r.Text + "\n")
+	}
 	return strings.TrimRight(sb.String(), "\n")
 }
 

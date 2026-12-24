@@ -656,6 +656,21 @@ Series をまたぐ再利用は F-29 の範囲（本節は Project 内）。
 
 `face_reference` / `body_reference` は `identity`、`geometry_reference` は `geometry`、`label_reference` は `label`、`layout_reference` は `layout_reference` の LOCK に従う。
 
+## 10.2 支給写真（Creative Brief に添付した画像）
+
+Creative Brief に添付した画像（支給写真）は、商品の形・ラベル・ロゴの原本として扱う。扱いは Project の設定「支給写真の扱い」で選ぶ（設定画面、MCP `set_supplied_photo_mode`）。
+
+| モード | Product Reference の決まり方 |
+|--------|------------------------------|
+| **厳格**（`strict`。既定） | ピン留めしたライブラリ画像 → World State の `geometry_reference` → **支給写真そのもの**（生成しない）の順。使った支給写真は World State の同名の Product の `geometry_reference`（空で LOCK されていないときだけ）と Reference Library（`source=uploaded`）に登録する |
+| **アレンジ**（`arrange`） | ピン留め → World State の `geometry_reference`（支給写真でないもの） → 支給写真を入力にして生成し直す |
+
+- どの写真を使うかは Art Director が決める。支給写真（最大 4 枚。World State の参照枠にある画像はその役割を添える）は画像として Art Director に渡し、計画の `use_uploaded` / `source_image` で指定する。画像を受け付けないモデルには、画像なしでもう一度依頼する
+- 支給写真を使うと計画されなかった参照には適用しない。指定の番号がなければ 1 枚目を使う
+- AI Video Judge には、生成した参照に加えて支給写真（最大 4 枚）を渡し、`product_geometry`・`product_accuracy`・`logo_text_accuracy` は支給写真を基準に採点させる
+- 画像モデルへの参照画像は、1 枚ごとに役割（全体の参照）を付けて渡す。ローカルの `img2img` のワークフローで Style・Lighting・Keyframe を作るときは強度 0.5（構図を写し取らない）、前処理のない `controlnet`（ポーズ画・深度などの制御画像を取る）には写真を渡さない
+- 支給写真の無い Project の生成は、モードに関係なく変わらない
+
 ---
 
 # 11. Video Generation Engine

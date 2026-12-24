@@ -22,6 +22,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/gentest"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/gentestgpt"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/modelmgr/mmcat"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/llm"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/sidenav"
 )
@@ -43,8 +44,10 @@ func TestLayoutFixtures_AreWhatTheComponentsRender(t *testing.T) {
 			},
 		}),
 		// #915: the side menu of a Project's screen (the longest menu, a long Project name); the test puts the page beside it.
-		"layout-sidenav.html":   sidenav.Nav(sidenav.InProject(sidenav.Brief, domain.Project{ID: "p1", Name: "とても長い名前のプロジェクト、コーヒー店の三十秒の紹介動画"})),
-		"layout-hf-import.html": modelmgr.HFImportSection(modelmgr.HFImport{Kind: "text-to-image"}),
+		"layout-sidenav.html": sidenav.Nav(sidenav.InProject(sidenav.Brief, domain.Project{ID: "p1", Name: "とても長い名前のプロジェクト、コーヒー店の三十秒の紹介動画"})),
+		// #1315: the model manager's menu (two levels), which the test folds in a low window.
+		"layout-sidenav-mm.html": sidenav.Nav(sidenav.InModelManager("", mmcat.All())),
+		"layout-hf-import.html":  modelmgr.HFImportSection(modelmgr.HFImport{Kind: "text-to-image"}),
 		// #906: the model cards of the generation test, in both modes (the long unit prices of the video models are what
 		// pushes a card wide).
 		"layout-gentest-image.html": gentest.ComposeForm(gentestCompose("image", []gentest.ModelChoice{

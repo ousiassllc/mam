@@ -106,3 +106,6 @@
 | 1.99 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.100 | 2026-11-30 | `job` の定義を実スキーマに揃えた。`kind` を 6 値（`model_install`・`gentest` を追加し、定義は model-manager/er-model-manager.md へリンク）にし、起動時復旧の再開可能な種別を `plan`・`judge`・`model_install`（`generate`・`repair`・`gentest` は再開しない）に直し、ER 図の `JOB` に `error_info` を足した | Issue #1240: `job.kind` の CHECK 制約（`domain.JobKinds()`・`20261025090000_job_kind_model.sql`）、`jobqueue` の再開の登録（`modelmanager/process.go`・`gentest/service.go`）、`20261110100200_job_error_info.sql` と本文が食い違っていた |
 | 1.101 | 2026-11-16 | `asset.type` に `audio` を足した（`asset` を作り直すマイグレーション `20261116100000_asset_type_audio.sql`。「アセットの種別」の項を §4 に追加。音声のアセットは Brief に入れず、単発生成と Shot の音声入力にだけ使う）。`shot.shot_spec` の `audio` キー（`{"audio": {"asset_id": ...}}`）と `take.model_parameters.audio_asset_id` を足した | Issue #1153 |
+| 1.102 | 2026-12-24 | `edit_timeline_version.timeline` のクリップに `texts`（テキスト要素と安全領域）を足した | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
+| 1.103 | 2026-12-25 | `project.supplied_photo_mode`（`20261224080000_supplied_photo_mode.sql`）を足した | Issue #1308 |
+| 1.104 | 2026-12-25 | `brief.content` に `required_texts`、`shot.shot_spec` の `storyboard` に `texts` を足した（マイグレーションなし） | Issue #1310 |

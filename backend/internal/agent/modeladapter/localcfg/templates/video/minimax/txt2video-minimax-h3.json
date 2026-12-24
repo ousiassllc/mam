@@ -1,0 +1,32 @@
+{
+ "id": "txt2video-minimax-h3", "label": "MiniMax H3（16GB 向け）: テキストから動画（音声つき）", "media": "video",
+ "description": "MiniMax H3 でテキストから動画を音声つきで作るワークフロー。Comfy 公式のテンプレート（video_minimax_h3_t2v / video_minimax_h3_i2v）を API 形式に展開したもので、ComfyUI 標準ノードだけを使う（MiniMax H3 のノードは ComfyUI 0.30.0 以上、W6A8 の重みは 0.38.0 以上。同梱の v0.42.1 で足りる）。映像と同期したステレオ音声を 1 回の生成で作る。24fps（フレーム数はノードが 17k+5 に切り上げる）、幅と高さは 32 の倍数。拡散モデルは 16GB 向けの pruned W6A8、8 ステップの Turbo LoRA を使う。ステップ数は上げられる（音声は 12 ステップ以上が望ましい、と公式の文書は書く）。GPU では未実行（構造のテストのみ）。",
+ "model": {"media": "video", "video": {"durations": [5, 6, 8], "resolutions": ["480p", "720p"], "native_audio": true}, "workflow": {
+  "prompt_weight": "unsupported",
+  "graph": {
+   "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_fl2va_pruned_w6a8.safetensors", "weight_dtype": "default"}},
+   "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "type": "minimax", "device": "default"}},
+   "3": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"}},
+   "4": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"}},
+   "5": {"class_type": "LoraLoaderModelOnly", "inputs": {"lora_name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors", "strength_model": 1, "model": ["1", 0]}},
+   "6": {"class_type": "MiniMaxH3ImageToVideo", "inputs": {"prompt": "", "width": 864, "height": 480, "length": 124, "clip": ["2", 0], "vae": ["3", 0]}},
+   "7": {"class_type": "BasicGuider", "inputs": {"model": ["5", 0], "conditioning": ["6", 0]}},
+   "8": {"class_type": "BasicScheduler", "inputs": {"scheduler": "simple", "steps": 8, "denoise": 1, "model": ["5", 0]}},
+   "9": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "res_multistep"}},
+   "10": {"class_type": "RandomNoise", "inputs": {"noise_seed": 0}},
+   "11": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["10", 0], "guider": ["7", 0], "sampler": ["9", 0], "sigmas": ["8", 0], "latent_image": ["6", 1]}},
+   "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+   "13": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["11", 0], "vae": ["4", 0]}},
+   "14": {"class_type": "CreateVideo", "inputs": {"fps": 24, "images": ["12", 0], "audio": ["13", 0]}},
+   "15": {"class_type": "SaveVideo", "inputs": {"filename_prefix": "video/mam", "format": "auto", "codec": "auto", "video": ["14", 0]}}
+  },
+  "assignments": [
+   {"param": "prompt", "node": "6", "input": "prompt"}, {"param": "seed", "node": "10", "input": "noise_seed"},
+   {"param": "width", "node": "6", "input": "width"}, {"param": "height", "node": "6", "input": "height"},
+   {"param": "frames", "node": "6", "input": "length"}, {"param": "fps", "node": "14", "input": "fps"},
+   {"param": "steps", "node": "8", "input": "steps"}, {"param": "sampler", "node": "9", "input": "sampler_name"},
+   {"param": "scheduler", "node": "8", "input": "scheduler"}
+  ],
+  "output_node": "15", "fps": 24, "size_multiple": 32
+ }}
+}

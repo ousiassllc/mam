@@ -2,7 +2,9 @@ package domain
 
 import (
 	"fmt"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -98,4 +100,68 @@ func TruncateBranchName(name string) string {
 		return string(r[:MaxBranchNameRunes])
 	}
 	return name
+}
+
+// Export codecs and the container each is written in.
+const (
+	CodecH264 = "h264"
+	CodecH265 = "h265"
+	CodecVP9  = "vp9"
+)
+
+// ExportCodecs lists the codecs an export can use.
+func ExportCodecs() []string { return []string{CodecH264, CodecH265, CodecVP9} }
+
+// ExportExtension is the file extension of the codec's container.
+func ExportExtension(codec string) string {
+	if codec == CodecVP9 {
+		return "webm"
+	}
+	return "mp4"
+}
+
+// ExportAspectRatios lists the aspect ratios an export can use.
+func ExportAspectRatios() []string { return []string{"16:9", "9:16", "1:1", "4:5"} }
+
+// ExportResolutions lists the resolutions an export can use: the pixels of the short side.
+func ExportResolutions() []string { return []string{"720p", "1080p", "1440p", "2160p"} }
+
+// ExportOptions is what the user chooses for an export.
+type ExportOptions struct {
+	AspectRatio string
+	Resolution  string
+	Codec       string
+}
+
+// Size is the picture size of the options: the short side is the resolution and the long side
+// follows the aspect ratio (1080p at 9:16 is 1080x1920), both even.
+func (o ExportOptions) Size() (width, height int, err error) {
+	w, h, ok := strings.Cut(o.AspectRatio, ":")
+	rw, err1 := strconv.Atoi(w)
+	rh, err2 := strconv.Atoi(h)
+	if !ok || err1 != nil || err2 != nil || rw <= 0 || rh <= 0 {
+		return 0, 0, fmt.Errorf("aspect ratio %q is not W:H", o.AspectRatio)
+	}
+	short := ResolutionHeight(o.Resolution)
+	if short <= 0 {
+		return 0, 0, fmt.Errorf("resolution %q is not like 1080p", o.Resolution)
+	}
+	long := int(math.Round(float64(short) * float64(max(rw, rh)) / float64(min(rw, rh))))
+	long &^= 1
+	if rw >= rh {
+		return long, short, nil
+	}
+	return short, long, nil
+}
+
+// Export is one row of export: a video written to disk.
+type Export struct {
+	ID          string
+	ProjectID   string
+	BranchID    string // "" for an export of the trunk
+	FilePath    string // relative to the assets directory
+	Resolution  string
+	AspectRatio string
+	Codec       string
+	ExportedAt  time.Time
 }

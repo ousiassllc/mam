@@ -246,6 +246,17 @@ openai-compat:lmstudio/flux-schnell
 - **ルーティング**: 音声のない Project の Shot は音声が要るモデルへ回さない（`modelroute`）。音声を結び付けた Shot（`shot.shot_spec.audio`）は音声を取るモデルだけへ回り、Keyframe を参照画像として渡す（[model-adapters.md](model-adapters.md) §3.1「音声つきの Shot」）。保存・取り込みのワークフローの実行（`run_workflow`）は `audio_id`（単発生成と同じ upload ticket の `gentest_audio`）で音声を受けて実行する。音声が要るワークフローに音声が無い、音声を使わないワークフローに音声を渡した、は実行前に断る（[comfy/comfy-workflows.md](comfy/comfy-workflows.md) §5）。
 - **GPU では動かしていない**（実機未確認）。`LoadAudio` の一覧は拡張子から種類を決める（Python の mimetypes は `.flac`・`.ogg`・`.m4a` も `audio/*` にする）ので、WAV・MP3・FLAC・OGG・M4A を受ける。ただし FLAC・OGG・M4A を実機の ComfyUI で読ませたことは無い（実機未確認）。
 
+### 4.12 MiniMax H3（ローカル。16GB の VRAM 向け。Issue #1307）
+
+カタログ `minimax-h3-16gb`（T2V・I2V・FL2VA）と `minimax-h3-ref2va-16gb`（Ref2VA）が入れるモデルと、組み込みテンプレート `txt2video-minimax-h3`（ワークフロー名 `minimax-h3-16gb-t2v`）・`img2video-minimax-h3`（`-i2v`）・`flf2v-minimax-h3`（`-flf2v`）・`ref2video-minimax-h3`（`minimax-h3-ref2va-16gb`）。クラウド API の `minimax-h3`（[model-adapters.md](model-adapters.md) §9.4）とは別のモデルの扱い。
+
+- **配布元**: Comfy-Org の再パッケージ `Comfy-Org/MiniMax-H3`（コミット固定）。拡散モデルは pruned W6A8、テキストエンコーダーは Qwen3-VL-32B の NVFP4、VAE は映像 int8・音声 fp32、T2V / I2V / FL2VA は 8 ステップの Turbo LoRA（`lightx2v/Minimax-h3-Turbo` の写し）。Ref2VA は公式の既定と同じく LoRA なしの 20 ステップ。
+- **ノード**: コアノードだけ（`MiniMaxH3ImageToVideo`・`MiniMaxH3ReferenceToVideo`・`VAEDecodeAudio`）。公式の文書は H3 が ComfyUI 0.30.0 以上、W6A8 が 0.38.0 以上と書き、同梱の v0.42.1 で足りる。ワークフローは Comfy 公式の `video_minimax_h3_t2v`・`_i2v`・`_r2v` を API 形式にした（潜在のアップスケール・Context Windows・切り替えの部分は除いた）。
+- **値**: 24fps。`frames` は秒×24 を入れ、ノードが 17k+5 に切り上げる（`frames_step` は使わない）。幅と高さは 32 の倍数。長さは 5・6・8 秒（学習の範囲は約 5〜15 秒）。ウェイトの記法は読まない（`prompt_weight: unsupported`）。ネガティブプロンプトは無い（`BasicGuider`）。Ref2VA のプロンプトは参照画像を `<Picture 1>` と書いて指す。
+- **ライセンス**: 米国・EU・英国・韓国では使えない（[model-license.md](model-license.md)）。
+- **採らなかった構成**: W4A8・INT4 の拡散モデルと小型のテキストエンコーダー（Qwen3-VL 4B と ClipProj）は第三者の配布で、公式の再パッケージに無いため入れていない。
+- **未検証**: 16GB の実機の VRAM・メモリの使用量、生成時間、音声の品質。GPU ではどのテンプレートも実行していない。
+
 ## 5. 接続テスト
 
 ComfyUI は `GET /system_stats`（バージョンを返す）、OpenAI 互換は `GET /v1/models`（先頭 20 件のモデル ID を返す）。互換サーバーが 404/405 を返したら「到達できる。`/v1/models` は提供されていない」を注意付きの成功とする。

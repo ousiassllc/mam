@@ -5,6 +5,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Beat is one part of the structure the Producer Agent lays out.
@@ -95,6 +98,8 @@ type ShotStoryboard struct {
 	Composition string `json:"composition,omitempty"`
 	Action      string `json:"action,omitempty"`
 	Dialogue    string `json:"dialogue,omitempty"`
+	// Texts are the required texts of the Brief this frame shows; editing lays them over the picture.
+	Texts []textel.Required `json:"texts,omitempty"`
 }
 
 // Storyboard holds the frames of a ScenePlan: Shots[i][j] belongs to Scenes[i].Shots[j].
@@ -218,4 +223,51 @@ func (v ScriptVersion) Summary(duration string) string {
 		b.WriteString("\n" + strconv.Itoa(i+1) + ". " + sc.Title + " — " + sc.Description)
 	}
 	return b.String()
+}
+
+// VoiceKind tells the two spoken tracks of the simple Audio Timeline apart.
+type VoiceKind string
+
+// Voice kinds.
+const (
+	VoiceDialogue  VoiceKind = "dialogue"
+	VoiceNarration VoiceKind = "narration"
+)
+
+// VoiceLine is one spoken line of the script: who says it and what. VoiceID is the cloned voice
+// that speaks it ("" selects the default voice of the line's kind).
+type VoiceLine struct {
+	Kind    VoiceKind `json:"kind,omitempty"`
+	Speaker string    `json:"speaker,omitempty"`
+	Text    string    `json:"text,omitempty"`
+	VoiceID string    `json:"voice_id,omitempty"`
+}
+
+// ParseVoiceLine reads a script dialogue entry: "speaker: line", or a bare line, or
+// "ナレーション: line" / "NA: line" (narration).
+func ParseVoiceLine(entry string) (VoiceLine, bool) {
+	entry = strings.TrimSpace(entry)
+	if entry == "" {
+		return VoiceLine{}, false
+	}
+	// Split on the first colon of either kind, so a later one (a time "10:30") stays in the text.
+	i := strings.IndexAny(entry, ":：")
+	found := i >= 0
+	var speaker, text string
+	if found {
+		_, sepLen := utf8.DecodeRuneInString(entry[i:])
+		speaker, text = entry[:i], entry[i+sepLen:]
+	}
+	if !found || strings.ContainsAny(speaker, "。.!?！？0123456789０１２３４５６７８９") || len([]rune(speaker)) > 20 {
+		return VoiceLine{Kind: VoiceNarration, Text: entry}, true
+	}
+	speaker, text = strings.TrimSpace(speaker), strings.TrimSpace(text)
+	if text == "" {
+		return VoiceLine{}, false
+	}
+	switch strings.ToLower(speaker) {
+	case "ナレーション", "ナレ", "narration", "narrator", "na", "n":
+		return VoiceLine{Kind: VoiceNarration, Text: text}, true
+	}
+	return VoiceLine{Kind: VoiceDialogue, Speaker: speaker, Text: text}, true
 }

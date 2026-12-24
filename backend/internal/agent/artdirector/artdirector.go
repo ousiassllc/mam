@@ -8,11 +8,11 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Director is the Art Director Agent.
@@ -30,9 +30,11 @@ type Input struct {
 	World    domain.WorldContext
 	// Spec is the Canonical Shot Spec of the Shot when it has one; the references then match it.
 	Spec *domain.ShotSpec
-	// UploadedImages is how many images the user uploaded (product photos, character sketches ...).
-	// The Art Director says per reference whether they are its material (Plan.UseUploaded).
-	UploadedImages int
+	// Photos are the images the client supplied (product photos, character sketches ...), numbered in their captions with the role
+	// that is known. The Art Director says per reference whether they are its material (Plan.UseUploaded, Plan.SourceImage).
+	Photos []llm.Image
+	// Arrange means the product is generated anew from its photo; else the photo itself is the Product Reference.
+	Arrange bool
 }
 
 // Plan is one image of the Reference Pack to generate.
@@ -43,6 +45,8 @@ type Plan struct {
 	// UseUploaded means the uploaded images are the material of this reference: the image is made
 	// by editing / following them instead of from the prompt alone.
 	UseUploaded bool `json:"use_uploaded,omitempty"`
+	// SourceImage is the number of the supplied photo that shows the subject best (0: not said).
+	SourceImage int `json:"source_image,omitempty"`
 }
 
 const system = `You are the Art Director of an AI video production team.
@@ -69,22 +73,20 @@ Rules:
 - lighting: the light of the shot (direction, softness, colour temperature) on a simple subject.
 - keyframe: the first frame of the shot: characters, product and setting together, framed as the shot's camera framing says.
 - "use_uploaded" is true only when the uploaded images (if any are listed in the input) show that character, product or place, so the reference must reproduce them faithfully; otherwise false.
-- Do not invent facts about the product (effects, prices, awards). Do not add text to any image except a product label given in the input.`
+- Do not invent facts about the product (effects, prices, awards). Do not add text to any image except a product label given in the input: captions, prices, calls to action and PR marks are added in editing.`
 
 // Design returns the images of the Reference Pack in the order kind priority. The Keyframe is always
 // included; at most one image per kind. An answer that breaks these rules is an error wrapping
 // planning.ErrInvalidPlan.
 func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
-	ans, err := llm.CompleteJSON[struct {
-		References []Plan `json:"references"`
-	}](ctx, d.llm, llm.AgentArtDirector, llm.Request{System: system, User: userPrompt(in)})
+	ans, err := d.ask(ctx, in)
 	if err != nil {
 		return nil, fmt.Errorf("art director: %w", err)
 	}
 	seen := map[domain.ReferenceKind]bool{}
 	var plans []Plan
 	for i, p := range ans.References {
-		p.Prompt, p.Name = strings.TrimSpace(p.Prompt), strings.TrimSpace(p.Name)
+		p.Prompt, p.Name = textel.StripRequired(strings.TrimSpace(p.Prompt), in.Brief.RequiredTexts), strings.TrimSpace(p.Name)
 		switch {
 		case !p.Kind.Valid():
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("reference %d has the unknown kind %q", i+1, p.Kind))
@@ -92,10 +94,11 @@ func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("kind %q appears twice", p.Kind))
 		case p.Prompt == "":
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the %s reference has no prompt", p.Kind))
-		case hasCJK(p.Prompt):
+		case textel.HasCJK(p.Prompt):
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the %s prompt is not English", p.Kind))
 		}
 		seen[p.Kind] = true
+		p.Prompt = withStandardConstraints(p)
 		plans = append(plans, p)
 	}
 	if !seen[domain.RefKeyframe] {
@@ -112,13 +115,14 @@ func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
 	return ordered, nil
 }
 
-func hasCJK(s string) bool {
-	for _, r := range s {
-		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
-			return true
-		}
+// withStandardConstraints adds what every image prompt asks: no drawn text and, for the Keyframe (the first frame of the
+// video), room for the overlays.
+func withStandardConstraints(p Plan) string {
+	out := strings.TrimRight(p.Prompt, ". ") + ". Constraints: " + textel.NoTextDirective
+	if p.Kind == domain.RefKeyframe {
+		out += "; " + textel.SafeAreaDirective
 	}
-	return false
+	return out + "."
 }
 
 func userPrompt(in Input) string {
@@ -145,8 +149,8 @@ func userPrompt(in Input) string {
 			fmt.Fprintf(&b, "- location %q: time=%q lighting=%q weather=%q\n", l.Name, l.Time, l.LightingState, l.Weather)
 		}
 	}
-	if in.UploadedImages > 0 {
-		fmt.Fprintf(&b, "\n## Uploaded images\n%d image(s) uploaded by the user (product photos, characters, places ...).\n", in.UploadedImages)
+	if len(in.Photos) > 0 {
+		fmt.Fprintf(&b, "\n## Uploaded images\n%d image(s) supplied by the client, attached to this request.\n", len(in.Photos))
 	}
 	return b.String()
 }

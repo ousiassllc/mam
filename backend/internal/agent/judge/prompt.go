@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
@@ -23,6 +24,7 @@ func (j *Judge) request(in Input, clip Clip, metrics domain.JudgeMetrics) llm.Re
 		}
 		req.Images = append(req.Images, llm.Image{MimeType: r.MimeType, Data: r.Data, Caption: caption})
 	}
+	req.Images = append(req.Images, in.Supplied...)
 	for i, f := range evenly(clip.Frames, j.cfg.Frames.ReviewFrames) {
 		req.Images = append(req.Images, llm.Image{
 			MimeType: "image/jpeg", Data: f.JPEG,
@@ -64,6 +66,7 @@ func userPrompt(in Input, clip Clip, metrics domain.JudgeMetrics) string {
 		b.WriteString("\n\nBRAND / SAFETY CONSTRAINTS of this project (check the frames against every one; text shown on screen counts):\n" + section)
 		b.WriteString("For each broken constraint report an issue with \"type\": \"" + domain.BrandIssueType + "\" and \"brand_constraint_id\" set to its id. A LOCKED constraint that is broken fails the Take whatever else is good; an ADVISORY one is only a warning.")
 	}
+	b.WriteString(suppliedphotos.Note(len(in.Supplied)))
 	b.WriteString("\nReference images (if any) come first, then the video frames.")
 	return b.String()
 }

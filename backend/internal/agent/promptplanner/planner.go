@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Planner is the Prompt Planner Agent.
@@ -86,7 +87,8 @@ Return ONLY one JSON object with this shape (omit keys that do not apply):
 }
 
 Rules:
-- Write every value in English, even when the input is Japanese. Translate names of people, products and places into romaji or their English name; keep text that must appear on screen (a product label) exactly as given.
+- Write every value in English, even when the input is Japanese. Translate names of people, products and places into romaji or their English name.
+- Never ask the video model to draw text: captions, prices, calls to action, PR marks and other ad copy are laid over the video in editing, so write none of them into any value, quoted or not. "product.label" holds only the lettering physically printed on the product, as given and only when it is in Latin letters (the reference images reproduce any other).
 - "duration" is exactly the shot duration given in the input.
 - "acting" beats are in seconds from the start of the shot, in order, without gaps or overlaps, and end at the shot duration. Describe only what is visible: one action per beat.
 - "framing" is one of: extreme close-up, close-up, medium close-up, medium, medium wide, wide, extreme wide.
@@ -105,6 +107,7 @@ func (p *Planner) Plan(ctx context.Context, in Input) (domain.ShotSpec, error) {
 		return domain.ShotSpec{}, fmt.Errorf("prompt planner: %w", err)
 	}
 	spec.Duration = domain.FormatDuration(in.Shot.Duration)
+	stripOnScreenText(&spec, onScreenTexts(in))
 	if in.Current != nil {
 		spec = domain.PreserveParts(spec, *in.Current, in.Fixed)
 	}
@@ -153,6 +156,9 @@ func userPrompt(in Input) string {
 	}
 	if in.Current != nil && len(in.Manual) > 0 {
 		b.WriteString("\n## Parts the user specified himself (keep them unless the instruction explicitly changes them)\n" + partNames(in.Manual) + "\n")
+	}
+	if texts := in.Brief.RequiredTexts; len(texts) > 0 {
+		b.WriteString("\n## Texts laid over the video in editing (never write them into the spec)\n" + textel.FormatRequired(texts) + "\n")
 	}
 	if section := in.Brand.PromptSection(); section != "" {
 		b.WriteString("\n## Brand / Safety constraints (the spec MUST follow every LOCKED one; follow ADVISORY ones where possible)\n" + section)

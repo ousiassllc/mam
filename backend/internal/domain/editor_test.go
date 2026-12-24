@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 func clip(shot string, in, out float64, tr domain.TransitionType, sec float64) domain.EditClip {
@@ -144,16 +145,16 @@ func TestEditTimeline_NormalizeKeepsKindTidiesTheCaptionAndRejectsAnUnknownKindO
 	require.NoError(t, err)
 	assert.Equal(t, domain.ClipReaction, got.Clips[0].Kind)
 	assert.Equal(t, domain.ClipMain, got.Clips[1].Kind, "no kind is the story")
-	assert.Equal(t, domain.CleanCaption(c.Caption), got.Clips[0].Caption)
+	assert.Equal(t, textel.CleanCaption(c.Caption), got.Clips[0].Caption)
 	assert.NotContains(t, got.Clips[0].Caption, "\r")
 
 	c.Kind = "trailer"
 	_, err = domain.EditTimeline{Clips: []domain.EditClip{c}}.Normalize()
 	assert.ErrorIs(t, err, domain.ErrInvalidTimeline)
-	c.Kind, c.Caption = "", strings.Repeat("あ", domain.MaxCaptionRunes+1)
+	c.Kind, c.Caption = "", strings.Repeat("あ", textel.MaxCaptionRunes+1)
 	_, err = domain.EditTimeline{Clips: []domain.EditClip{c}}.Normalize()
 	assert.ErrorIs(t, err, domain.ErrInvalidTimeline)
-	c.Caption = strings.Repeat("あ", domain.MaxCaptionRunes)
+	c.Caption = strings.Repeat("あ", textel.MaxCaptionRunes)
 	_, err = domain.EditTimeline{Clips: []domain.EditClip{c}}.Normalize()
 	assert.NoError(t, err)
 }

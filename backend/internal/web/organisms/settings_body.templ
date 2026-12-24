@@ -23,6 +23,9 @@ templ SettingsBody(d SettingsBodyData) {
 		@molecules.SettingsSection("Production Template", "選ぶと Judge / Editor の評価軸の優先度が切り替わります。") {
 			@ProductionTemplateForm(d.Policy)
 		}
+		@molecules.SettingsSection("支給写真の扱い", "Creative Brief に添付した商品写真を、Reference Pack の Product 参照にどう使うかを選びます。") {
+			<div hx-get={ paths.Project(d.Policy.Project.ID, "supplied-photos") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
+		}
 		@molecules.SettingsSection("Quality Policy", "FAST は少ない Take と高速モデル、BALANCED は標準、MAX QUALITY は複数 Take と厳格な判定。空欄の項目は Policy の既定値を使います。") {
 			@PolicyForm(d.Policy)
 		}

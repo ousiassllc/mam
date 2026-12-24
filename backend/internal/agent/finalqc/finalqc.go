@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Tolerances of the checks.
@@ -38,6 +39,9 @@ type Input struct {
 	Spoken          []string
 	ShotTexts       []string
 	ClipBrandIssues []ClipBrandIssue
+	// Required are the texts the Brief requires on screen; Width and Height the delivery picture they have to fit in.
+	Required      []textel.Required
+	Width, Height int
 }
 
 // ClipBrandIssue is a Brand Issue of the AI Video Judge in the Take of a clip (1-based).
@@ -79,7 +83,7 @@ func Check(in Input) []domain.QCFinding {
 				Message: fmt.Sprintf("True Peak が %.1f dBTP で、%.1f dBTP を超えています（音割れの恐れ）", a.TruePeakDB, MaxTruePeak)})
 		}
 	}
-	return append(out, brandFindings(in)...)
+	return append(append(out, screenFindings(in)...), brandFindings(in)...)
 }
 
 // brandFindings applies the Brand / Safety Constraints (F-23). A broken LOCK constraint is a finding
@@ -98,7 +102,11 @@ func brandFindings(in Input) []domain.QCFinding {
 	for _, v := range in.Brand.ForbiddenIn(strings.Join(in.ShotTexts, "\n")) {
 		add("brand_forbidden", domain.StateEditing, v.Constraint.Level, "映像の指示（Shot Spec）に"+v.Message())
 	}
-	for _, v := range in.Brand.MissingDisclaimers(append(slices.Clone(in.Spoken), in.ShotTexts...)...) {
+	onScreen := screenTexts(in.Edit.Timeline)
+	for _, v := range in.Brand.ForbiddenIn(strings.Join(onScreen, "\n")) {
+		add("brand_forbidden", domain.StateEditing, v.Constraint.Level, "画面の字幕・テキストに"+v.Message())
+	}
+	for _, v := range in.Brand.MissingDisclaimers(slices.Concat(in.Spoken, in.ShotTexts, onScreen)...) {
 		add("brand_disclaimer", domain.StateEditing, v.Constraint.Level, v.Message()+"（セリフ・ナレーションまたは映像内テキストに入れてください）")
 	}
 	for _, ci := range in.ClipBrandIssues {

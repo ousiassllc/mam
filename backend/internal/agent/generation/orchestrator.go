@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/assetfile"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/promptplanner"
@@ -78,7 +79,8 @@ type Deps struct {
 	// Max retries per Shot together with its own Takes (domain.RetriesDone, domain.CandidateRetries).
 	Repairs *repository.RepairRepository
 	// Brands gives the Safety / Brand Constraints the Prompt Planner follows (F-23). Optional.
-	Brands *repository.BrandRepository
+	Brands   *repository.BrandRepository
+	Supplied refslot.Store // how supplied photos are treated (spec/spec.md §10.2)
 	// World holds the World State the State Extractor updates after each Shot.
 	World *repository.WorldRepository
 	// Notes are the production notes of the Project; the Prompt Planner is given the relevant ones.
@@ -106,6 +108,7 @@ type Orchestrator struct {
 	projects  *repository.ProjectRepository
 	policies  *repository.PolicyRepository
 	assets    *repository.AssetRepository
+	supplied  refslot.Store
 	repairs   *repository.RepairRepository
 	brands    *repository.BrandRepository
 	chat      Chat
@@ -127,7 +130,7 @@ type Orchestrator struct {
 // New returns an Orchestrator.
 func New(d Deps) *Orchestrator {
 	o := &Orchestrator{
-		gens: d.Generations, projects: d.Projects, policies: d.Policies, assets: d.Assets, repairs: d.Repairs, brands: d.Brands, chat: d.Chat, jobs: d.Jobs, adapter: d.Adapter,
+		gens: d.Generations, projects: d.Projects, policies: d.Policies, assets: d.Assets, supplied: d.Supplied, repairs: d.Repairs, brands: d.Brands, chat: d.Chat, jobs: d.Jobs, adapter: d.Adapter,
 		planner: promptplanner.New(d.LLM), art: artdirector.New(d.LLM),
 		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, notify: d.Notify, logger: d.Logger,
 	}

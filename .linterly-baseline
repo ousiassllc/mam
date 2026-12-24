@@ -11,7 +11,6 @@
 1016	backend/internal/agent/repair/agent_flow_test.go
 7635	backend/internal/domain/
 359	backend/internal/domain/brand.go
-509	backend/internal/domain/editor.go
 332	backend/internal/domain/judge.go
 13037	backend/internal/repository/
 352	backend/internal/repository/editor.go
