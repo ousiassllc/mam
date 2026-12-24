@@ -259,8 +259,9 @@ openai-compat:lmstudio/flux-schnell
 
 ### 4.13 応答不能の検知・自動再起動・取り消し（Issue #1299）
 
-- **応答不能**: ComfyUI のジョブへの要求（画像のアップロード・`POST /prompt`・`/history`・`/view` のヘッダー）に、`unresponsive_seconds`（既定 300 秒）のあいだ一度も応答が無ければ `localcfg.UnresponsiveError`（エラーコード `comfyui_unresponsive`）。WebSocket でそのジョブのメッセージが届いていれば応答があるとみなす。「進み具合が止まった」（`timeout_seconds`）とは別の判定で、再試行・ブレーカー・同じ接続先の代替モデルは使わない。ジョブは失敗し、Shot は `PLANNING` に戻り、理由は `get_job` とチャットに出る。
+- **応答不能**: ComfyUI のジョブへの要求（画像のアップロード・`POST /prompt`・`/history`・`/view` のヘッダーと本文の受信。本文は届き続けるかぎり打ち切らない）に、`unresponsive_seconds`（既定 300 秒）のあいだ一度も応答が無ければ `localcfg.UnresponsiveError`（エラーコード `comfyui_unresponsive`）。WebSocket でそのジョブのメッセージが届いていれば応答があるとみなす。「進み具合が止まった」（`timeout_seconds`）とは別の判定で、再試行・ブレーカー・同じ接続先の代替モデルは使わない。ジョブは失敗し、Shot は `PLANNING` に戻り、理由は `get_job` とチャットに出る。
 - **自動再起動**: 同梱の ComfyUI が応答不能で、プロセスが動いていれば、停止 → 起動 → `/system_stats` の確認をする（`app/gpuwire/gpuwire.go` の `gpuwire.restart` が `recovery.Restarter.Run` を呼ぶ）。その間は GPU の実行枠を出さない。結果はエンジンの状態の `recovery`（`state`: `restarting` / `succeeded` / `failed`、`at`、`error`）とモデルマネージャーの画面に出る。外部の ComfyUI は再起動しない。
+- **停止を確認できないとき**: 打ち切り・取り消しのあと、`GET /queue` から自分の `prompt_id` が消えたこと（またはサーバーが動いていないこと = 接続できないこと）を確認できなければ、この PC の接続先では GPU の実行枠を止めたまま取り消しを送り続ける（`comfyui/promptqueue.Stop`・`gpugate.Hold`）。後ろの生成は順番待ちのままで、LLM サーバーも起動しない。接続先の `unresponsive_seconds` が過ぎたら同梱の ComfyUI を再起動し、さらに同じ時間が過ぎても確認できなければ、順番待ちと新しい生成は `gpu_stuck` で失敗する（ジョブが消えれば元に戻る）。応答不能で打ち切ったジョブは、取り消しの完了を待たずに失敗にする（上限の時間内に Shot が `PLANNING` に戻る）。この場合は同梱をすぐ再起動し、`unresponsive_seconds` が過ぎたら順番待ちを失敗にする。
 - **取り消し**: Shot の生成（生成・候補・Reference Pack）と Repair は Shot 単位で取り消せる（MCP `cancel_shot_generation`、Shot カードの「生成を取り消す」（Repair 中は「Repair を取り消す」）、`POST /shots/:id/generate/cancel`）。順番待ち・実行中のどちらでもよい。実行中の呼び出しは context を打ち切り、ComfyUI のそのジョブ（`prompt_id`）だけを上の「取り消し」の手順で止める。ジョブは `failed`（理由「利用者が取り消しました」、`get_job` は `cancelled`。Take ができたあとの取り消しでも同じ）、Shot は `PLANNING`。できた Take は残る。アプリの終了で打ち切るときは、ComfyUI の取り消しを 1 回だけ送り（最長 3 秒）、止まったことの確認はしない。
 
 ## 5. 接続テスト

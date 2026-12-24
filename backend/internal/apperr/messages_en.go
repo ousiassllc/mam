@@ -25,6 +25,8 @@ var messagesEn = map[string]string{ //nolint:gosec // texts of errors (they say 
 
 	"gpu_not_freed.cause":  "The {service} of this PC could not be stopped or unloaded before the generation, so the GPU memory was not freed.",
 	"gpu_not_freed.remedy": "Stop {service} under \"Local LLM\" in the model manager, then run it again.",
+	"gpu_stuck.cause":      "A job of the ComfyUI of this PC ({service}) was not seen to stop, so no generation could start on the GPU.",
+	"gpu_stuck.remedy":     "Restart ComfyUI, then run it again.",
 
 	"stalled.cause":  "The local generation showed no progress for {after} and was stopped.",
 	"stalled.remedy": "Check that ComfyUI has not stopped. If a heavy model shows no progress for long, raise the timeout (the time without progress before stopping) of the endpoint in Settings.",

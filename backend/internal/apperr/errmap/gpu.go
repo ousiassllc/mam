@@ -15,6 +15,7 @@ func gpuFailure(err error) *apperr.Error {
 	var (
 		silent *localcfg.UnresponsiveError
 		held   *gpugate.ReleaseError
+		busy   *gpugate.StuckError
 		te     *localcfg.TimeoutError
 		stuck  *liveness.StuckError
 		quiet  *liveness.SilentError
@@ -33,6 +34,8 @@ func gpuFailure(err error) *apperr.Error {
 		return apperr.New(apperr.CodeUnresponsive).With("after", token).With("n", n)
 	case errors.As(err, &held):
 		return apperr.New(apperr.CodeGPUNotFreed).With("service", held.Label)
+	case errors.As(err, &busy):
+		return apperr.New(apperr.CodeGPUStuck).With("service", busy.Endpoint)
 	}
 	return nil
 }

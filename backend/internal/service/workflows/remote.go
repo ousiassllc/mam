@@ -45,6 +45,9 @@ func (s *Service) client(ctx context.Context, endpoint string, start bool) (*loc
 	if s.Unresponsive != nil {
 		c.OnUnresponsive = func() { s.Unresponsive(endpoint) }
 	}
+	if s.Adapter.GPU != nil && localcfg.OnThisGPU(ep.BaseURL) {
+		c.Hold = s.Adapter.GPU.Hold
+	}
 	if s.Probe != nil {
 		c.Requests = s.Probe
 	}

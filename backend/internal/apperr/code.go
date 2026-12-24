@@ -36,6 +36,7 @@ const (
 	CodeConnectionFailed Code = "connection_failed"      // the endpoint could not be reached
 	CodeUnresponsive     Code = "comfyui_unresponsive"   // a ComfyUI answered nothing for its unresponsive limit
 	CodeGPUNotFreed      Code = "gpu_not_freed"          // a local LLM of mam could not be stopped or unloaded before a generation
+	CodeGPUStuck         Code = "gpu_stuck"              // a cancelled job of a local ComfyUI was not seen to stop
 	CodeCircuitOpen      Code = "circuit_open"           // calls to the vendor are paused after repeated failures
 	CodeVRAM             Code = "vram_oom"               // the GPU ran out of memory (CUDA OOM)
 	CodeDiskFull         Code = "disk_full"              // no free disk space
@@ -163,6 +164,7 @@ var specs = map[Code]spec{
 	CodeConnectionFailed: {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
 	CodeUnresponsive:     {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
 	CodeGPUNotFreed:      {ClassConflict, []Place{PlaceModelMgr}},
+	CodeGPUStuck:         {ClassConflict, []Place{PlaceModelMgr, PlaceLocalModels}},
 	CodeCircuitOpen:      {ClassUpstream, nil},
 	CodeVRAM:             {ClassUpstream, nil},
 	CodeDiskFull:         {ClassUnavailable, []Place{PlaceModelMgr}},

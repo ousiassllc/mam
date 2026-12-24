@@ -43,6 +43,7 @@ func Wire(d Deps, o *localbackends.Options) (release func(ctx context.Context, e
 		}
 		return nil
 	}
+	o.Hold = gpugate.Default.Hold
 	o.Unresponsive = func(endpoint string) {
 		if m := d.Manager(); m != nil && endpoint == modelmanager.BundledEndpoint {
 			restart(m, d.Logger)

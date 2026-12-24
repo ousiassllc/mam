@@ -92,6 +92,7 @@ templ Box(p Props)
 | `connection_failed` | `upstream` | 接続先につながりませんでした。 | /model-manager<br>/settings/local-models |
 | `comfyui_unresponsive` | `upstream` | ローカルの ComfyUI がのあいだ応答しなかったため、生成を打ち切りました。 | /model-manager<br>/settings/local-models |
 | `gpu_not_freed` | `conflict` | 生成の前に、この PC のを止められず（降ろせず）、GPU のメモリを空けられませんでした。 | /model-manager |
+| `gpu_stuck` | `conflict` | この PC の ComfyUI（）のジョブが止まったことを確認できないため、GPU を使う生成を始められませんでした。 | /model-manager<br>/settings/local-models |
 | `credits_insufficient` | `upstream` | 相手のサービスのクレジット（残高）が足りません（HTTP 402）。この処理に必要な分を確保できませんでした。 |  |
 | `disk_full` | `unavailable` | ディスクの空き容量が足りません。 | /model-manager |
 | `download_corrupt` | `upstream` | ダウンロードしたファイルが、固定した SHA-256 または大きさと一致しませんでした。破棄しました（取得元の改ざんか、転送の破損の可能性があります）。 | /model-manager |
@@ -166,6 +167,7 @@ templ Box(p Props)
 | `*localcfg.TimeoutError`（進みが止まった／全体の上限／接続先の待ち時間） | `stalled` / `time_limit` / `endpoint_timeout` |
 | `*localcfg.UnresponsiveError` | `comfyui_unresponsive` |
 | `*gpugate.ReleaseError` | `gpu_not_freed` |
+| `*gpugate.StuckError`（取り消したジョブが止まったことを確認できない） | `gpu_stuck` |
 | `modeladapter.ErrTimeLimit`、`media.ErrTimeout` | `timeout`、`media_timeout` |
 | `topaz.ErrNoAPIKey` | `key_missing`（「Topaz Labs の」API キー） |
 | `*topaz.Error`（Topaz の `errorCode`・転送の失敗。[model-adapters.md](model-adapters.md) §15.6） | `topaz_*`・`credits_insufficient`・`auth_failed`（コードで決める。HTTP の応答の `SERVER_MAINTENANCE` だけ `topaz_maintenance`、ほかは HTTP の状態で決める） |

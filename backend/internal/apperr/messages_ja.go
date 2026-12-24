@@ -27,6 +27,8 @@ var messagesJa = map[string]string{ //nolint:gosec // texts of errors (they ment
 
 	"gpu_not_freed.cause":  "生成の前に、この PC の {service} を止められず（降ろせず）、GPU のメモリを空けられませんでした。",
 	"gpu_not_freed.remedy": "モデルマネージャーの「ローカル LLM」で {service} を停止してから、もう一度実行してください。",
+	"gpu_stuck.cause":      "この PC の ComfyUI（{service}）のジョブが止まったことを確認できないため、GPU を使う生成を始められませんでした。",
+	"gpu_stuck.remedy":     "ComfyUI を再起動してから、もう一度実行してください。",
 
 	"stalled.cause":  "ローカルの生成が{after}のあいだ進まなかったため打ち切りました。",
 	"stalled.remedy": "ComfyUI が止まっていないか確かめてください。重いモデルで進みの出ない処理が続く場合は、設定画面の接続先でタイムアウト（進みが止まってから打ち切るまでの時間）を延ばしてください。",

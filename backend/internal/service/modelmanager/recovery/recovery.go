@@ -33,9 +33,12 @@ type Restarter struct {
 // restart is over, so that nothing is submitted to the server meanwhile. It does nothing when the server does not run (the next
 // call starts it) or a restart is under way.
 func (r *Restarter) Run(logger *slog.Logger, running func() bool, hold func() (release func()), restart func() error) {
+	if !running() { // outside the lock: asking how the server stands may read Last
+		return
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if (r.last != nil && r.last.State == Restarting) || !running() {
+	if r.last != nil && r.last.State == Restarting {
 		return
 	}
 	r.last = &Recovery{State: Restarting, At: time.Now().UTC()}

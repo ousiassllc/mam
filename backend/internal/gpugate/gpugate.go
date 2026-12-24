@@ -4,10 +4,12 @@
 // A generation Enters the gate as soon as it is wanted (queued counts as "in progress"), Acquires a slot before it submits work to
 // the server and Leaves when it is over. A call of a managed LLM takes a Lease: it waits while any generation is in progress, and a
 // generation is not granted its slot while a Lease is held, so the server is never stopped under a call and never (re)started while a
-// generation waits or runs. Block holds every grant back (the bundled ComfyUI is being restarted).
+// generation waits or runs. Block holds every grant back (the bundled ComfyUI is being restarted), Hold while a job that was
+// cancelled may still run.
 package gpugate
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sync"
@@ -24,6 +26,7 @@ type Gate struct {
 	// leaseWaits counts, by owner, the Lease calls that wait.
 	leaseWaits map[string]int
 	blocks     int
+	holds      []*Hold
 	changed    chan struct{} // closed and replaced whenever a waiter may be able to go on
 }
 
@@ -77,20 +80,29 @@ func (g *Gate) Enter(owner string) *Ticket {
 	return t
 }
 
-// Acquire waits for a slot; onWait is called when it has to wait. When ctx ends first it returns its error (Leave is still due).
+// Acquire waits for a slot; onWait is called when it has to wait. When ctx ends first it returns its error, and when a Hold
+// failed its error (Leave is still due).
 func (t *Ticket) Acquire(ctx context.Context, onWait func()) error {
 	g := t.g
 	g.mu.Lock()
 	g.queue = append(g.queue, t)
 	g.mu.Unlock()
-	return g.wait(ctx, onWait,
-		func() bool { return g.leases == 0 && g.blocks == 0 && g.running < g.limit && g.queue[0] == t },
+	var failed error
+	err := g.wait(ctx, onWait,
+		func() bool {
+			return g.failureLocked() != nil || (g.leases == 0 && g.blocks == 0 && len(g.holds) == 0 && g.running < g.limit && g.queue[0] == t)
+		},
 		func() {
+			if failed = g.failureLocked(); failed != nil {
+				g.queue = slices.DeleteFunc(g.queue, func(o *Ticket) bool { return o == t })
+				return
+			}
 			g.queue = g.queue[1:]
 			g.running++
 			t.running = true
 			g.wakeLocked() // the next in line may fit too
 		})
+	return cmp.Or(err, failed)
 }
 
 // Leave ends the generation, whether it got its slot or not.
@@ -111,7 +123,7 @@ func (t *Ticket) Leave() {
 func (g *Gate) Occupied() bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return g.running >= g.limit || g.blocks > 0
+	return g.running >= g.limit || g.blocks > 0 || len(g.holds) > 0
 }
 
 // Running reports whether a generation of owner holds a slot.
@@ -143,7 +155,7 @@ func (g *Gate) Waiting(owner string) bool {
 		return true
 	}
 	// A ticket that was just entered while a slot is free is about to run, not waiting.
-	return waiting && (g.running >= g.limit || g.blocks > 0 || g.leases > 0)
+	return waiting && (g.running >= g.limit || g.blocks > 0 || len(g.holds) > 0 || g.leases > 0)
 }
 
 // Lease waits until no generation is in progress and keeps them from starting until the returned function is called (once).
@@ -158,7 +170,11 @@ func (g *Gate) Lease(ctx context.Context, owner string, onWait func()) (release 
 		if onWait != nil {
 			onWait()
 		}
-	}, func() bool { return len(g.tickets) == 0 }, func() { g.leases++ })
+	}, func() bool {
+		// A job that may still run keeps the servers off too, until its Hold fails: then nothing says when it ends, and the
+		// calls of the LLM go on (the chat tells what to do).
+		return len(g.tickets) == 0 && !slices.ContainsFunc(g.holds, func(h *Hold) bool { return h.failure == nil })
+	}, func() { g.leases++ })
 	if waited {
 		g.mu.Lock()
 		if g.leaseWaits[owner]--; g.leaseWaits[owner] == 0 {
@@ -188,6 +204,46 @@ func (g *Gate) Block() (unblock func()) {
 		g.blocks--
 		g.wakeLocked()
 	})
+}
+
+// Hold keeps the GPU from the next generation while the job of an ended call may still run on it.
+type Hold struct {
+	g       *Gate
+	failure error
+}
+
+// Hold keeps every generation from getting a slot until Release, or Fail.
+func (g *Gate) Hold() *Hold {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	h := &Hold{g: g}
+	g.holds = append(g.holds, h)
+	return h
+}
+
+// Fail gives up on the end of the job: until Release, a generation that wants the GPU fails with err instead of waiting.
+func (h *Hold) Fail(err error) {
+	h.g.mu.Lock()
+	defer h.g.mu.Unlock()
+	h.failure = err
+	h.g.wakeLocked()
+}
+
+// Release ends the Hold: the job no longer runs.
+func (h *Hold) Release() {
+	h.g.mu.Lock()
+	defer h.g.mu.Unlock()
+	h.g.holds = slices.DeleteFunc(h.g.holds, func(o *Hold) bool { return o == h })
+	h.g.wakeLocked()
+}
+
+func (g *Gate) failureLocked() error {
+	for _, h := range g.holds {
+		if h.failure != nil {
+			return h.failure
+		}
+	}
+	return nil
 }
 
 // Default is the GPU of this PC: the app has the Model Adapter and the local LLM share it, and the screens read who waits.

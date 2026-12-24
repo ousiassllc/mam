@@ -12,3 +12,11 @@ func (e *ReleaseError) Error() string {
 }
 
 func (e *ReleaseError) Unwrap() error { return e.Err }
+
+// StuckError is a job of an ended call that the ComfyUI of Endpoint was not seen to stop: it may still use the GPU, so no
+// generation starts until it is gone.
+type StuckError struct{ Endpoint string }
+
+func (e *StuckError) Error() string {
+	return "この PC の ComfyUI（" + e.Endpoint + "）に送ったジョブが止まったことを確認できないため、GPU を使う生成を始められません。ComfyUI を再起動してから、もう一度実行してください"
+}

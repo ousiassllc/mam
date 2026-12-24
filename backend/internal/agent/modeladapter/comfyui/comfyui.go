@@ -108,19 +108,21 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 	activity := liveness.Start(live.OwnerOf(ctx), liveness.SourceComfyUI, b.Client.Stall, b.Client.Clock)
 	defer activity.End()
 	track := newTracker(ctx, promptID, parsed, job, activity, b.Client.Clock)
-	stop := b.listen(ctx, clientID, track)
-	defer stop()
+	stop := func() {}
+	defer func() { stop() }()
 
 	id := promptID
-	err = b.Client.Bounded(ctx, func(ctx context.Context) (err error) {
-		id, err = b.submit(ctx, graph, clientID, promptID)
+	// The socket and the submission share one unresponsive limit: a silent server ends the call within it.
+	err = b.Client.Bounded(ctx, func(bounded context.Context) (err error) {
+		stop = b.listen(ctx, bounded, clientID, track)
+		id, err = b.submit(bounded, graph, clientID, promptID)
 		return err
 	})
 	if err != nil {
 		// The answer may have been lost with the job queued: cancel it by the ID chosen here, so that a
 		// repeated call does not run the workflow twice.
 		if ctx.Err() != nil || modeladapter.IsUnavailable(err) || unresponsive(err) {
-			promptqueue.Cancel(ctx, b.Client, promptID)
+			promptqueue.Stop(ctx, b.Client, promptID, unresponsive(err))
 		}
 		return output{}, err
 	}
@@ -128,7 +130,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 	h, err := b.wait(ctx, id, track)
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, modeladapter.ErrTimeout) || unresponsive(err) { // the call ended, or the job stalled or the server went silent
-			promptqueue.Cancel(ctx, b.Client, id)
+			promptqueue.Stop(ctx, b.Client, id, unresponsive(err))
 		}
 		return output{}, modeladapter.AfterSubmit(err)
 	}

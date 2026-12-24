@@ -21,6 +21,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/httpclient"
 	"github.com/ousiassllc/mam/backend/internal/safefetch"
 )
@@ -57,6 +58,9 @@ type Client struct {
 	// such an end (the app restarts the bundled ComfyUI).
 	Unresponsive   time.Duration
 	OnUnresponsive func()
+	// Hold, set for a server on this PC, keeps the GPU from the next job while a cancelled one may still run on it
+	// (promptqueue.Stop).
+	Hold func() *gpugate.Hold
 	// StagingDir is where downloaded videos are staged ("" selects the system temporary directory).
 	StagingDir string
 }
@@ -192,9 +196,20 @@ func (c *Client) Download(ctx context.Context, fileURL string, stage bool, limit
 		blob modeladapter.Blob
 		mime string
 	)
-	// The download has no deadline of its own (a large file): only its headers are bounded (doBounded).
-	err := c.Repeat(ctx, nil, func(context.Context) (err error) {
-		blob, mime, err = c.downloadOnce(ctx, fileURL, stage, limit)
+	// The download has no deadline of its own (a large file): only a wait for the next part of it is bounded (doBounded).
+	// Only bytes beyond what an earlier try got are progress: a transfer that is cut at the same place every time ends with the
+	// limit. The reads and Repeat share the goroutine.
+	var (
+		last time.Time
+		best int64
+	)
+	received := func(n int64) {
+		if n > best {
+			best, last = n, c.Clock()
+		}
+	}
+	err := c.Repeat(ctx, func() time.Time { return last }, func(context.Context) (err error) {
+		blob, mime, err = c.downloadOnce(ctx, fileURL, stage, limit, received)
 		return err
 	})
 	if err != nil {
@@ -203,7 +218,7 @@ func (c *Client) Download(ctx context.Context, fileURL string, stage bool, limit
 	return blob, mime, nil
 }
 
-func (c *Client) downloadOnce(ctx context.Context, fileURL string, stage bool, limit int64) (modeladapter.Blob, string, error) {
+func (c *Client) downloadOnce(ctx context.Context, fileURL string, stage bool, limit int64, received func(int64)) (modeladapter.Blob, string, error) {
 	auth, err := c.Auth(fileURL)
 	if err != nil {
 		return modeladapter.Blob{}, "", err
@@ -215,7 +230,7 @@ func (c *Client) downloadOnce(ctx context.Context, fileURL string, stage bool, l
 	for k, v := range auth {
 		req.Header.Set(k, v)
 	}
-	res, err := c.doBounded(c.Files, req)
+	res, err := c.doBounded(c.Files, req, received)
 	if err != nil {
 		return modeladapter.Blob{}, "", c.transportError(err)
 	}

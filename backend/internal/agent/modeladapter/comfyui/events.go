@@ -138,15 +138,15 @@ func (t *tracker) update(within float64) progress.Update {
 
 // listen opens the server's WebSocket for clientID and feeds t until ctx ends or the socket closes. A server
 // without a usable socket costs only the progress: the history is polled either way. stop closes the socket.
-func (b *Backend) listen(ctx context.Context, clientID string, t *tracker) (stop func()) {
+func (b *Backend) listen(ctx, dialCtx context.Context, clientID string, t *tracker) (stop func()) {
 	target := b.Client.Base + "/ws?clientId=" + url.QueryEscape(clientID)
 	header, err := b.Client.Auth(target)
 	if err != nil || b.Client.Sockets == nil {
 		return func() {}
 	}
-	dctx, stopDial := ctx, context.CancelFunc(func() {})
+	dctx, stopDial := dialCtx, context.CancelFunc(func() {})
 	if b.Client.Unresponsive > 0 {
-		dctx, stopDial = context.WithTimeout(ctx, min(b.Client.Unresponsive, 30*time.Second))
+		dctx, stopDial = context.WithTimeout(dialCtx, min(b.Client.Unresponsive, 30*time.Second))
 	}
 	defer stopDial()
 	conn, _, err := websocket.Dial(dctx, target, &websocket.DialOptions{HTTPClient: b.Client.Sockets, HTTPHeader: toHeader(header)})
