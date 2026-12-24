@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
@@ -52,6 +53,7 @@ func shotProbe(gen *service.GenerationService) mcpkit.Probe {
 		switch frag.State {
 		case domain.ShotGenerating:
 			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Take を生成しています", runningSteps(job.Target)
+			p.Activity = liveness.ByOwner(job.Target)
 			if gpugate.Default.Waiting(job.Target) {
 				p.WaitingGPU, p.Message = true, WaitingGPUMessage
 			}
@@ -59,6 +61,7 @@ func shotProbe(gen *service.GenerationService) mcpkit.Probe {
 			p.State, p.Message = mcpkit.JobRunning, "AI Video Judge が判定しています"
 		case domain.ShotRepairing:
 			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Repair しています", runningSteps(job.Target)
+			p.Activity = liveness.ByOwner(job.Target)
 		case domain.ShotPlanning, domain.ShotEditing:
 			if len(fresh) > 0 {
 				p.State = mcpkit.JobSucceeded

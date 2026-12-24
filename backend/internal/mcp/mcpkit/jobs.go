@@ -10,6 +10,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/planadvice"
@@ -42,25 +43,26 @@ type JobRef struct {
 
 // JobStatus is what get_job answers: the state, the progress and, when the work is over, the result or the reason.
 type JobStatus struct {
-	JobID      string         `json:"job_id"`
-	Kind       string         `json:"kind" jsonschema:"操作の種類 / what was started (e.g. generate_shot)"`
-	Target     string         `json:"target,omitempty" jsonschema:"操作の対象の ID（shot_id など）/ id of the object it works on"`
-	State      JobState       `json:"state"`
-	Message    string         `json:"message,omitempty" jsonschema:"いま何をしているか / what it is doing now"`
-	Done       int            `json:"done,omitempty" jsonschema:"終わった数（Take など）/ items finished"`
-	Total      int            `json:"total,omitempty" jsonschema:"全体の数 / items in all"`
-	Steps      *live.View     `json:"progress,omitempty" jsonschema:"動いているローカル ComfyUI の生成の進み具合（node / step / max_step / percent / elapsed_seconds / eta_seconds）。取れないとき（クラウドのモデル・準備中・終わった後）は省略 / step, percent and time left of the local ComfyUI call that is running; left out when unknown"`
-	WaitingGPU bool           `json:"waiting_for_gpu,omitempty" jsonschema:"GPU の順番待ち（前のローカル生成が終わるまで始まらない）。このとき state は queued / waiting for its turn on the GPU"`
-	Result     map[string]any `json:"result,omitempty" jsonschema:"成功したときの結果（take_id など）/ result when it succeeded (e.g. take_ids)"`
-	Error      string         `json:"error,omitempty" jsonschema:"失敗の理由 / why it failed"`
-	ErrorID    string         `json:"error_id,omitempty" jsonschema:"internal の失敗の相関 ID。get_app_logs の attrs に {\"error_id\": …} で渡すと原因のログ行が見つかる / correlation id of an internal failure: find its cause with get_app_logs (attrs error_id)"`
-	ErrorCode  string         `json:"error_code,omitempty" jsonschema:"失敗のコード（error の <code>: <message> の <code>。validation・conflict・budget_exceeded・upstream・internal など）/ code of the failure"`
-	Failure    *apperr.View   `json:"failure,omitempty" jsonschema:"失敗したジョブのとき: code（失敗の種類。vram_oom・input_missing・llm_key_missing・connection_failed・model_not_installed・unknown など）・class・cause（日本語の原因）・remedy（日本語の直し方）・settings（直すのに開く画面のパス）・detail（元のメッセージ。英語のことがある）・error_id。error は従来どおり。古いジョブや、種類が分からない失敗には無い / the failure as the common error: code, cause, remedy, settings, detail"`
-	NextSteps  string         `json:"next_steps,omitempty" jsonschema:"失敗した企画（plan）のジョブが LLM の API キー未設定のときだけ: 続けるためにすること（鍵を入れて再開する、または create_character で登場人物を直接作る）/ what to do to go on when the planning job stopped for want of an LLM API key"`
-	ProjectID  string         `json:"project_id,omitempty" jsonschema:"対象が属する Project の ID（無ければ省略）/ Project of the target, when it has one"`
-	StartedAt  time.Time      `json:"started_at"`
-	FinishedAt *time.Time     `json:"finished_at,omitempty" jsonschema:"ジョブキューが終了を記録した時刻 / when the job queue recorded the end"`
-	EndedAt    *time.Time     `json:"ended_at,omitempty" jsonschema:"終わった時刻（ジョブキューの記録があればそれ、無ければ Nefos Video が終了を最初に確かめた時刻）/ when it ended: the job queue's time, else when Nefos Video first saw the end"`
+	JobID      string             `json:"job_id"`
+	Kind       string             `json:"kind" jsonschema:"操作の種類 / what was started (e.g. generate_shot)"`
+	Target     string             `json:"target,omitempty" jsonschema:"操作の対象の ID（shot_id など）/ id of the object it works on"`
+	State      JobState           `json:"state"`
+	Message    string             `json:"message,omitempty" jsonschema:"いま何をしているか / what it is doing now"`
+	Done       int                `json:"done,omitempty" jsonschema:"終わった数（Take など）/ items finished"`
+	Total      int                `json:"total,omitempty" jsonschema:"全体の数 / items in all"`
+	Steps      *live.View         `json:"progress,omitempty" jsonschema:"動いているローカル ComfyUI の生成の進み具合（node / step / max_step / percent / elapsed_seconds / eta_seconds）。取れないとき（クラウドのモデル・準備中・終わった後）は省略 / step, percent and time left of the local ComfyUI call that is running; left out when unknown"`
+	Activity   *liveness.Activity `json:"activity,omitempty" jsonschema:"動いている生成の呼び出しの様子（経過・最後に進んだ時刻・状態の確認時刻・打ち切りまでの残り）。ローカル ComfyUI と外部 API の両方。呼び出しが動いていないときは省略 / elapsed time and whether the running model call is moving"`
+	WaitingGPU bool               `json:"waiting_for_gpu,omitempty" jsonschema:"GPU の順番待ち（前のローカル生成が終わるまで始まらない）。このとき state は queued / waiting for its turn on the GPU"`
+	Result     map[string]any     `json:"result,omitempty" jsonschema:"成功したときの結果（take_id など）/ result when it succeeded (e.g. take_ids)"`
+	Error      string             `json:"error,omitempty" jsonschema:"失敗の理由 / why it failed"`
+	ErrorID    string             `json:"error_id,omitempty" jsonschema:"internal の失敗の相関 ID。get_app_logs の attrs に {\"error_id\": …} で渡すと原因のログ行が見つかる / correlation id of an internal failure: find its cause with get_app_logs (attrs error_id)"`
+	ErrorCode  string             `json:"error_code,omitempty" jsonschema:"失敗のコード（error の <code>: <message> の <code>。validation・conflict・budget_exceeded・upstream・internal など）/ code of the failure"`
+	Failure    *apperr.View       `json:"failure,omitempty" jsonschema:"失敗したジョブのとき: code（失敗の種類。vram_oom・input_missing・llm_key_missing・connection_failed・model_not_installed・unknown など）・class・cause（日本語の原因）・remedy（日本語の直し方）・settings（直すのに開く画面のパス）・detail（元のメッセージ。英語のことがある）・error_id。error は従来どおり。古いジョブや、種類が分からない失敗には無い / the failure as the common error: code, cause, remedy, settings, detail"`
+	NextSteps  string             `json:"next_steps,omitempty" jsonschema:"失敗した企画（plan）のジョブが LLM の API キー未設定のときだけ: 続けるためにすること（鍵を入れて再開する、または create_character で登場人物を直接作る）/ what to do to go on when the planning job stopped for want of an LLM API key"`
+	ProjectID  string             `json:"project_id,omitempty" jsonschema:"対象が属する Project の ID（無ければ省略）/ Project of the target, when it has one"`
+	StartedAt  time.Time          `json:"started_at"`
+	FinishedAt *time.Time         `json:"finished_at,omitempty" jsonschema:"ジョブキューが終了を記録した時刻 / when the job queue recorded the end"`
+	EndedAt    *time.Time         `json:"ended_at,omitempty" jsonschema:"終わった時刻（ジョブキューの記録があればそれ、無ければ Nefos Video が終了を最初に確かめた時刻）/ when it ended: the job queue's time, else when Nefos Video first saw the end"`
 }
 
 // JobInfo is what a Probe is told about the job it looks at.
@@ -79,6 +81,8 @@ type Progress struct {
 	Total   int
 	// Steps is how far the model call that runs is, nil when no step is known.
 	Steps *live.View
+	// Activity is how the running model call is doing, nil when none runs.
+	Activity *liveness.Activity
 	// WaitingGPU says the running job waits for its turn on the GPU: its state is then queued.
 	WaitingGPU bool
 	Result     map[string]any
@@ -267,7 +271,7 @@ func (j *Jobs) live(ctx context.Context, e *entry) (_ JobStatus, gone bool, _ er
 			return JobStatus{}, false, err
 		}
 		st.State, st.Message, st.Done, st.Total, st.Steps, st.Result, st.Error, st.ErrorID, st.Failure = p.State, p.Message, p.Done, p.Total, p.Steps, p.Result, p.Error, p.ErrorID, p.Failure
-		st.WaitingGPU = p.WaitingGPU
+		st.WaitingGPU, st.Activity = p.WaitingGPU, p.Activity
 	}
 	if e.queueJobID != "" {
 		row, err := j.row(ctx, e.queueJobID)

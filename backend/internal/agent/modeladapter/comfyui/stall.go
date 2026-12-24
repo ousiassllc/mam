@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/promptqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 )
 
 // A ComfyUI job is not cut off for taking long, only for showing no sign of progress for Client.Stall (the
@@ -36,6 +38,23 @@ func (t *tracker) touch() {
 	t.mu.Lock()
 	t.signed = t.now()
 	t.mu.Unlock()
+	t.activity.Moved("queued")
+}
+
+// reportEvery is how often the Shot is told how long the job has run and when it last moved.
+const reportEvery = 10 * time.Second
+
+// report tells the Shot how the prompt is doing, so that a job that stopped moving is seen before it is cut off.
+func (t *tracker) report() {
+	t.mu.Lock()
+	due, percent := t.now().Sub(t.reported) >= reportEvery, t.percent
+	if due {
+		t.reported = t.now()
+	}
+	t.mu.Unlock()
+	if due {
+		progress.Report(t.ctx, progress.Update{Percent: percent, Status: t.activity.Activity().Text()})
+	}
 }
 
 // stalled is the timeout error of a prompt that showed no sign of progress for the endpoint's limit, nil while it has
@@ -53,12 +72,12 @@ func (b *Backend) stalled(ctx context.Context, promptID string, t *tracker) erro
 	if b.Client.Unresponsive > 0 {
 		qctx, stop = context.WithTimeout(ctx, min(b.Client.Unresponsive, 30*time.Second))
 	}
-	q, err := b.queue(qctx)
+	q, err := promptqueue.Read(qctx, b.Client)
 	stop()
 	switch {
 	case err != nil && (b.Client.Unresponsive <= 0 || t.idle() < limit+b.Client.Unresponsive):
 		return nil
-	case err == nil && inQueue(q.Pending, promptID):
+	case err == nil && promptqueue.Has(q.Pending, promptID):
 		t.touch()
 		return nil
 	}

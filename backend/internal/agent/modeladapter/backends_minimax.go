@@ -92,7 +92,7 @@ func (b minimaxBackend) GenerateVideo(ctx context.Context, apiModel string, req 
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch task := st.Task; task.Status {
+		switch task := st.Task; seen(ctx, task.Status) {
 		case "succeeded":
 			if task.Content.URL == "" {
 				return false, b.empty("video")

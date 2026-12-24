@@ -51,7 +51,7 @@ type ProjectInput struct {
 // Limits are the Quality Policy overrides. A nil field is the default of the Quality Policy.
 type Limits struct {
 	MaxRetries           *int `json:"max_retries,omitempty" jsonschema:"1 Shot の生成後の再試行の上限（0〜10）"`
-	MaxGenerationSeconds *int `json:"max_generation_seconds,omitempty" jsonschema:"1 Take の生成にかける秒数の上限（10〜3600）"`
+	MaxGenerationSeconds *int `json:"max_generation_seconds,omitempty" jsonschema:"1 Take の生成全体の天井（秒。3600〜86400）。省略で上限なし。打ち切りは通常この値ではなく、進みが止まった・外部 API が応答しないときに行う"`
 	MinAcceptanceScore   *int `json:"min_acceptance_score,omitempty" jsonschema:"合格スコア（0〜100）"`
 	MinAxisScore         *int `json:"min_axis_score,omitempty" jsonschema:"軸ごとの最低スコア（0〜100）"`
 }
@@ -59,7 +59,7 @@ type Limits struct {
 // Effective is what generation obeys: the Quality Policy with the overrides applied.
 type Effective struct {
 	MaxRetries           int `json:"max_retries"`
-	MaxGenerationSeconds int `json:"max_generation_seconds"`
+	MaxGenerationSeconds int `json:"max_generation_seconds" jsonschema:"1 Take の生成全体の天井（秒）。0 は上限なし"`
 	MinAcceptanceScore   int `json:"min_acceptance_score"`
 	MinAxisScore         int `json:"min_axis_score"`
 }

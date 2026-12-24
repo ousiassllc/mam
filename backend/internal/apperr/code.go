@@ -46,6 +46,8 @@ const (
 	CodeLLMInvalidOutput Code = "llm_invalid_output"     // the LLM answered something that is not the requested form
 	CodeLocalLLMDown     Code = "local_llm_unreachable"  // the local OpenAI-compatible LLM server (Ollama, LM Studio, llama.cpp server) did not answer
 	CodeGenTimeLimit     Code = "generation_time_limit"  // the Max generation time of the Policy ran out
+	CodeProviderStalled  Code = "provider_stalled"       // a cloud job stayed in one state for too long
+	CodeProviderSilent   Code = "provider_unresponsive"  // a cloud job's status got no answer for the vendor's timeout
 	CodeMediaTimeout     Code = "media_timeout"          // ffmpeg / ffprobe ran past its limit
 	CodeDownloadCorrupt  Code = "download_corrupt"       // the downloaded file does not match its checksum or size
 	CodeInstallFailed    Code = "install_failed"         // an install of a model, a node or a runtime stopped for a reason the installer worded
@@ -171,6 +173,8 @@ var specs = map[Code]spec{
 	CodeLLMInvalidOutput: {ClassUpstream, []Place{PlaceLLM}},
 	CodeLocalLLMDown:     {ClassUpstream, []Place{PlaceLLM}},
 	CodeGenTimeLimit:     {ClassUpstream, []Place{PlaceSettings}},
+	CodeProviderStalled:  {ClassUpstream, nil},
+	CodeProviderSilent:   {ClassUpstream, nil},
 	CodeMediaTimeout:     {ClassUpstream, nil},
 	CodeDownloadCorrupt:  {ClassUpstream, []Place{PlaceModelMgr}},
 	CodeInstallFailed:    {ClassUpstream, []Place{PlaceModelMgr}},

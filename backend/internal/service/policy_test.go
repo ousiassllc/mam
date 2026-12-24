@@ -84,10 +84,10 @@ func TestSetQualityPolicy_ValidatesLimitsAndAppliesThem(t *testing.T) {
 	assert.Equal(t, domain.QualityBalanced, view.Policy.Quality, "a rejected form changes nothing")
 
 	view, err = f.svc.Policy.SetQualityPolicy(ctx, f.projectID, domain.QualityMaxQuality,
-		&service.PolicyForm{MaxRetries: "0", MaxGenerationSeconds: " 120 ", MinAcceptanceScore: "90"})
+		&service.PolicyForm{MaxRetries: "0", MaxGenerationSeconds: " 7200 ", MinAcceptanceScore: "90"})
 	require.NoError(t, err)
 	assert.Equal(t, 0, view.Effective.MaxRetries)
-	assert.Equal(t, 120*time.Second, view.Effective.MaxGenerationTime)
+	assert.Equal(t, 2*time.Hour, view.Effective.MaxGenerationTime)
 	assert.Equal(t, 90, view.Effective.MinAcceptanceScore)
 	assert.Equal(t, domain.ProjectPolicy{Quality: domain.QualityMaxQuality}.Effective().MinAxisScore, view.Effective.MinAxisScore, "the empty field uses the policy default")
 
@@ -142,14 +142,6 @@ func TestCostSummary_ShowsEstimatedAndVendorReportedCostByShotSceneAndProject(t 
 	assert.ErrorIs(t, err, service.ErrNotFound)
 }
 
-// shortLimit lets the shortest Max generation time a Policy can hold (10 s) run out in 10 ms.
-func shortLimit(d time.Duration) time.Duration {
-	if d == domain.MinGenerationSeconds*time.Second {
-		return 10 * time.Millisecond
-	}
-	return d
-}
-
 func TestGenerateShot_StopsAtMaxGenerationTimeAndReportsIt(t *testing.T) {
 	f := newGenFixture(t, true)
 	f.models.block = make(chan struct{}) // the model never answers
@@ -164,7 +156,7 @@ func TestGenerateShot_StopsAtMaxGenerationTimeAndReportsIt(t *testing.T) {
 	f.waitJobsDone(t)
 	f.waitShotState(t, domain.ShotPlanning)
 
-	assert.Less(t, time.Since(start), 5*time.Second, "the 10 s limit ran out in 10 ms, not in 10 s")
+	assert.Less(t, time.Since(start), 5*time.Second, "the ceiling ran out in 10 ms, not in an hour")
 	assert.Zero(t, f.count(t, `SELECT COUNT(*) FROM take`))
 	servicetest.WaitLastMessage(t, f.thread, f.projectID, "制限時間") // the Shot is back in Planning before the thread says why
 }

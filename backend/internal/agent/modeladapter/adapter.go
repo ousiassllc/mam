@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/agegate"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/gpucall"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/limitclock"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/usable"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/viaprovider"
@@ -259,7 +260,7 @@ func (a *Adapter) GenerateVideo(ctx context.Context, primary, fallback VideoTarg
 
 // call runs fn against one vendor: it skips the vendor while its breaker is open, takes a concurrency slot, and
 // retries unavailable answers with exponential backoff. A 429 also lowers the vendor's concurrency limit. The call
-// is bounded by the vendor's timeout, and by clock, which starts once the slot is held.
+// is bounded by the vendor's timeout without an answer (liveness.Watch), and by clock, which starts once the slot is held.
 func call[T any](ctx context.Context, a *Adapter, st *state, v Vendor, clock *limitclock.Clock, fn func(context.Context) (T, error), model string) (T, error) {
 	var zero T
 	b, lim := st.breakers[v], st.limiters[v]
@@ -294,11 +295,11 @@ func call[T any](ctx context.Context, a *Adapter, st *state, v Vendor, clock *li
 	}
 	timeout := time.Duration(st.vendors[v].TimeoutSeconds) * time.Second
 	out, err := resilience.Do(ctx, b, policy, hooks, func(ctx context.Context) (T, error) {
-		callCtx, cancel := context.WithTimeout(ctx, timeout)
-		defer cancel()
+		callCtx, watch := liveness.NewWatch(ctx, timeout) // timeout bounds the silence of the vendor, not a polled job
+		defer watch.Stop()
 		out, err := fn(callCtx)
-		if err != nil && ctx.Err() == nil && errors.Is(callCtx.Err(), context.DeadlineExceeded) {
-			return zero, localcfg.MarkTimeout(string(v), timeout, fmt.Errorf("%w after %s: %w", ErrTimeout, timeout, err))
+		if err != nil && ctx.Err() == nil && callCtx.Err() != nil {
+			return zero, localcfg.MarkTimeout(string(v), timeout, fmt.Errorf("%w after %s: %w: %w", ErrTimeout, timeout, context.Cause(callCtx), err))
 		}
 		return out, err
 	})

@@ -14,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/adaptertest"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/testdb"
@@ -198,7 +199,7 @@ func newGenFixtureWithDeps(t *testing.T, withModels bool, freeBytes func(string)
 	jobs := jobqueue.New(repository.NewJobRepository(db), jobqueue.Options{})
 	deps := service.Deps{DB: db, AssetsDir: filepath.Join(t.TempDir(), "assets"), LLM: reasoner, FreeBytes: freeBytes, Jobs: jobs}
 	if withModels {
-		deps.Models = modeladapter.New(modeladapter.DefaultConfig(), backends, modeladapter.WithSleep(noSleep), modeladapter.WithTimeLimit(shortLimit))
+		deps.Models = modeladapter.New(modeladapter.DefaultConfig(), backends, modeladapter.WithSleep(noSleep), modeladapter.WithTimeLimit(adaptertest.ShortCeiling))
 	}
 	if tweak != nil {
 		tweak(&deps)

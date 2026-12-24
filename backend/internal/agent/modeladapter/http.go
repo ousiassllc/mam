@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/resilience"
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -293,29 +294,23 @@ func (a api) repeat(ctx context.Context, fn func() error) error {
 		resilience.Hooks{Unavailable: IsUnavailable, RetryAfter: retryAfter}, fn)
 }
 
-// poll calls check until it reports done or fails, waiting pollEvery between calls. It only runs
-// after the job was submitted: a transient failure of one status request is retried (it is a GET
-// of the same job), and any error it finally returns is marked ErrAfterSubmit so the whole call
-// is not repeated, which would submit, and be billed for, the job a second time.
+var seen = liveness.Seen // the state a vendor reports for its job
+
+// poll calls check until it reports done or fails (liveness.Poll). It only runs after the job was submitted: a transient
+// failure of one status request is retried (it is a GET of the same job), and any error it finally returns is marked
+// ErrAfterSubmit so the whole call is not repeated, which would submit, and be billed for, the job a second time.
 func (a api) poll(ctx context.Context, check func(ctx context.Context) (done bool, err error)) error {
-	for {
-		var done bool
-		err := a.repeat(ctx, func() (err error) {
+	err := liveness.Poll(ctx, a.pollEvery, ErrTimeout, func(ctx context.Context) (done bool, err error) {
+		err = a.repeat(ctx, func() (err error) {
 			done, err = check(ctx)
 			return err
 		})
-		if err != nil {
-			return AfterSubmit(err)
-		}
-		if done {
-			return nil
-		}
-		select {
-		case <-time.After(a.pollEvery):
-		case <-ctx.Done():
-			return AfterSubmit(ctx.Err())
-		}
+		return done, err
+	})
+	if err != nil {
+		return AfterSubmit(err)
 	}
+	return nil
 }
 
 // failed reports a job that the vendor finished without a result (content policy, internal error).

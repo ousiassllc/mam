@@ -140,8 +140,12 @@ func (s *PolicyService) setQualityPolicy(ctx context.Context, projectID string, 
 		return PolicyView{}, "", err
 	}
 	e := view.Effective
-	return view, fmt.Sprintf("Quality Policy を %s にしました（Max retries %d / Max generation time %d 秒 / 合格スコア %d・軸ごと %d 以上）。",
-		q.Label(), e.MaxRetries, int(e.MaxGenerationTime.Seconds()), e.MinAcceptanceScore, e.MinAxisScore), nil
+	ceiling := "上限なし"
+	if e.MaxGenerationTime > 0 {
+		ceiling = fmt.Sprintf("%d 秒", int(e.MaxGenerationTime.Seconds()))
+	}
+	return view, fmt.Sprintf("Quality Policy を %s にしました（Max retries %d / Max generation time %s / 合格スコア %d・軸ごと %d 以上）。",
+		q.Label(), e.MaxRetries, ceiling, e.MinAcceptanceScore, e.MinAxisScore), nil
 }
 
 func (f PolicyForm) parse() (domain.PolicyLimits, error) {

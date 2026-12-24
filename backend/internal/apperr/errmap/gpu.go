@@ -3,20 +3,29 @@ package errmap
 import (
 	"errors"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/gpugate"
 )
 
-// gpuFailure is a failure of this PC's GPU work: a local generation that timed out, a ComfyUI that stopped answering, or a local LLM
-// that kept the GPU.
+// gpuFailure is a generation that was cut off (a local one that timed out or stopped answering, a cloud one that stopped moving or
+// answering), or a local LLM that kept the GPU.
 func gpuFailure(err error) *apperr.Error {
 	var (
 		silent *localcfg.UnresponsiveError
 		held   *gpugate.ReleaseError
 		te     *localcfg.TimeoutError
+		stuck  *liveness.StuckError
+		quiet  *liveness.SilentError
 	)
 	switch {
+	case errors.As(err, &stuck):
+		token, n := duration(stuck.After)
+		return apperr.New(apperr.CodeProviderStalled).With("after", token).With("n", n)
+	case errors.As(err, &quiet) && !errors.As(err, &te): // a registered endpoint says its own
+		token, n := duration(quiet.After)
+		return apperr.New(apperr.CodeProviderSilent).With("after", token).With("n", n)
 	case errors.As(err, &te):
 		return localTimeout(te)
 	case errors.As(err, &silent):

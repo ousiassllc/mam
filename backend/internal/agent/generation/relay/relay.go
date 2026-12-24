@@ -69,10 +69,15 @@ func (r *Relay) report(shotID string, action generation.Action, u progress.Updat
 		r.last[shotID] = cur
 	}
 	r.mu.Unlock()
-	if u.Waiting {
+	switch {
+	case u.Waiting:
 		cur.Message = u.Message
-	} else {
+	case u.Status == "":
 		cur.Message = fmt.Sprintf("%s（%d%%）", cur.Message, u.Percent)
+	case u.Percent == 0:
+		cur.Message = fmt.Sprintf("%s（%s）", cur.Message, u.Status)
+	default:
+		cur.Message = fmt.Sprintf("%s（%d%%・%s）", cur.Message, u.Percent, u.Status)
 	}
 	r.next(cur)
 }

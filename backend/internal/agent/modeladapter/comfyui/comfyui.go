@@ -17,6 +17,8 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/promptqueue"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localhttp"
 )
@@ -103,7 +105,9 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 	job := live.Default.Start(b.Client.Name, promptID)
 	job.Own(live.OwnerOf(ctx))
 	defer job.End()
-	track := newTracker(ctx, promptID, parsed, job, b.Client.Clock)
+	activity := liveness.Start(live.OwnerOf(ctx), liveness.SourceComfyUI, b.Client.Stall, b.Client.Clock)
+	defer activity.End()
+	track := newTracker(ctx, promptID, parsed, job, activity, b.Client.Clock)
 	stop := b.listen(ctx, clientID, track)
 	defer stop()
 
@@ -116,7 +120,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 		// The answer may have been lost with the job queued: cancel it by the ID chosen here, so that a
 		// repeated call does not run the workflow twice.
 		if ctx.Err() != nil || modeladapter.IsUnavailable(err) || unresponsive(err) {
-			b.cancel(promptID)
+			promptqueue.Cancel(b.Client, promptID)
 		}
 		return output{}, err
 	}
@@ -124,7 +128,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 	h, err := b.wait(ctx, id, track)
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, modeladapter.ErrTimeout) || unresponsive(err) { // the call ended, or the job stalled or the server went silent
-			b.cancel(id)
+			promptqueue.Cancel(b.Client, id)
 		}
 		return output{}, modeladapter.AfterSubmit(err)
 	}
@@ -154,6 +158,8 @@ func (b *Backend) wait(ctx context.Context, promptID string, t *tracker) (histor
 		case done:
 			return h, nil
 		}
+		t.activity.Checked()
+		t.report()
 		if msg := t.failed(); msg != "" {
 			return history{}, b.Client.Failed(msg)
 		}

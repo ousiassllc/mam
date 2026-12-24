@@ -122,7 +122,7 @@ func (b alibabaBackend) GenerateVideo(ctx context.Context, apiModel string, req 
 		if err := unmarshal(a, d, &st); err != nil {
 			return false, err
 		}
-		switch out := st.Output; out.Status {
+		switch out := st.Output; seen(ctx, out.Status) {
 		case "SUCCEEDED":
 			if out.VideoURL == "" {
 				return false, a.empty("video")

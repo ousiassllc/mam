@@ -121,7 +121,7 @@ func (b klingBackend) GenerateVideo(ctx context.Context, apiModel string, req Vi
 		if err := b.check(st); err != nil {
 			return false, err
 		}
-		switch st.Data.TaskStatus {
+		switch seen(ctx, st.Data.TaskStatus) {
 		case "succeed":
 			if len(st.Data.Result.Videos) == 0 {
 				return false, b.empty("video")

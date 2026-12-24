@@ -1421,6 +1421,8 @@ set_credential provider=openai   ← 確認カード（マスク入力欄つき�
 - Max generation time
 - Minimum quality thresholds
 
+Max generation time は、1 Take の生成全体の**天井**（暴走を止める最後の上限。3600〜86400 秒。空欄は上限なしで、これが既定）。経過時間だけでは打ち切らない（#1301）: ローカル ComfyUI はステップが進んでいる間、外部 API はベンダーが状態を返している間は待ち、進みが止まった・応答がないときだけ打ち切る。旧版の 3600 秒未満の値は上限なしとして扱う。
+
 予算上限（Project・Shot）は、設定画面（`PUT /projects/:id/budget`）・MCP `set_project_budget`・**チャット**のどれからも、同じ `PolicyService.SetBudget` の経路で設定する（#1139）。チャットでは、最初の発言や途中の発言で「予算は $20 で」「予算を $30 に変えて」と言うと、確認カードのあとで設定され（§4.2 項目 8・§24 Example 7）、設定画面にも同じ値が入る。予算を超えそうなときは、自動で品質を下げず、チャットで止めて選択肢を出す（§4.3）。
 
 ---

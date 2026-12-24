@@ -23,7 +23,7 @@ import (
 // ErrShotBusy means the Shot is already being generated (409, no double execution).
 var ErrShotBusy = errors.New("generation: the shot is already being generated")
 
-// ErrGenerationTimeLimit means a Take took longer than the Max generation time of the Quality/Cost Policy.
+// ErrGenerationTimeLimit means a Take reached the ceiling (Max generation time) of the Quality/Cost Policy.
 var ErrGenerationTimeLimit = errors.New("generation: the generation time limit was exceeded")
 
 // Stage is what a Shot is doing, as shown by the progress notifications (WebSocket /ws/shots/:id).

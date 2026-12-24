@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -57,6 +58,11 @@ type Fake struct {
 	QueueStatus int
 	// running / pending are the prompt IDs GET /queue lists.
 	Running, Pending []string
+	// IgnoreCancel makes the server accept the cancel routes without taking the prompt out of the queue, this many
+	// times (a ComfyUI that is in the middle of a step).
+	IgnoreCancel int
+	// HangJobCancel makes POST /api/jobs/<id>/cancel answer nothing (a server busy with a step).
+	HangJobCancel bool
 	Server
 	ServerMu sync.Mutex
 }
@@ -151,25 +157,52 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		f.mu.Lock()
 		f.queueDel = append(f.queueDel, string(body))
+		f.drop(string(body))
 		f.mu.Unlock()
 	case r.URL.Path == "/interrupt" && r.Method == http.MethodPost:
 		body, _ := io.ReadAll(r.Body)
 		f.mu.Lock()
 		f.interrupt = append(f.interrupt, string(body))
+		f.drop(string(body))
 		f.mu.Unlock()
 	case strings.HasPrefix(r.URL.Path, "/api/jobs/") && strings.HasSuffix(r.URL.Path, "/cancel"):
-		f.mu.Lock()
-		f.cancelled = append(f.cancelled, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/jobs/"), "/cancel"))
-		status := f.CancelStatus
-		f.mu.Unlock()
-		if status != 0 {
-			w.WriteHeader(status)
-			return
-		}
-		_, _ = w.Write([]byte(`{"cancelled":true}`))
+		f.cancelJob(w, r)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// cancelJob answers POST /api/jobs/<id>/cancel.
+func (f *Fake) cancelJob(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	f.cancelled = append(f.cancelled, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/jobs/"), "/cancel"))
+	status := f.CancelStatus
+	if f.HangJobCancel {
+		f.mu.Unlock()
+		_, _ = io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
+		return
+	}
+	if status == 0 {
+		f.drop(`"` + f.cancelled[len(f.cancelled)-1] + `"`)
+	}
+	f.mu.Unlock()
+	if status != 0 {
+		w.WriteHeader(status)
+		return
+	}
+	_, _ = w.Write([]byte(`{"cancelled":true}`))
+}
+
+// drop takes the prompts a cancel request names out of the queue, unless the server still ignores it. The caller holds f.mu.
+func (f *Fake) drop(request string) {
+	if f.IgnoreCancel > 0 {
+		f.IgnoreCancel--
+		return
+	}
+	named := func(id string) bool { return strings.Contains(request, `"`+id+`"`) }
+	f.Running = slices.DeleteFunc(f.Running, named)
+	f.Pending = slices.DeleteFunc(f.Pending, named)
 }
 
 func (f *Fake) socket(w http.ResponseWriter, r *http.Request) {
