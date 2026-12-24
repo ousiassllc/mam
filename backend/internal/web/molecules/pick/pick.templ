@@ -9,7 +9,7 @@ package pick
 // GlowFrame is the look of the frame that is the card without the dimming of a disabled one: the border, glow and fill of the chosen one, and the ring of the focused one. The
 // hover border is only for a card that is not chosen (peer-not-checked): a plain hover:border-mute is drawn after peer-checked:border-accent and would turn the frame of the chosen
 // card grey under the pointer. A disabled card takes no pointer. A card that dims its own parts (modelcard: the badge that says why stays readable) uses this.
-const GlowFrame = "transition-colors peer-not-checked:hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:focus-ring peer-disabled:pointer-events-none motion-reduce:transition-none"
+const GlowFrame = "transition-colors peer-not-checked:hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft focus-thick peer-focus-visible:focus-ring peer-disabled:pointer-events-none motion-reduce:transition-none"
 
 // Glow is GlowFrame with the dimmed look of a disabled card (the whole frame). The layout of the card (padding, direction) is the caller's.
 const Glow = GlowFrame + " peer-disabled:opacity-60"
@@ -17,7 +17,7 @@ const Glow = GlowFrame + " peer-disabled:opacity-60"
 // OpenFrame is the look of the frame of a card that opens something (a detail) instead of being chosen: on hover the border and glow of the card
 // that is chosen (the same tokens as Glow), and the ring of the keyboard focus when the control that opens the card (data-card-open, the
 // name in modelcard.Item) has it. The layout of the card is the caller's.
-const OpenFrame = "transition-colors hover:border-accent has-[[data-card-open]:focus-visible]:focus-ring motion-reduce:transition-none"
+const OpenFrame = "transition-colors hover:border-accent focus-thick has-[[data-card-open]:focus-visible]:focus-ring motion-reduce:transition-none"
 
 // Card is a label around the hidden control (attrs: type, name, value, checked, disabled, data-*, hx-*) and the frame
 // that holds the children. layout is the classes of the frame for its content (the corner, padding, flex direction, text size): a chip (a short label: a mode, a level, a

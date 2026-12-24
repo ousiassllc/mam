@@ -183,7 +183,7 @@ func Field(f FieldData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var10 = []any{"flex w-full cursor-pointer items-center gap-3 rounded-md border bg-field px-3 py-2 text-left text-sm text-ink hover:border-accent focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-40", fieldBorder(f.Invalid)}
+			var templ_7745c5c3_Var10 = []any{"flex w-full cursor-pointer items-center gap-3 rounded-md border bg-field px-3 py-2 text-left text-sm text-ink hover:border-accent focus-thin focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-40", fieldBorder(f.Invalid)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var10...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

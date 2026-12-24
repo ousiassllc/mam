@@ -72,15 +72,15 @@ func axisWeightPercent(t domain.ProductionTemplate, a domain.EvaluationAxis) str
 
 func intText(n int) string { return strconv.Itoa(n) }
 
-// meterClass colours the budget meter: amber from 80 %, red at the ceiling.
-func meterClass(percent int) string {
+// meterNote is the sentence beside the budget meter: the meter itself is always the accent fill (#1221), so that the limit is told in words.
+func meterNote(percent int) string {
 	switch {
 	case percent >= 100:
-		return "h-1.5 w-full accent-danger"
+		return "上限に達しました。"
 	case percent >= 80:
-		return "h-1.5 w-full accent-warning"
+		return "上限に近づいています（80% 以上）。"
 	}
-	return "h-1.5 w-full accent-success"
+	return ""
 }
 
 func shotLabel(objective string) string {

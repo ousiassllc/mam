@@ -15,7 +15,7 @@ import (
 // controls is the same 2px --focus ring as a button's, and the fill of a checked box is --accent, not the browser's own blue.
 func TestTokens_NativeControlsTakeTheFocusRingAndTheAccent(t *testing.T) {
 	css := uisrc.ReadTokens(t)
-	assert.Regexp(t, `(?s):where\([^)]*input:is\(\[type="checkbox"\], \[type="radio"\], \[type="file"\]\)[^)]*video\[controls\], audio\[controls\]\):focus-visible \{\s*outline: 2px solid var\(--focus\);\s*outline-offset: 2px;`, css)
+	assert.Regexp(t, `(?s):where\([^)]*input:is\(\[type="checkbox"\], \[type="radio"\], \[type="file"\]\)[^)]*video\[controls\], audio\[controls\]\):focus-visible \{\s*outline: var\(--focus-ring-width\) solid var\(--focus\);\s*outline-offset: 2px;`, css)
 	assert.Regexp(t, `(?s):root \{\s*accent-color: var\(--accent\);`, css)
 }
 

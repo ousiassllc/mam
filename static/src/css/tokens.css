@@ -194,6 +194,14 @@
   --default-transition-timing-function: var(--ease-out);
 }
 
+/* The width of the focus ring (#1221): 2px, and 3px on a control that is pressed or dragged (a button, a switch, a checkbox, a radio, a slider's thumb, a segment,
+   a chip or card that holds a radio / checkbox). Not inherited, so that a 3px card does not thicken the ring of a link inside it. */
+@property --focus-ring-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 2px;
+}
+
 /* Body text (T3, T4): 16px Regular at 1.8 — a long Japanese text is not set tight. */
 @layer base {
   body {
@@ -206,11 +214,17 @@
     font-weight: 600;
   }
 
-  /* The focus ring of a control that says nothing about it (C3): the same 2px solid --focus, offset 2 as the `focus-ring` utility below, not the
+  /* The 3px controls that the element itself tells apart (#1221). A link-type button (underline) is a text link: 2px. A button-looking <a> or <label>, a chip
+     and a card say `focus-thick` below; a button that is a field (the model picker) says `focus-thin`. */
+  :where(button:not(.underline), input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"])) {
+    --focus-ring-width: 3px;
+  }
+
+  /* The focus ring of a control that says nothing about it (C3): the same solid --focus, offset 2 as the `focus-ring` utility below, not the
      browser's own ring. :where() adds no specificity and the utilities layer wins over this one, so `focus-visible:outline-none` and
      `focus-visible:focus-ring` on a control still decide its ring. */
   :where(a, button, summary, [tabindex], input:is([type="checkbox"], [type="radio"], [type="file"]), video[controls], audio[controls]):focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-ring-width) solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -232,11 +246,25 @@
   }
 }
 
-/* The focus ring (C3): 2px solid --focus, offset 2. A utility so that every control says it the same way
+/* The focus ring (C3): solid --focus (--focus-ring-width: 2px or 3px), offset 2. A utility so that every control says it the same way
    (focus-visible:focus-ring, peer-focus-visible:focus-ring, ...). */
 @utility focus-ring {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: 2px;
+}
+
+@utility focus-thick {
+  --focus-ring-width: 3px;
+}
+
+@utility focus-thin {
+  --focus-ring-width: 2px;
+}
+
+/* The ring comes at once (M1: a focus takes 0-120ms; #1221): Tailwind's transition-colors also lists outline-color, which would fade the ring in over
+   --motion-base. This replaces its list; the hover colours change as before. */
+@utility transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
 }
 
 /* The sizes of an icon (I2): width and height from --icon-*, so that one change of a token moves every icon. */

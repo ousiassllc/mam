@@ -55,7 +55,7 @@ templ Choice(f ChoiceData) {
 		for _, opt := range filterOptions() {
 			<label class="relative cursor-pointer">
 				<input type="radio" class="peer sr-only" name={ f.Field } value={ string(opt) } checked?={ opt == f.Current }/>
-				<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:focus-ring">{ opt.Label() }</span>
+				<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft focus-thick peer-focus-visible:focus-ring">{ opt.Label() }</span>
 			</label>
 		}
 	</div>

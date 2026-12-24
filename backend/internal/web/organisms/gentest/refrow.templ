@@ -33,7 +33,7 @@ templ RefRow(r Ref, media string, ui RefUI) {
 				<button type="button" class={ thumbButton + " absolute right-1 top-1" } data-gt-remove data-ripple aria-label={ "取り除く: " + r.Label } data-tooltip="取り除く">
 					@atoms.Icon(atoms.IconClose, "size-icon-sm")
 				</button>
-				<span class="absolute bottom-1 right-1 flex gap-1">
+				<span class="absolute bottom-1 right-1 flex gap-2">
 					<button type="button" class={ thumbButton } data-gt-move="-1" data-ripple aria-label={ "前へ: " + r.Label } data-tooltip="前へ">
 						@atoms.Icon(atoms.IconChevronLeft, "size-icon-sm")
 					</button>

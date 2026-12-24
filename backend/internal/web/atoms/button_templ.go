@@ -31,7 +31,7 @@ const linkButtonOnSoftClass = "text-sm text-mute-on-soft underline transition-co
 
 func buttonClass(tone ButtonTone, small bool) string {
 	// SemiBold, --r-md, disabled at opacity .4; a small button is 32 high and the others 40 (the UI guide, O7).
-	base := "inline-flex items-center justify-center rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none "
+	base := "inline-flex items-center justify-center rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none focus-thick "
 	if small {
 		base += "min-h-8 px-3 py-1 text-sm "
 	} else {
