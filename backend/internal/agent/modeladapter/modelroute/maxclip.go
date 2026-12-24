@@ -2,22 +2,28 @@ package modelroute
 
 import (
 	"context"
+	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
 // LongestClip is the longest clip a Shot of the Quality Policy can be generated as: the longer of its primary and alternative video
-// model, since a Shot that only the alternative holds is given to it. 0 means no limit is known (no route, no lengths, or a model whose
-// clip is as long as its sound).
-func LongestClip(cfg modeladapter.Config, q domain.QualityPolicy) float64 {
-	route, ok := cfg.Policies[q]
+// model, since a Shot that only the alternative holds is given to it. A model that cannot be used now does not count while the other one can
+// (when neither can, the start is refused and the assignment's lengths stand). 0 means no limit is known (no route, no lengths, or a model
+// whose clip is as long as its sound).
+func (e Env) LongestClip(q domain.QualityPolicy) float64 {
+	route, ok := e.Config.Policies[q]
 	if !ok {
 		return 0
 	}
+	models := pairOf(route.Primary.Model, route.Fallback.Model)
+	if usable := slices.DeleteFunc(slices.Clone(models), func(m domain.ModelName) bool { return !e.check(m).Available }); len(usable) > 0 {
+		models = usable
+	}
 	longest := 0.0
-	for _, m := range []domain.ModelName{route.Primary.Model, route.Fallback.Model} {
-		caps, ok := cfg.VideoCaps(m)
+	for _, m := range models {
+		caps, ok := e.Config.VideoCaps(m)
 		if !ok || len(caps.Durations) == 0 {
 			continue
 		}
@@ -39,12 +45,12 @@ func MaxClip(a *modeladapter.Adapter, policies PolicyReader) func(ctx context.Co
 	if a == nil {
 		return nil
 	}
-	effective := Effective(a)
 	return func(ctx context.Context, projectID string) (float64, error) {
 		policy, err := policies.Get(ctx, projectID)
 		if err != nil {
 			return 0, err
 		}
-		return LongestClip(effective(), policy.Quality), nil
+		env := ForAdapter(a).Memoised()
+		return env.WithConfig(env.Effective()).LongestClip(policy.Quality), nil
 	}
 }
