@@ -53,7 +53,7 @@ openai-compat:lmstudio/flux-schnell
 
 | 項目 | 内容 | 既定・検査 |
 |---|---|---|
-| `endpoints.<名>` | `kind`、`base_url`、`max_concurrency`、`timeout_seconds` | 同時実行 1（GPU は通常 1 ジョブ）。タイムアウトは ComfyUI 10800 秒（3 時間）・互換 900 秒（上限 24 時間）。設定画面・`create_local_endpoint` / `update_local_endpoint` で接続先ごとに変えられる。**ComfyUI では、ジョブが進まなくなってから打ち切るまでの時間**（実行の全体の長さではない。14B の動画モデルは 16GB のカードで 1 時間を超えるが、進んでいる間は延びる。下の「タイムアウト」）で、互換は 1 回の呼び出し全体。越えた呼び出しは打ち切り、ComfyUI のそのジョブも止める（下の「取り消し」）。`base_url` は http(s) のホストで、資格情報・クエリ・フラグメントを含まず、リンクローカル・未指定・マルチキャストの IP でない |
+| `endpoints.<名>` | `kind`、`base_url`、`max_concurrency`、`timeout_seconds`、`unresponsive_seconds` | この PC の接続先は、`max_concurrency` より GPU 単位の上限（§4.12）が優先する。`unresponsive_seconds`（ComfyUI のみ。既定 300 秒）は応答不能の判定（§4.13）。同時実行 1（GPU は通常 1 ジョブ）。タイムアウトは ComfyUI 10800 秒（3 時間）・互換 900 秒（上限 24 時間）。設定画面・`create_local_endpoint` / `update_local_endpoint` で接続先ごとに変えられる。**ComfyUI では、ジョブが進まなくなってから打ち切るまでの時間**（実行の全体の長さではない。14B の動画モデルは 16GB のカードで 1 時間を超えるが、進んでいる間は延びる。下の「タイムアウト」）で、互換は 1 回の呼び出し全体。越えた呼び出しは打ち切り、ComfyUI のそのジョブも止める（下の「取り消し」）。`base_url` は http(s) のホストで、資格情報・クエリ・フラグメントを含まず、リンクローカル・未指定・マルチキャストの IP でない |
 | `local_models.<接続先>/<名>` | `media`（image/video）。接続先が存在すること。`comfyui` は `workflow`、`openai-compat` は `model`（サーバーに渡すモデル ID）が必要 | `openai-compat` の動画は拒否 |
 | `workflow` | `graph`（API 形式）、`assignments`、`output_node`、`fps`（既定 16）、`frames_step`（正なら総フレーム数を `n×step+1` にする。Wan は 4、LTX は 8）、`size_multiple`（既定 16）、画像の参照用に `reference_mode`・`no_reference`・`lora_model_node`（§4.2）、組み込みテンプレートが必要とする追加ノードの `requires_nodes`（許可リストの id。[model-manager/custom-nodes.md](model-manager/custom-nodes.md) §6。同梱エンジンのモデルは、そのノードが入るまで導入も選択もできない） | 割り当てが指すノード・入力が `graph` に無い、`output_node` が無い、プロンプトの割り当てが無い、は 422 |
 | `video` | `durations`（秒、昇順）、`resolutions`（短辺で `480p`・`720p`・`1080p` など）、`native_audio` | 動画モデルは必須。最初と最後のフレーム・参照画像の枚数は `assignments` から決まる |
@@ -71,7 +71,7 @@ openai-compat:lmstudio/flux-schnell
 - **取り消し**: Take の生成を止めたときは、**自分の `prompt_id` だけ**を止める。まず `POST /api/jobs/<id>/cancel`、失敗（ルートが無い 404、画面の静的ファイルが先に答える 405 など）なら `GET /queue` で見て、実行中なら `POST /interrupt {"prompt_id"}`、待機中なら `POST /queue {"delete":[id]}`。対象を指さない割り込み・キューの全消しはしない。呼び出しがタイムアウトで打ち切られたときも同じ手順で ComfyUI 側のジョブを止め、後ろで待つジョブが始まる。接続テストは ComfyUI が 0.3.57 未満だと「取り消しが他のジョブを止めうる」と注意を出す。
 - **タイムアウト（進み具合）**: ComfyUI の接続先の `timeout_seconds` は、ジョブが**進まなくなってから**打ち切るまでの時間（`localcfg.Endpoint.StallLimit`。既定 10800 秒）。進んでいる間は延びる（#961。#917 は既定を 1 時間から 3 時間にしただけで、実行が長いだけの正常なジョブを打ち切りうる点は残っていた）。`Model Adapter` が呼び出しに掛ける `context.WithTimeout` は、ComfyUI の接続先では `localcfg.Endpoint.CallLimit` = `MaxTimeoutSeconds`（24 時間）にし、進み具合の判定はバックエンド（`comfyui/stall.go`）が自分のジョブについて行う（互換の接続先は従来どおり `timeout_seconds` が呼び出し全体の上限）。ワークフロー画面の実行（`service/workflows`）も同じ上限と判定を使う。
   - **進みの印**: WebSocket で届く、そのジョブ自身（`prompt_id` が自分）のメッセージ（`execution_cached`・`executing`・`progress` ほか）を印とし、最後の印からの経過を `Client.Stall` と比べる。時計は `Client.Now`（テストで差し替える）。他のクライアントのジョブのメッセージは数えない。
-  - **キュー待ち**: 他のクライアントのジョブの後ろで待つ間は印が出ない。そこで、上限に達したときに `GET /queue` を 1 回見て、自分のジョブが `queue_pending` にあれば打ち切らず、印を今に更新する（待っている間は何度でも延びる）。健全なジョブは追加のリクエストを出さない。キュー待ちの長さは全体の上限（24 時間）だけが縛る（待ち行列を作るのは利用者が ComfyUI を直接使うときだけで、Nefos Video 自身のジョブは接続先の同時実行数で Nefos Video 側が順番に出すため）。`queue_running` にある、または見つからないのに印が無いジョブは打ち切る。
+  - **キュー待ち**: 他のクライアントのジョブの後ろで待つ間は印が出ない。そこで、上限に達したときに `GET /queue` を 1 回見て、自分のジョブが `queue_pending` にあれば打ち切らず、印を今に更新する（待っている間は何度でも延びる）。健全なジョブは追加のリクエストを出さない。キュー待ちの長さは全体の上限（24 時間）だけが縛る（待ち行列を作るのは利用者が ComfyUI を直接使うときだけで、Nefos Video 自身のジョブは GPU の実行枠（§4.12）で Nefos Video 側が順番に出すため）。`queue_running` にある、または見つからないのに印が無いジョブは打ち切る。`GET /queue` が読めないときはすぐには打ち切らないが、停滞の上限に `unresponsive_seconds` を足した時間が過ぎても読めなければ打ち切る。
   - **ソケットが無いとき**: WebSocket が無い・途切れたサーバーでは印が届かない。その場合は最後の印（無ければ投入の時刻）から数えるので、従来と同じ「全体でこの時間」の打ち切りになる（進んでいるかどうかを知る手段が無いため、延ばさない。保守的な側）。
   - **打ち切り**: ジョブが止まったときは `localcfg.TimeoutError{Stalled: true, After: <上限>}`（`modeladapter.ErrTimeout` でも `context.DeadlineExceeded` でもある。送信後の失敗の印つき）を返し、ジョブは上の「取り消し」で止める。全体の上限（24 時間）に達したときは従来の `TimeoutError`（`After` は 24 時間）。文言は `gentest/failtext`（止まった場合は「N のあいだ進まなかった」、全体の上限は「全体の上限」）。
   - **決定: 全体の上限を残す**。進み続けて終わらないジョブ（進捗だけ出し続けるワークフローの暴走）や、いつまでも空かないキューで、Nefos Video の同時実行の枠を握り続けないための最後の歯止めとして、`MaxTimeoutSeconds`（24 時間。設定値の上限と同じ）を残す。設定項目にはしない（`timeout_seconds` の上限と一致するので、進みの止まった判定の方が必ず先に効く）。
@@ -245,6 +245,21 @@ openai-compat:lmstudio/flux-schnell
 - **実行（`modeladapter`）**: `VideoRequest.Audio`（`*Input`。バイト列と `audio/wav` / `audio/mpeg` / `audio/flac` / `audio/ogg` / `audio/mp4`）を、`comfyui` が `POST /upload/image` に**音声の拡張子**（`audio/wav` は `.wav`、`audio/mpeg` は `.mp3`、`audio/flac` は `.flac`、`audio/ogg` は `.ogg`、`audio/mp4` は `.m4a`。`LoadAudio` が入力ディレクトリのファイルを拡張子から選ぶため）でアップロードし、返った名前を `audio` の割り当てへ入れる。音声が要るワークフローで `Audio` が無い実行は、アップロードの前に `missing` が断る。ワークフローが `audio_chunks` を持つとき（Wan 2.2 S2V）は動画の長さが音声の長さで決まり（`VideoCapabilities.AudioLength`）、`direct.Video` が音声の長さを `DurationSeconds` に入れて（`gentest.max_audio_seconds` を超える音声・長さを読めない音声は送る前に断る）、`comfyui` は最初のチャンクの `frames` を常に `audio_chunks.chunk_length`（77）にし、音声の長さに足りるだけの Extend を `comfyui/extend` がグラフへ足す（[comfy/comfy-workflows.md](comfy/comfy-workflows.md) §8.1）。ローカルの費用は `cost_per_second_usd` × この長さ。音声を使えないモデルに `Audio` を渡す呼び出しは `direct.checkInputs` が `ErrInputsUnsupported` で断る（[gentest/gentest-adapter.md](gentest/gentest-adapter.md)）。mam は音声をデコードも測りもせず、そのまま ComfyUI へ渡す（長さの検査・切り詰めは無い。後者は `TrimAudioDuration` を使う案でフォローアップ）。
 - **ルーティング**: 音声のない Project の Shot は音声が要るモデルへ回さない（`modelroute`）。音声を結び付けた Shot（`shot.shot_spec.audio`）は音声を取るモデルだけへ回り、Keyframe を参照画像として渡す（[model-adapters.md](model-adapters.md) §3.1「音声つきの Shot」）。保存・取り込みのワークフローの実行（`run_workflow`）は `audio_id`（単発生成と同じ upload ticket の `gentest_audio`）で音声を受けて実行する。音声が要るワークフローに音声が無い、音声を使わないワークフローに音声を渡した、は実行前に断る（[comfy/comfy-workflows.md](comfy/comfy-workflows.md) §5）。
 - **GPU では動かしていない**（実機未確認）。`LoadAudio` の一覧は拡張子から種類を決める（Python の mimetypes は `.flac`・`.ogg`・`.m4a` も `audio/*` にする）ので、WAV・MP3・FLAC・OGG・M4A を受ける。ただし FLAC・OGG・M4A を実機の ComfyUI で読ませたことは無い（実機未確認）。
+
+### 4.12 GPU 単位の直列化（Issue #1299）
+
+この PC の接続先（`base_url` がループバック・この PC のホスト名・この PC のネットワークインターフェースのアドレス。同梱の ComfyUI を含む。`localcfg.OnThisGPU`）の呼び出しは、接続先をまたいで **同時に 1 件**（`gpugate.Gate`）。Shot の生成・Reference Pack・単発生成（`Model Adapter`）と、保存ワークフローの実行（`service/workflows`）の両方が通る。
+
+- **`max_concurrency` との関係（決定）**: GPU の上限が優先する。`max_concurrency` を上げても、この PC の接続先は同時に 1 件しか実行しない（値は残り、他の PC の接続先では従来どおり効く）。
+- 枠待ちは呼び出しの順（先着）。待っている時間は、生成時間の上限・呼び出しのタイムアウトに数えない。
+- **順番待ちの表示**: 待っている Shot は `get_job` が `state: queued`・`waiting_for_gpu: true`、Shot の進捗が「GPU の順番待ちです」、Shot カードが「GPU 順番待ち」。
+- 枠を待つ生成も「ローカル生成が進行中」と数え、その間は管理するローカル LLM を起動・呼び出ししない（[local-llm.md](local-llm.md) §10.3）。
+
+### 4.13 応答不能の検知・自動再起動・取り消し（Issue #1299）
+
+- **応答不能**: ComfyUI のジョブへの要求（画像のアップロード・`POST /prompt`・`/history`・`/view` のヘッダー）に、`unresponsive_seconds`（既定 300 秒）のあいだ一度も応答が無ければ `localcfg.UnresponsiveError`（エラーコード `comfyui_unresponsive`）。WebSocket でそのジョブのメッセージが届いていれば応答があるとみなす。「進み具合が止まった」（`timeout_seconds`）とは別の判定で、再試行・ブレーカー・同じ接続先の代替モデルは使わない。ジョブは失敗し、Shot は `PLANNING` に戻り、理由は `get_job` とチャットに出る。
+- **自動再起動**: 同梱の ComfyUI が応答不能で、プロセスが動いていれば、停止 → 起動 → `/system_stats` の確認をする（`modelmanager.RecoverEngine`）。その間は GPU の実行枠を出さない。結果はエンジンの状態の `recovery`（`state`: `restarting` / `succeeded` / `failed`、`at`、`error`）とモデルマネージャーの画面に出る。外部の ComfyUI は再起動しない。
+- **取り消し**: Shot の生成（生成・候補・Reference Pack）は 1 件ずつ取り消せる（MCP `cancel_shot_generation`、Shot カードの「生成を取り消す」、`POST /shots/:id/generate/cancel`）。順番待ち・実行中のどちらでもよい。実行中の呼び出しは context を打ち切り、ComfyUI のそのジョブ（`prompt_id`）だけを上の「取り消し」の手順で止める。ジョブは `failed`（理由「利用者が取り消しました」、`get_job` は `cancelled`）、Shot は `PLANNING`。できた Take は残る。
 
 ## 5. 接続テスト
 

@@ -17,7 +17,7 @@
 
 | ツール | 説明 | 入力 | 出力 | readOnly |
 |--------|------|------|------|----------|
-| `get_model_engine_status` | 同梱の ComfyUI エンジンの状態と、ComfyUI の接続先の一覧 | なし | `engine`（`supported`, `installed`, `version`, `pinned_version`, `update_available`, `variant`, `cpu`, `broken`, `process`（`state`: stopped / starting / running / failed, `url`, `error`）, `auto_start`, `dir`, `writable`, `free_bytes`, `variants[]`, `install_job`, `license`）, `endpoints[]`, `pinned` | はい |
+| `get_model_engine_status` | 同梱の ComfyUI エンジンの状態と、ComfyUI の接続先の一覧 | なし | `engine`（`supported`, `installed`, `version`, `pinned_version`, `update_available`, `variant`, `cpu`, `broken`, `process`（`state`: stopped / starting / running / failed, `url`, `error`）, `auto_start`, `dir`, `writable`, `free_bytes`, `variants[]`, `install_job`, `license`）, `endpoints[]`, `pinned` | はい。`engine.recovery` は応答不能になった同梱エンジンの直近の自動再起動（`state`・`at`・`error`） |
 | `detect_gpu` | この PC の GPU と、推奨する ComfyUI のビルド | なし | `os`, `adapters[]`, `recommendation`（`variant`（空なら対応する GPU なし）, `reason`, `guidance`, `cpu_available`） | はい |
 | `get_gpu_status` | GPU の**今の**状態（下の「GPU の今の状態」）。読み取り専用 | なし | `os`, `source`, `gpus[]`, `processes[]`, `unavailable`, `comfyui[]` | はい |
 | `detect_comfyui` | この PC で動いている既存の ComfyUI（127.0.0.1 の 8188・8000） | なし | `found[]`（`url`, `version`, `desktop`, `devices`）, `recommended_url` | はい |
@@ -99,7 +99,7 @@
 
 | ツール | 説明 | 入力 | 出力 | readOnly |
 |--------|------|------|------|----------|
-| `list_local_runtimes` | 実行環境の一覧。各環境の状態（導入済みの版・起動中か停止か・自動起動）、この PC で使えるか（`support`: `supported`・`reason`・`fallback`）、`weights`（下） | なし | `runtimes[]`（`id`, `name`, `purpose`（`tts` / `lip_sync` / `llm`）, `support`, `pinned_version`, `installed`, `broken`, `update_available`, `process`, `auto_start`, `dir`, `writable`, `free_bytes`, `install_job`, `license`, `vram`, `weights`） | はい |
+| `list_local_runtimes` | 実行環境の一覧。各環境の状態（導入済みの版・起動中か停止か・自動起動）、この PC で使えるか（`support`: `supported`・`reason`・`fallback`）、`weights`（下） | なし | `runtimes[]`（`id`, `name`, `purpose`（`tts` / `lip_sync` / `llm`）, `support`, `pinned_version`, `installed`, `broken`, `update_available`, `process`, `auto_start`, `dir`, `writable`, `free_bytes`, `install_job`, `license`, `vram`, `weights`） | はい。動いているサーバーには `started_by`（`autostart` / `on_demand` / `manual`） |
 | `get_local_runtime_status` | 1 つの環境の状態（`list_local_runtimes` の 1 件と同じ） | `runtime_id` | 同上 | はい |
 | `install_local_runtime` | 環境（Python・本体・重み）を取得して導入する（ジョブ）。SHA-256 を検証し、中断しても再開する | `runtime_id` | `job_id`, `state`, `existing`, `target`（`runtime:<id>`） | いいえ（外部へ接続） |
 | `install_local_runtime_weights` | 導入済みの環境の重み・依存ファイルを固定の SHA-256 と照合し、足りない・壊れたファイルだけを取り直す（ジョブ）。未導入は `conflict` | `runtime_id` | 同上 | いいえ（外部へ接続） |
@@ -178,3 +178,4 @@ Ollama 本体の導入・起動・停止・削除は、上の `install_local_run
 | 1.31 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.32 | 2026-11-15 | 「動画モデルの種類 `video_modes`」の段落に、`s2v` は音声ファイルを取るワークフローを持つモデルだけが持つこと（`wan22-s2v-14b`。`["s2v"]` で見つかる）を足した | Issue #1153（関連: #1014） |
 | 1.33 | 2026-12-22 | `get_civitai_token_status`・`set_civitai_token`・`clear_civitai_token` を足し、`install_model` が Civitai のトークンと権限を確かめることを書いた | Issue #1282 |
+| 1.34 | 2026-12-24 | `get_model_engine_status` の `recovery` と、ローカルの実行環境の `started_by` を足した | Issue #1299 |

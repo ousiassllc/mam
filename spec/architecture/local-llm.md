@@ -59,7 +59,7 @@ Issue #1008（前半）。LLM のプロバイダーに、自分の PC や LAN �
 ComfyUI と同じ GPU（16GB 級）でローカル LLM を動かすと、LLM のモデルがメモリに残っている間は画像・動画の生成が VRAM 不足（`vram_oom`）になりうる。決め:
 
 1. **設定でオンにしたときだけ**、ローカルの画像・動画の生成を始める前に、Ollama のモデルをメモリから降ろす。既定はオフ（`providers.local.unload_before_generation`）。理由: 降ろすと次の LLM の呼び出しでモデルを読み込み直すので、数秒〜数十秒遅くなる。CPU メモリや別の GPU に余裕がある人には不要。Ollama 以外のサーバーを黙って操作しない。
-2. **実装**（`llmlocal.Service.BeforeGeneration`／`UnloadModels`）: `GET {base_url}/api/ps`（Ollama が今メモリに置いているモデルの一覧。公式の API）で名前を取り、各モデルに `POST {base_url}/api/generate` `{"model": <名前>, "keep_alive": 0}`（公式の FAQ にある「すぐ降ろす」方法）。全体で 10 秒まで。キー（あれば）は付ける。アプリでは、ローカルのモデルの生成の前に呼ばれる `Prepare` のフック（同梱の ComfyUI を起動するのと同じ場所）から呼ぶ。**失敗は警告ログだけで、生成は止めない**（降ろせなくても生成は試せる）。
+2. **実装**（`llmlocal.Service.BeforeGeneration`／`UnloadModels`）: `GET {base_url}/api/ps`（Ollama が今メモリに置いているモデルの一覧。公式の API）で名前を取り、各モデルに `POST {base_url}/api/generate` `{"model": <名前>, "keep_alive": 0}`（公式の FAQ にある「すぐ降ろす」方法）。全体で 10 秒まで。キー（あれば）は付ける。アプリでは、ローカルのモデルの生成の前に呼ばれる `Prepare` のフック（同梱の ComfyUI を起動するのと同じ場所）から呼ぶ。別のアドレスのサーバー（`custom`）の失敗は警告ログだけで、生成は止めない（降ろせなくても生成は試せる）。管理する Ollama・llama.cpp を降ろせない・止められないときは、この PC の生成を始めずに理由を返す（§10.3）。
 3. **Ollama 以外**（LM Studio・llama.cpp server）: `/api/ps` が無い（404）ので何もしない。LM Studio は「Idle TTL and Auto-Evict」（モデルを使わない間に自動で降ろす）をサーバー側で設定する。llama.cpp server は、Nefos Video が管理するもの（§10）なら生成の前に止まる。自分で立てた llama-server は、必要なときだけ立ち上げる、またはモデルサイズ・`-ngl`（GPU に載せる層の数）で VRAM に収める。Nefos Video の画面・API には、これらを降ろす操作は入れていない（OpenAI 互換の API には「降ろす」が無い）。
 4. **実機での確認はしていない**: Ollama の `/api/ps`・`keep_alive: 0` は公式ドキュメントの API に合わせて実装し、偽の Ollama サーバー（httptest）でリクエストの形をテストした。実際の Ollama と ComfyUI を同時に動かしての確認は device_only（悠太さんの PC）。
 5. Nefos Video が管理する llama.cpp は、画像・動画の生成の前に**止めて VRAM を空ける**（§10.3）。LLM の起動の前に ComfyUI が生成中なら待ち、空いていれば ComfyUI のモデルを降ろす（§10.3。逆方向）。Ollama 以外の外部サーバーは従来どおり何もしない。
@@ -146,14 +146,16 @@ ComfyUI と同じ GPU（16GB 級）でローカル LLM を動かすと、LLM の
 | 場面 | 動作 |
 |---|---|
 | LLM を**起動する**とき | 同梱の ComfyUI が**生成中なら待つ**（`gpufree.Guard.MakeRoom` が ComfyUI の `GET /queue` を見る。最長 5 分、3 秒ごと。呼び出しの文脈が先に切れればそれまで）。まだ空かなければ「ComfyUI が画像・動画を生成している最中で、GPU のメモリが空きません」で断る。生成中でなければ ComfyUI に `POST /free`（モデルのアンロード）を送ってから起動する。Irodori-TTS が使う GPU 調停と**同じ部品**（`gpufree.Guard`。声は生成中なら待たずに断り、LLM は待つ） |
-| 画像・動画の生成を**始める**とき | 管理サーバーを選んでいれば、サーバーを**止める**（VRAM を返す。27B は ComfyUI と同居できず、12B・14B も生成の余裕を空けるため）。次の LLM の呼び出しで、モデルを読み込み直して起動する（数十秒〜数分）。Ollama のアンロードのスイッチ（§5.3）とは独立で、管理サーバーには常に効く |
+| 画像・動画の生成を**始める**とき | 「使うサーバー」にかかわらず、管理する llama.cpp は**止め**（プロセスが終わったことを確かめる）、管理する Ollama は `unload_before_generation` がオンならモデルを降ろして `/api/ps` が空になるのを待つ。できなければ、この PC の生成は始めずに `gpu_not_freed` で断る。ワークフロー実行も同じ。llama.cpp は止める（VRAM を返す。27B は ComfyUI と同居できず、12B・14B も生成の余裕を空けるため）。次の LLM の呼び出しで、モデルを読み込み直して起動する（数十秒〜数分）。Ollama のアンロードのスイッチ（§5.3）とは独立で、管理サーバーには常に効く |
+| ローカル生成が**実行中・順番待ち**の間 | 管理サーバーを使う LLM の呼び出しは、生成がすべて終わるまで待つ（サーバーを起動・再起動しない）。待つ時間は呼び出しのタイムアウトに数えない。LLM の呼び出し中は、生成の側が終わるのを待つ（`gpugate.Gate` の `Lease`） |
 | LLM が**使われない**間 | `--sleep-idle-seconds 900`（llama-server 自身が 15 分使われなければモデルをメモリから降ろす。次の呼び出しで読み込み直す） |
 
 Qwen 27B は IQ4_XS（14.36 GiB）でも 16GB の GPU に収まらないぶんは CPU に置いて動き、ComfyUI とは同時に動かせない。Gemma 12B（約 7 GiB）なら同居しやすい。**実機での同居の確認は device_only**。
 
 ### 10.4 実装
 
-- `service/llamaserver.Server`（`llmlocal.Managed`）: `Endpoint`（必要なら ComfyUI を待って起動し、アドレスと合言葉を返す）・`Stop`・`Info`（起動せずに状態）。`localruntime.Service` を呼ぶ（導入・重み・非対応の拒否は他のランタイムと同じエラー。文面にしたのが `llamaserver.Explain`）。`llmlocal.Service` が `SetManaged` で持ち、`localllm.WithManaged` でバックエンドへ、`llmmodels.Options.LocalManaged` でモデル一覧へ、`BeforeGeneration`（生成の前の `Prepare` のフック）で停止へ結ぶ（`app/services.go`）。
+- `service/llamaserver.Server`（`llmlocal.Managed`）: `Endpoint`（必要なら ComfyUI を待って起動し、アドレスと合言葉を返す）・`Stop`・`Info`（起動せずに状態）。`localruntime.Service` を呼ぶ（導入・重み・非対応の拒否は他のランタイムと同じエラー。文面にしたのが `llamaserver.Explain`）。`llmlocal.Service` が `SetManaged` で持ち、`localllm.WithManaged` でバックエンドへ、`llmmodels.Options.LocalManaged` でモデル一覧へ、`BeforeGeneration`（生成の前の `Prepare` のフックとワークフロー実行）で停止へ結び、`SetGate` で GPU の調停へ結ぶ（`app/services.go`・`app/gpu.go`）。
+- **起動の理由**: ローカルランタイムの状態（`get_local_runtime_status`）の `started_by` が、動いているサーバーを何が起動したかを返す（`autostart`: アプリ起動時の自動起動、`on_demand`: 最初の呼び出し（LLM など）による遅延起動、`manual`: 画面・MCP の起動）。自動起動は既定オフ。
 - `gpufree.Guard.MakeRoom` を、声の `Before` と LLM の起動で共有する（`irodoriwire.Guard`）。
 
 ### 10.5 thinking
@@ -188,3 +190,4 @@ JSON を返す役割は `enable_thinking=false`、DeepSeek は `<think>` を除�
 | 1.6 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.7 | 2026-11-28 | §1 の「アドレスは再起動なしで効く」を実装に合わせた: 存在しない `llm.LiveBaseURL` をやめ、`llm.Client.Apply` が `providers.local` を再起動要否の比較から外すこと、アドレスは `localllm.Add` の `baseURL` 関数が呼び出しごとに読むことを書いた。コード・挙動は変えない | Issue #1227（仕様書と実装の乖離） |
 | 1.8 | 2026-11-28 | §10.1: LLM の割り当てのモデル選択に、llama.cpp・Ollama の全モデル（非検閲を含む）を、選べない理由つきで出すことにした（#1235）。`list_llm_models` は変えない | Issue #1235 |
+| 1.9 | 2026-12-24 | §5.3・§10.3・§10.4: 生成の前に、使うサーバーにかかわらず管理する llama.cpp・Ollama を解放して確かめること、生成中は LLM の呼び出しを待たせること、起動の理由（`started_by`）を書いた | Issue #1299 |

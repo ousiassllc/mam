@@ -40,3 +40,4 @@
 | 1.31 | 2026-11-15 | §4 の割り当ての `param` に `audio`（動画のみ）を足し、§4.11 を新設した（音声ファイルの入力: `LoadAudio` の `audio`・音声必須・`VideoCapabilities.AudioInput`・`POST /upload/image` の拡張子・ルーティング・未確認の点）。Wan 2.2 S2V 14B の追加に伴う | Issue #1153 |
 | 1.32 | 2026-11-16 | §4.11: 音声の拡張子を `.wav`・`.mp3`・`.flac`・`.ogg`・`.m4a` に広げた（実機未確認）。`audio_chunks` を持つワークフロー（Wan 2.2 S2V）は動画の長さが音声の長さで決まり（`VideoCapabilities.AudioLength`）、`direct.Video` が音声の長さを `DurationSeconds` に入れる。ルーティングの文を、音声つきの Shot（`shot.shot_spec.audio`）は音声を取るモデルだけへ回る、保存・取り込みのワークフローの実行（`run_workflow`）は音声を受ける、に直した | Issue #1153 |
 | 1.33 | 2026-12-24 | §4.2 の表に `edit`（FLUX.3）の `flux3-image-klein-edit`（`edit-flux3-klein`）を足した。プロンプトの `<imageN>` は `<ref_image_N-1>` に直す | Issue #1296 |
+| 1.34 | 2026-12-24 | §4.12・§4.13 を新設: この PC の GPU 単位の直列化（`max_concurrency` より優先）と順番待ちの表示、ComfyUI の応答不能の検知（`unresponsive_seconds`）・同梱エンジンの自動再起動・Shot の生成の取り消し。`GET /queue` が読めないときも停滞は打ち切る | Issue #1299 |
