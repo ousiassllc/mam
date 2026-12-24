@@ -148,13 +148,14 @@ ComfyUI と同じ GPU（16GB 級）でローカル LLM を動かすと、LLM の
 | LLM を**起動する**とき | 同梱の ComfyUI が**生成中なら待つ**（`gpufree.Guard.MakeRoom` が ComfyUI の `GET /queue` を見る。最長 5 分、3 秒ごと。呼び出しの文脈が先に切れればそれまで）。まだ空かなければ「ComfyUI が画像・動画を生成している最中で、GPU のメモリが空きません」で断る。生成中でなければ ComfyUI に `POST /free`（モデルのアンロード）を送ってから起動する。Irodori-TTS が使う GPU 調停と**同じ部品**（`gpufree.Guard`。声は生成中なら待たずに断り、LLM は待つ） |
 | 画像・動画の生成を**始める**とき | 「使うサーバー」にかかわらず、管理する llama.cpp は**止め**（プロセスが終わったことを確かめる）、管理する Ollama は `unload_before_generation` がオンならモデルを降ろして `/api/ps` が空になるのを待つ。できなければ、この PC の生成は始めずに `gpu_not_freed` で断る。ワークフロー実行も同じ。llama.cpp は止める（VRAM を返す。27B は ComfyUI と同居できず、12B・14B も生成の余裕を空けるため）。次の LLM の呼び出しで、モデルを読み込み直して起動する（数十秒〜数分）。Ollama のアンロードのスイッチ（§5.3）とは独立で、管理サーバーには常に効く |
 | ローカル生成が**実行中・順番待ち**の間 | 管理サーバーを使う LLM の呼び出しは、生成がすべて終わるまで待つ（サーバーを起動・再起動しない）。待つ時間は呼び出しのタイムアウトに数えない。LLM の呼び出し中は、生成の側が終わるのを待つ（`gpugate.Gate` の `Lease`） |
+| **他の PC** の接続先で生成する | 管理サーバーは止めず、Ollama のモデルも降ろさない（この PC の GPU を使わない。`localcfg.OnThisGPU`） |
 | LLM が**使われない**間 | `--sleep-idle-seconds 900`（llama-server 自身が 15 分使われなければモデルをメモリから降ろす。次の呼び出しで読み込み直す） |
 
 Qwen 27B は IQ4_XS（14.36 GiB）でも 16GB の GPU に収まらないぶんは CPU に置いて動き、ComfyUI とは同時に動かせない。Gemma 12B（約 7 GiB）なら同居しやすい。**実機での同居の確認は device_only**。
 
 ### 10.4 実装
 
-- `service/llamaserver.Server`（`llmlocal.Managed`）: `Endpoint`（必要なら ComfyUI を待って起動し、アドレスと合言葉を返す）・`Stop`・`Info`（起動せずに状態）。`localruntime.Service` を呼ぶ（導入・重み・非対応の拒否は他のランタイムと同じエラー。文面にしたのが `llamaserver.Explain`）。`llmlocal.Service` が `SetManaged` で持ち、`localllm.WithManaged` でバックエンドへ、`llmmodels.Options.LocalManaged` でモデル一覧へ、`BeforeGeneration`（生成の前の `Prepare` のフックとワークフロー実行）で停止へ結び、`SetGate` で GPU の調停へ結ぶ（`app/services.go`・`app/gpu.go`）。
+- `service/llamaserver.Server`（`llmlocal.Managed`）: `Endpoint`（必要なら ComfyUI を待って起動し、アドレスと合言葉を返す）・`Stop`・`Info`（起動せずに状態）。`localruntime.Service` を呼ぶ（導入・重み・非対応の拒否は他のランタイムと同じエラー。文面にしたのが `llamaserver.Explain`）。`llmlocal.Service` が `SetManaged` で持ち、`localllm.WithManaged` でバックエンドへ、`llmmodels.Options.LocalManaged` でモデル一覧へ、`BeforeGeneration`（生成の前の `Prepare` のフックとワークフロー実行）で停止へ結び、`SetGate` で GPU の調停へ結ぶ（`app/services.go`・`app/gpuwire/gpuwire.go`）。
 - **起動の理由**: ローカルランタイムの状態（`get_local_runtime_status`）の `started_by` が、動いているサーバーを何が起動したかを返す（`autostart`: アプリ起動時の自動起動、`on_demand`: 最初の呼び出し（LLM など）による遅延起動、`manual`: 画面・MCP の起動）。自動起動は既定オフ。
 - `gpufree.Guard.MakeRoom` を、声の `Before` と LLM の起動で共有する（`irodoriwire.Guard`）。
 

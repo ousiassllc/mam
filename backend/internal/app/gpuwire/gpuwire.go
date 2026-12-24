@@ -51,16 +51,20 @@ func Wire(d Deps, o *localbackends.Options) (release func(ctx context.Context, e
 	return release
 }
 
-// Release makes the local LLM give the GPU back before a generation on an endpoint (baseURL gives its address). A server of mam
-// that stays on the GPU stops a generation that runs on this PC before it starts; every other failure only costs memory.
+// Release makes the local LLM give the GPU back before a generation on an endpoint of this PC (baseURL gives its address). A
+// generation on another PC leaves it alone: it does not use this GPU, and a call of the LLM may be running. A server of mam
+// that stays on the GPU stops the generation before it starts; every other failure only costs memory.
 func Release(llm LLM, baseURL func(endpoint string) string, logger *slog.Logger) func(context.Context, string) error {
 	return func(ctx context.Context, endpoint string) error {
+		if !localcfg.OnThisGPU(baseURL(endpoint)) {
+			return nil
+		}
 		err := llm.BeforeGeneration(ctx)
 		if err == nil {
 			return nil
 		}
 		var held *gpugate.ReleaseError
-		if errors.As(err, &held) && localcfg.OnThisGPU(baseURL(endpoint)) {
+		if errors.As(err, &held) {
 			return err
 		}
 		logger.Warn("unloading the local LLM failed; generating anyway", "err", err)
