@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -34,7 +35,12 @@ func Page(svc *service.Services) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
-		d, err := data(c, svc.Variants, id)
+		// choose=1 is the estimate panel's selection: nothing checked then means no pattern, not every one.
+		var chosen []string
+		if c.Query("choose") != "" {
+			chosen = append([]string{}, c.QueryArray("variant_id")...)
+		}
+		d, err := data(c, svc.Variants, id, chosen)
 		if err != nil {
 			fail(c, err)
 			return
@@ -77,7 +83,7 @@ func Generate(svc *service.Services) gin.HandlerFunc {
 // Confirm starts the generation of the estimate of the form's token (POST /projects/:id/variants/confirm).
 func Confirm(svc *service.Services) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		_, err := svc.Variants.Confirm(c.Request.Context(), c.Param("id"), c.PostForm("token"))
+		_, err := svc.Variants.Confirm(c.Request.Context(), c.Param("id"), c.PostFormArray("variant_id"), c.PostForm("token"))
 		answer(c, svc.Variants, err)
 	}
 }
@@ -113,26 +119,39 @@ func Export(svc *service.Services) gin.HandlerFunc {
 	}
 }
 
-// data is the view and, when a pattern waits for the confirmation, its estimate.
-func data(c *gin.Context, svc *variantsvc.Service, id string) (variants.Data, error) {
+// data is the view and, when a pattern waits for the confirmation, its estimate of the patterns chosen (nil: every one).
+func data(c *gin.Context, svc *variantsvc.Service, id string, chosen []string) (variants.Data, error) {
 	view, err := svc.View(c.Request.Context(), id)
 	if err != nil {
 		return variants.Data{}, err
 	}
 	d := pageData(view)
-	for _, item := range view.Items {
-		if item.Phase != variantsvc.PhaseEstimate && item.Phase != variantsvc.PhasePlanning {
-			continue
-		}
-		e, err := svc.Estimate(c.Request.Context(), view.ProjectID)
-		if errors.Is(err, variantsvc.ErrUnavailable) {
-			return d, nil
-		}
-		// A local plan costs nothing and needs no confirmation: the panel would ask for one.
-		if err == nil && (!e.Free() || e.OverBudget != "") {
-			d.Estimate = estimateData(e)
-		}
+	if len(view.Items) == 0 {
+		return d, nil
+	}
+	e, err := svc.Estimate(c.Request.Context(), view.ProjectID, chosen)
+	var refusal *variantsvc.Refusal
+	if errors.As(err, &refusal) && refusal.Invalid { // a chosen pattern was confirmed meanwhile
+		chosen = nil
+		e, err = svc.Estimate(c.Request.Context(), view.ProjectID, nil)
+	}
+	if errors.Is(err, variantsvc.ErrUnavailable) {
+		return d, nil
+	}
+	if err != nil {
 		return d, err
+	}
+	// A local plan costs nothing and needs no confirmation: the panel would ask for one.
+	paid := e.OverBudget != ""
+	for _, l := range e.Lines {
+		paid = paid || !l.Failed && (l.USD > 0 || l.Unknown)
+		d.Busy = d.Busy || l.Included && !l.Planned
+	}
+	if paid {
+		d.Estimate = estimateData(e)
+		if chosen != nil {
+			d.Selection = url.Values{"choose": {"1"}, "variant_id": chosen}.Encode()
+		}
 	}
 	return d, nil
 }
@@ -152,7 +171,10 @@ func pageData(v variantsvc.View) variants.Data {
 func estimateData(e variantsvc.Estimate) *variants.Estimate {
 	d := &variants.Estimate{TotalUSD: e.TotalUSD, Unknown: e.Unknown, Ready: e.Ready, AvailableUSD: e.AvailableUSD, OverBudget: e.OverBudget, Token: e.Token}
 	for _, l := range e.Lines {
-		d.Lines = append(d.Lines, variants.EstimateLine{Label: l.Label, Planned: l.Planned, Shots: l.Shots, Takes: l.Takes, USD: l.USD, Unknown: l.Unknown})
+		d.Lines = append(d.Lines, variants.EstimateLine{
+			VariantID: l.VariantID, Label: l.Label, Angle: l.Angle, Earlier: l.Earlier, Included: l.Included, Failed: l.Failed,
+			Planned: l.Planned, Shots: l.Shots, Takes: l.Takes, USD: l.USD, AudioUSD: l.AudioUSD, Unknown: l.Unknown,
+		})
 	}
 	return d
 }
@@ -163,7 +185,7 @@ func answer(c *gin.Context, svc *variantsvc.Service, err error) {
 		fail(c, err)
 		return
 	}
-	d, err := data(c, svc, c.Param("id"))
+	d, err := data(c, svc, c.Param("id"), nil)
 	if err != nil {
 		fail(c, err)
 		return

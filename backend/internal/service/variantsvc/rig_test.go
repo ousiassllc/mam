@@ -22,6 +22,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
 	"github.com/ousiassllc/mam/backend/internal/repository/testdb"
+	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 )
 
@@ -53,7 +54,7 @@ func (l *fakeLLM) Complete(_ context.Context, agent llm.Agent, req llm.Request) 
 		}
 	case agent == llm.AgentWriter:
 		l.prompts = append(l.prompts, req.User)
-		text = `{"title":"脚本","scenes":[{"title":"朝","description":"光が差す"}]}`
+		text = `{"title":"脚本","scenes":[{"title":"朝","description":"光が差す","dialogue":["美咲: おはよう"]}]}`
 	case agent == llm.AgentDirector:
 		text = `{"scenes":[{"title":"S1","shots":[{"objective":"o1","duration_seconds":5},{"objective":"o2","duration_seconds":5}]}]}`
 	case agent == llm.AgentStoryboard:
@@ -138,6 +139,8 @@ type rig struct {
 	orch     *orchestrator.Orchestrator
 	svc      *variantsvc.Service
 	exported []string
+	failed   map[string]bool // the Projects whose planning stopped
+	audio    func(context.Context, string, audiosettings.Video) (float64, error)
 }
 
 // newRig wires the rig; local makes every model of the settings one of this PC (free).
@@ -145,7 +148,7 @@ func newRig(t *testing.T, local bool) *rig {
 	t.Helper()
 	db := testdb.Open(t)
 	r := &rig{
-		t: t, ctx: context.Background(), db: db, assets: t.TempDir(), projects: repository.NewProjectRepository(db), plans: repository.NewPlanRepository(db), jobs: &planJobs{},
+		t: t, failed: map[string]bool{}, ctx: context.Background(), db: db, assets: t.TempDir(), projects: repository.NewProjectRepository(db), plans: repository.NewPlanRepository(db), jobs: &planJobs{},
 		llm: &fakeLLM{angles: [][]string{{pattern("朝の習慣", "光"), pattern("成分の物語", "一滴"), pattern("夜の対比", "鏡")}}},
 	}
 	r.gen = &fakeGen{gens: repository.NewGenerationRepository(db), jobs: repository.NewJobRepository(db)}
@@ -160,6 +163,13 @@ func newRig(t *testing.T, local bool) *rig {
 	gate.SetGenerator(r.gen, func() modeladapter.Config { return cfg })
 	r.svc = variantsvc.New(variantsvc.Deps{
 		DB: db, LLM: r.llm, Gate: gate, AssetsDir: r.assets,
+		Planning: func(id string) bool { return !r.failed[id] },
+		Audio: func(ctx context.Context, id string, v audiosettings.Video) (float64, error) {
+			if r.audio == nil {
+				return 0, nil
+			}
+			return r.audio(ctx, id, v)
+		},
 		Kick:   func(ctx context.Context, id string) { require.NoError(t, r.orch.Kick(ctx, id)) },
 		Export: func(_ context.Context, id string) error { r.exported = append(r.exported, id); return nil },
 	})

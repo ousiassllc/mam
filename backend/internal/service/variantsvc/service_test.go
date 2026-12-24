@@ -75,19 +75,19 @@ func TestGenerate_PaidSelectedPatternStartsOnlyAfterTheEstimateIsConfirmed(t *te
 	assert.Equal(t, 1, r.count(`SELECT COUNT(*) FROM product p JOIN asset a ON a.id = p.geometry_reference_asset_id WHERE p.project_id = ?1 AND a.project_id = ?1`, child))
 	assert.Equal(t, 1, r.count(`SELECT COUNT(*) FROM brief WHERE project_id = ? AND json_extract(content, '$.subject') = '美容液'`, child))
 
-	e, err := r.svc.Estimate(r.ctx, id)
+	e, err := r.svc.Estimate(r.ctx, id, nil)
 	require.NoError(t, err)
 	require.True(t, e.Ready)
 	assert.Positive(t, e.TotalUSD)
 	require.Len(t, e.Lines, 1)
 
-	_, err = r.svc.Confirm(r.ctx, id, "stale")
+	_, err = r.svc.Confirm(r.ctx, id, nil, "stale")
 	var refusal *variantsvc.Refusal
 	require.ErrorAs(t, err, &refusal)
 	r.run()
 	assert.Empty(t, r.gen.started())
 
-	_, err = r.svc.Confirm(r.ctx, id, e.Token)
+	_, err = r.svc.Confirm(r.ctx, id, nil, e.Token)
 	require.NoError(t, err)
 	r.run()
 	require.Len(t, r.gen.started(), 2)
@@ -101,25 +101,25 @@ func TestConfirm_TheTotalOfThePatternsIsHeldToTheSourceBudget(t *testing.T) {
 	_, err := r.svc.Generate(r.ctx, id, nil, false)
 	require.NoError(t, err)
 	r.run()
-	e, err := r.svc.Estimate(r.ctx, id)
+	e, err := r.svc.Estimate(r.ctx, id, nil)
 	require.NoError(t, err)
 	require.Len(t, e.Lines, 3)
 
 	// Each pattern fits the ceiling alone; the three together do not.
 	r.exec(`UPDATE project SET project_budget_ceiling = ? WHERE id = ?`, e.Lines[0].USD*2, id)
-	over, err := r.svc.Estimate(r.ctx, id)
+	over, err := r.svc.Estimate(r.ctx, id, nil)
 	require.NoError(t, err)
 	assert.NotEmpty(t, over.OverBudget)
-	_, err = r.svc.Confirm(r.ctx, id, over.Token)
+	_, err = r.svc.Confirm(r.ctx, id, nil, over.Token)
 	require.Error(t, err)
 	r.run()
 	assert.Empty(t, r.gen.started())
 
 	ceiling := e.TotalUSD + 3
 	r.exec(`UPDATE project SET project_budget_ceiling = ? WHERE id = ?`, ceiling, id)
-	fits, err := r.svc.Estimate(r.ctx, id)
+	fits, err := r.svc.Estimate(r.ctx, id, nil)
 	require.NoError(t, err)
-	_, err = r.svc.Confirm(r.ctx, id, fits.Token)
+	_, err = r.svc.Confirm(r.ctx, id, nil, fits.Token)
 	require.NoError(t, err)
 	var given float64
 	require.NoError(t, r.db.Reader().QueryRow(`SELECT SUM(project_budget_ceiling) FROM project WHERE id <> ?`, id).Scan(&given))

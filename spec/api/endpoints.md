@@ -334,10 +334,10 @@ M2 の入出力契約（Issue #15）:
 
 | Method | Path | 説明 |
 |--------|------|------|
-| GET | `/projects/:id/variants` | 「複数案」の画面（`HX-Request` はフラグメント）。案を並べ、確認を待つ有料の案があれば合計見積もりを出す。variant Project の ID では元の Project の一覧 |
+| GET | `/projects/:id/variants` | 「複数案」の画面（`HX-Request` はフラグメント）。案を並べ、確認を待つ有料の案があれば合計見積もりを出す。`choose=1&variant_id=…` はその案だけを合計に含める（`variant_id` が無ければどれも含めない）。variant Project の ID では元の Project の一覧 |
 | POST | `/projects/:id/variants` | 提案。`count`（2〜5、省略は 3） |
 | POST | `/projects/:id/variants/generate` | `mode=selected` は `variant_id`（複数可）の案だけ、`mode=all` は全案を提出セットとして生成。選択が無い `selected` は 422 |
-| POST | `/projects/:id/variants/confirm` | `token`（表示した見積もり）で有料の生成を始める。見積もりが変わった・予算上限超過は 409 |
+| POST | `/projects/:id/variants/confirm` | `token`（表示した見積もり）と含めた案の `variant_id`（複数可）で有料の生成を始める。見積もりが変わった・予算上限超過は 409 |
 | GET | `/projects/:id/variants/export.zip` | 提出セットの ZIP。書き出し済みの案が無ければ 409 |
 | GET | `/projects/:id/variants/:variantId/thumbnail` | 案の動画の最初のフレーム（JPEG）。無ければ 404 |
 

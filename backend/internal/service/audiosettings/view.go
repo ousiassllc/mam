@@ -137,7 +137,7 @@ func (v View) MissingRelayKey() string {
 const UnreadableMessage = "設定ファイル（audio.json）を読めません。壊れていれば、直すか削除してください（削除すると、声は ElevenLabs・口パクは Sync Labs の既定に戻ります）"
 
 func (s *Service) configured(provider string) (bool, error) {
-	if s.keys == nil {
+	if s == nil || s.keys == nil {
 		return false, nil
 	}
 	ok, err := s.keys.Configured(provider)

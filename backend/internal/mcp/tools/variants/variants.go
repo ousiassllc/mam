@@ -34,10 +34,10 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 		"案を選んで生成する。variant_ids を省くと全案。案ごとに別の Project を作って Scene / Shot を計画し、費用がかかる（単価不明を含む）ときは get_variant_estimate → confirm_variant_estimate のあとで生成が始まる。ローカルだけならそのまま始まり GPU は 1 件ずつ使う。export=true は提出セット（各案は READY になると自動で書き出す）。選ばなかった案は何も作らない / Generate the chosen patterns.",
 		h.generate)
 	mcpkit.Read(r, "get_variant_estimate",
-		"確認を待っている案の合計見積もり（Reference Pack と全 Take の最大額。音声は含まない）と予算上限との照合。ready=false の間は計画中の案がある / Combined estimate of the chosen patterns.",
+		"確認を待っている案（以前の提案の案も含む）の合計見積もり（Reference Pack と全 Take の最大額と、有料の音声の概算）と予算上限との照合。variant_ids で合計に含める案を選ぶ（省くと全部）。計画に失敗した案は含まない。ready=false の間は計画中の案がある / Combined estimate of the chosen patterns.",
 		h.estimate)
 	mcpkit.Write(r, "confirm_variant_estimate",
-		"get_variant_estimate の token を渡して有料の生成を始める。見積もりが変わっていた・計画中の案がある・予算上限を超えるときは conflict。利用者に total_usd と unknown を伝えて同意を得てから呼ぶこと / Confirm the estimate and start the paid generation.",
+		"get_variant_estimate の token と同じ variant_ids を渡して有料の生成を始める。見積もりが変わっていた・計画中の案がある・予算上限を超えるときは conflict。利用者に total_usd と unknown を伝えて同意を得てから呼ぶこと / Confirm the estimate and start the paid generation.",
 		h.confirm)
 	mcpkit.Read(r, "export_variant_submission",
 		"提出セットの ZIP のダウンロード URL を発行する（15 分有効）。ZIP は案ごとの A/video.*・A/thumbnail.jpg・A/memo.md（切り口とフックの説明）と patterns.csv（UTF-8 BOM つき）。書き出し済みの動画が無い案は skipped / Download URL of the submission ZIP.",
@@ -62,10 +62,17 @@ type GenerateInput struct {
 	Export     bool     `json:"export,omitempty" jsonschema:"true で提出セット（READY になった案を自動で書き出す）"`
 }
 
+// EstimateInput is which waiting patterns to estimate.
+type EstimateInput struct {
+	ProjectID  string   `json:"project_id"`
+	VariantIDs []string `json:"variant_ids,omitempty" jsonschema:"合計に含める案の variant_id。省くと確認を待つ全案"`
+}
+
 // ConfirmInput is the estimate being confirmed.
 type ConfirmInput struct {
-	ProjectID string `json:"project_id"`
-	Token     string `json:"token" jsonschema:"get_variant_estimate が返した token"`
+	ProjectID  string   `json:"project_id"`
+	VariantIDs []string `json:"variant_ids,omitempty" jsonschema:"get_variant_estimate に渡したものと同じ variant_id"`
+	Token      string   `json:"token" jsonschema:"get_variant_estimate が返した token"`
 }
 
 // ExportOutput is the download of the submission set.
@@ -90,13 +97,13 @@ func (h handlers) generate(ctx context.Context, in GenerateInput) (variantsvc.Vi
 	return out, serviceError(err)
 }
 
-func (h handlers) estimate(ctx context.Context, in ProjectInput) (variantsvc.Estimate, error) {
-	out, err := h.svc.Estimate(ctx, in.ProjectID)
+func (h handlers) estimate(ctx context.Context, in EstimateInput) (variantsvc.Estimate, error) {
+	out, err := h.svc.Estimate(ctx, in.ProjectID, in.VariantIDs)
 	return out, serviceError(err)
 }
 
 func (h handlers) confirm(ctx context.Context, in ConfirmInput) (variantsvc.View, error) {
-	out, err := h.svc.Confirm(ctx, in.ProjectID, in.Token)
+	out, err := h.svc.Confirm(ctx, in.ProjectID, in.VariantIDs, in.Token)
 	return out, serviceError(err)
 }
 

@@ -20,6 +20,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
 	"github.com/ousiassllc/mam/backend/internal/repository/variantrepo"
+	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 )
 
 // Errors of the use case.
@@ -53,6 +54,8 @@ type Deps struct {
 	LLM llm.Completer
 	// Gate is the automatic start of the generation: its plan prices the variants. Nil or off: nothing can be generated.
 	Gate *genstage.Gate
+	// Audio approximates the paid audio of a variant Project's video. Nil: no audio is produced.
+	Audio func(ctx context.Context, projectID string, v audiosettings.Video) (float64, error)
 	// Kick lets the AUTO pipeline look at a Project.
 	Kick func(ctx context.Context, projectID string)
 	// Planning reports whether the plan job of a Project is queued or running, so that a planning that failed is shown as stopped.
@@ -79,6 +82,7 @@ type Service struct {
 	brands   *repository.BrandRepository
 	gens     *repository.GenerationRepository
 	editors  *repository.EditorRepository
+	policies *repository.PolicyRepository
 	jobs     *repository.JobRepository
 	launches *genapprovalrepo.Repository
 }
@@ -91,7 +95,7 @@ func New(d Deps) *Service {
 	return &Service{
 		d: d, repo: variantrepo.New(d.DB), projects: repository.NewProjectRepository(d.DB), plans: repository.NewPlanRepository(d.DB),
 		brands: repository.NewBrandRepository(d.DB), gens: repository.NewGenerationRepository(d.DB), editors: repository.NewEditorRepository(d.DB),
-		jobs: repository.NewJobRepository(d.DB), launches: genapprovalrepo.New(d.DB),
+		policies: repository.NewPolicyRepository(d.DB), jobs: repository.NewJobRepository(d.DB), launches: genapprovalrepo.New(d.DB),
 	}
 }
 

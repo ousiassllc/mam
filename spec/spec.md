@@ -961,7 +961,7 @@ Branch作成時ではなく分岐点（Branch Point）のWorld StateをSnapshot�
 
 1 つの Project の中に案を持つ形（Branch の `branch_id` を使う形）を採らない理由: 企画の状態が Project 単位に固定されているため。`project.state`（§22）は 1 つ、Script は `(project_id, version_number)` の 1 本の履歴で、Orchestrator の計画の段・自動の生成開始（`generation_launch`）・確認カード・AI Editor の自動の Rough Cut → 音声 → Final QC・Export は、どれもトランク（`branch_id` が NULL）だけを見る。案を Project 内に置くには、これら全部を案ごとに分けることになる。Project を分ければ既存のパイプライン・予算上限・キャンセル・バンドルがそのまま使える。代わりに、素材・Brand 制約の**コピーは生成を選んだ時点のもの**で、あとの元 Project の変更は同期しない。
 
-variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・Brand 制約をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
+variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・Brand 制約・Quality / Cost Policy の上書き（Max retries・最低スコアなど）・クローンした声（`voice_clone`）をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
 
 ### 提案
 
@@ -974,9 +974,14 @@ variant Project は、元の Project の確認レベル・Production Template・
 
 - **選んだ案だけ生成**: 選んだ案の variant Project を作って進める。ほかの案は何も作らない。
 - **全案を生成して書き出す（提出セット）**: 全案を同じように進め、各 Project が READY になったら Brief の既定の書き出し条件で自動で書き出す（書き出しの失敗は案に表示し、もう一度生成を選ぶと再試行する）。
-- **費用の確認**: variant Project は Scene / Shot の計画まで進み、生成の開始の前で止まる。**有料（単価不明を含む）の案は、確認を待つ全案の合計見積もり**（Reference Pack と全 Take の最大額。§4.3 の `genplan` と同じ計算。音声と LLM の費用は含まない）を示し、利用者が確認してから始める。全案の計画が終わるまで確認できず、確認の前に見積もりが変われば取り直す。**AUTO MODE の「選ぶことが同意」（§4.3）の例外**で、確認レベルが FULL AUTO でも確認する。
-- **ローカル（0 USD）の案は確認を求めない**。生成は GPU の直列キュー（`gpugate`、[`architecture/local-models.md`](architecture/local-models.md)）に順番に積まれ、案ごとに GPU とジョブの順番待ちの数を表示する。
-- **予算上限**: 合計見積もりは元の Project の Project 予算上限の残り（使用済みと、確認済みの案に割り当てた額を引いた値）と照合し、Shot ごとの最大額は Shot 予算上限と照合する。超えるときは始めない。確認した案の variant Project の予算上限は「その案の見積もり＋残りの均等割り」にするので、**全案の合計が元の上限を超えない**。
+- **費用の確認**: variant Project は Scene / Shot の計画まで進み、生成の開始の前で止まる。**有料（単価不明を含む）の案は、合計見積もり**（Reference Pack と全 Take の最大額。§4.3 の `genplan` と同じ計算に、有料の音声の概算を足す。LLM の費用は含まない）を示し、利用者が確認してから始める。
+  - **確認を待つ対象**: 生成を選んでまだ確認していない案は、**最新の提案に限らず、元の Project のすべての提案の分**。もう一度提案しても、前の提案で選んだ案は「以前の提案」として見積もりに残り、確認できる（画面の比較の一覧は最新の提案だけ）。
+  - **対象を選ぶ**: 見積もりと確認は対象の案（`variant_id`。省くと全部）を指定でき、token はその集合だけに発行する。予算上限を超えるときは含める案を減らして確認する。外した案は何も生成せず、確認待ちのまま残る（費用はかからない）。
+  - **計画に失敗した案**は合計にも完了の判定にも入れない（生成をもう一度選ぶと再試行する。以前の提案の案は再試行できない）。
+  - 含めた案の計画がすべて終わるまで確認できず、確認の前に見積もりが変われば取り直す。
+  - **有料の音声**: 映像がローカル（0 USD）でも、声が ElevenLabs・中継（fal・Replicate・OpenRouter）、または効果音・BGM・Lip Sync が有料のプロバイダーで API キーが登録されていれば、0 USD とは扱わず確認を求める。金額は概算（脚本のセリフの文字数の音声合成と、Quality Policy が作る各レイヤーを動画の長さ分。保存した声の設定と、クラウドへの切り替えの設定に従う）。声に必要なキーが無ければ音声の工程が何も呼ばずに止まるので 0 とする。**AUTO MODE の「選ぶことが同意」（§4.3）の例外**で、確認レベルが FULL AUTO でも確認する。
+- **費用が 0 USD（映像も音声もローカル）の案は確認を求めない**。生成は GPU の直列キュー（`gpugate`、[`architecture/local-models.md`](architecture/local-models.md)）に順番に積まれ、案ごとに GPU とジョブの順番待ちの数を表示する。
+- **予算上限**: 合計見積もりは元の Project の Project 予算上限の残り（使用済みと、確認済みの案の分を引いた値。確認済みの案は割り当てた額、完成した案〔READY / EXPORTED〕は実際に使った額で数える）と照合し、Shot ごとの最大額は Shot 予算上限と照合する。超えるときは始めない。確認した案の variant Project の予算上限は「その案の見積もり＋残りの均等割り」にするので、**全案の合計が元の上限を超えない**。0 USD の案の予算上限は 0 にし、残りを割り当てない（あとで有料のモデルに変えるときは、その Project の予算上限を上げる）。完成した案を作り直すと、その案の予算上限の範囲で使うため、空いた分をほかの案に割り当てた後は合計が元の上限を超えうる。
 
 ### 確認レベルとの関係
 

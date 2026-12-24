@@ -4,6 +4,7 @@ package variants
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -18,6 +19,8 @@ type Data struct {
 	Busy     bool
 	Items    []Item
 	Estimate *Estimate
+	// Selection is the query of the patterns the user chose for the estimate ("": every one), so that a reload keeps it.
+	Selection string
 }
 
 // Item is one pattern as the page shows it.
@@ -60,11 +63,12 @@ type Estimate struct {
 
 // EstimateLine is the estimate of one of them.
 type EstimateLine struct {
-	Label        string
-	Planned      bool
-	Shots, Takes int
-	USD          float64
-	Unknown      bool
+	VariantID, Label, Angle   string
+	Earlier, Included, Failed bool
+	Planned                   bool
+	Shots, Takes              int
+	USD, AudioUSD             float64
+	Unknown                   bool
 }
 
 func url(d Data, segments ...string) string {
@@ -117,10 +121,39 @@ func costText(usd float64, unknown bool) string {
 }
 
 func lineText(l EstimateLine) string {
-	if !l.Planned {
-		return "案 " + l.Label + ": 計画中"
+	name := "案 " + l.Label
+	if l.Earlier {
+		name += "（以前の提案: " + l.Angle + "）"
 	}
-	return fmt.Sprintf("案 %s: %d Shot / 最大 %d Take / %s", l.Label, l.Shots, l.Takes, costText(l.USD, l.Unknown))
+	switch {
+	case l.Failed:
+		return name + ": 計画に失敗（合計に含みません）"
+	case !l.Planned:
+		return name + ": 計画中"
+	}
+	s := fmt.Sprintf("%s: %d Shot / 最大 %d Take / %s", name, l.Shots, l.Takes, costText(l.USD, l.Unknown))
+	if l.AudioUSD > 0 {
+		s += "（うち音声の概算 " + costText(l.AudioUSD, false) + "）"
+	}
+	return s
+}
+
+// reloadURL is the page as it is shown.
+func reloadURL(d Data) string {
+	if d.Selection == "" {
+		return url(d)
+	}
+	return url(d) + "?" + d.Selection
+}
+
+// anyIncluded reports whether the estimate holds a pattern.
+func anyIncluded(e *Estimate) bool {
+	return slices.ContainsFunc(e.Lines, func(l EstimateLine) bool { return l.Included })
+}
+
+// anyWaiting reports whether a line can still be confirmed (not every one of them failed to plan).
+func anyWaiting(e *Estimate) bool {
+	return slices.ContainsFunc(e.Lines, func(l EstimateLine) bool { return !l.Failed })
 }
 
 func exported(d Data) bool {
