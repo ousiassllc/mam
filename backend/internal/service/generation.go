@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 	"github.com/ousiassllc/mam/backend/internal/textutil"
 )
 
@@ -87,7 +88,7 @@ func (s *GenerationService) Shot(ctx context.Context, shotID string) (ShotFragme
 	if frame, ok := ref.Shot.Storyboard(); ok {
 		view.Storyboard = &frame
 	}
-	if err := s.takeActions.mark(ctx, ref.ProjectID, []*ShotView{&view}); err != nil {
+	if err := s.takeActions.Mark(ctx, ref.ProjectID, []takeactions.Shot{{Shot: view.Shot, Takes: view.Takes, Marks: &view.Marks}}); err != nil {
 		return ShotFragment{}, err
 	}
 	return ShotFragment{ProjectID: ref.ProjectID, ShotView: view}, nil

@@ -289,6 +289,9 @@ func (j *Jobs) live(ctx context.Context, e *entry) (_ JobStatus, gone bool, _ er
 	return st, false, nil
 }
 
+// queuedMessage is the message of a job that no worker has taken yet.
+const queuedMessage = "順番待ちです（ほかのジョブが終わると始まります）"
+
 // applyRow lets the job table override the probe where it knows better: a queued, running or failed
 // row decides (a failed row has the reason), a succeeded row decides only when no Probe reads the work.
 // failureOf is the common error a failed job row kept (apperr.Error.Marshal), nil when it kept none.
@@ -296,8 +299,9 @@ func failureOf(info string) *apperr.View { return apperr.ViewOf(info, apperr.Lan
 
 func applyRow(st *JobStatus, row domain.Job, probed bool) {
 	switch row.Status {
-	case domain.JobQueued:
-		st.State = JobQueued
+	case domain.JobQueued: // no handler runs: what the Probe says of a running call does not apply
+		st.State, st.Message = JobQueued, queuedMessage
+		st.Steps, st.Activity, st.WaitingGPU = nil, nil, false
 	case domain.JobRunning:
 		st.State = JobRunning
 	case domain.JobFailed:

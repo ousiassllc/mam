@@ -34,7 +34,7 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 		"Shot の Reference Pack を（再）生成する。job_id を返す / (Re)build the Reference Pack of a Shot.",
 		buildPack(r, svc.Generation), mcpkit.OpenWorld())
 	mcpkit.Write(r, "cancel_shot_generation",
-		"Shot の実行中・順番待ちの生成（generate_shot・generate_shot_candidates・build_reference_pack など）を 1 件だけ取り消す。ComfyUI のそのジョブを ID 指定で止め、Shot を PLANNING に戻す。ほかの Shot のジョブは動き続ける。できた Take は残る。取り消せる生成が無ければ conflict / Cancel the running or queued generation of one Shot.",
+		"Shot の実行中・順番待ちの生成・Repair（generate_shot・generate_shot_candidates・build_reference_pack・repair_take など）を、その Shot の分だけ取り消す。ComfyUI のそのジョブを ID 指定で止め、Shot を PLANNING に戻す。ほかの Shot のジョブは動き続ける。できた Take は残る。取り消せるジョブが無ければ conflict / Cancel the running or queued generation or repair of one Shot.",
 		cancelGeneration(svc.Generation))
 	mcpkit.Write(r, "propose_continue",
 		"完了した Shot の続きの展開候補を、チャットの質問カードとして提案する（同期。confirm_continue で答える）/ Propose how to continue after a completed Shot.",

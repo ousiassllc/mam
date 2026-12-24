@@ -37,7 +37,7 @@ func TestGate_OneRunsAndTheNextIsReportedAsWaiting(t *testing.T) {
 func TestGate_LeaseAndGenerationExcludeEachOther(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		g := gpugate.New(1)
-		release, err := g.Lease(t.Context(), nil)
+		release, err := g.Lease(t.Context(), "", nil)
 		require.NoError(t, err)
 		gen := g.Enter("s")
 		var running, leased bool
@@ -46,7 +46,7 @@ func TestGate_LeaseAndGenerationExcludeEachOther(t *testing.T) {
 		assert.False(t, running, "the LLM call in flight is not cut under")
 
 		go func() {
-			done, err := g.Lease(t.Context(), nil)
+			done, err := g.Lease(t.Context(), "", nil)
 			if err == nil {
 				leased = true
 				done()
@@ -101,5 +101,22 @@ func TestGate_BlockHoldsGrantsBack(t *testing.T) {
 		synctest.Wait()
 		assert.True(t, running)
 		a.Leave()
+	})
+}
+
+// An owner whose Lease waits for a generation is waiting for the GPU until it gets the lease or gives up.
+func TestLease_TheOwnerIsWaitingWhileItWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		g := gpugate.New(1)
+		ticket := g.Enter("other")
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() { _, _ = g.Lease(ctx, "shot", nil) }()
+		synctest.Wait()
+		assert.True(t, g.Waiting("shot"))
+
+		cancel()
+		synctest.Wait()
+		assert.False(t, g.Waiting("shot"))
+		ticket.Leave()
 	})
 }

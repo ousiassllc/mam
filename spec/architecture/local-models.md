@@ -253,14 +253,15 @@ openai-compat:lmstudio/flux-schnell
 
 - **`max_concurrency` との関係（決定）**: GPU の上限が優先する。`max_concurrency` を上げても、この PC の接続先は同時に 1 件しか実行しない（値は残り、他の PC の接続先では従来どおり効く）。
 - 枠待ちは呼び出しの順（先着）。待っている時間は、生成時間の上限・呼び出しのタイムアウトに数えない。
-- **順番待ちの表示**: 待っている Shot は `get_job` が `state: queued`・`waiting_for_gpu: true`、Shot の進捗が「GPU の順番待ちです」、Shot カードが「GPU 順番待ち」。
+- **順番待ちの表示**: 待っている Shot は `get_job` が `state: queued`・`waiting_for_gpu: true`、Shot の進捗が「GPU の順番待ちです」、Shot カードが「GPU 順番待ち」。管理するローカル LLM の呼び出し（Art Director・Prompt Planner など）が生成の終わりを待っている間も同じ（`Gate.Lease` が待っている持ち主を記録する）。
+- **ジョブの順番待ち**: 生成・Repair のジョブがまだワーカーに取られていない Shot は、`get_job` が `state: queued`（`waiting_for_gpu` なし）、Shot カードが「順番待ち」。待ちのバッジは 3 秒ごとにカードを読み直し、待ちが終われば実行中の表示に変わる。
 - 枠を待つ生成も「ローカル生成が進行中」と数え、その間は管理するローカル LLM を起動・呼び出ししない（[local-llm.md](local-llm.md) §10.3）。
 
 ### 4.13 応答不能の検知・自動再起動・取り消し（Issue #1299）
 
 - **応答不能**: ComfyUI のジョブへの要求（画像のアップロード・`POST /prompt`・`/history`・`/view` のヘッダー）に、`unresponsive_seconds`（既定 300 秒）のあいだ一度も応答が無ければ `localcfg.UnresponsiveError`（エラーコード `comfyui_unresponsive`）。WebSocket でそのジョブのメッセージが届いていれば応答があるとみなす。「進み具合が止まった」（`timeout_seconds`）とは別の判定で、再試行・ブレーカー・同じ接続先の代替モデルは使わない。ジョブは失敗し、Shot は `PLANNING` に戻り、理由は `get_job` とチャットに出る。
-- **自動再起動**: 同梱の ComfyUI が応答不能で、プロセスが動いていれば、停止 → 起動 → `/system_stats` の確認をする（`modelmanager.RecoverEngine`）。その間は GPU の実行枠を出さない。結果はエンジンの状態の `recovery`（`state`: `restarting` / `succeeded` / `failed`、`at`、`error`）とモデルマネージャーの画面に出る。外部の ComfyUI は再起動しない。
-- **取り消し**: Shot の生成（生成・候補・Reference Pack）は 1 件ずつ取り消せる（MCP `cancel_shot_generation`、Shot カードの「生成を取り消す」、`POST /shots/:id/generate/cancel`）。順番待ち・実行中のどちらでもよい。実行中の呼び出しは context を打ち切り、ComfyUI のそのジョブ（`prompt_id`）だけを上の「取り消し」の手順で止める。ジョブは `failed`（理由「利用者が取り消しました」、`get_job` は `cancelled`）、Shot は `PLANNING`。できた Take は残る。
+- **自動再起動**: 同梱の ComfyUI が応答不能で、プロセスが動いていれば、停止 → 起動 → `/system_stats` の確認をする（`app/gpuwire/gpuwire.go` の `gpuwire.restart` が `recovery.Restarter.Run` を呼ぶ）。その間は GPU の実行枠を出さない。結果はエンジンの状態の `recovery`（`state`: `restarting` / `succeeded` / `failed`、`at`、`error`）とモデルマネージャーの画面に出る。外部の ComfyUI は再起動しない。
+- **取り消し**: Shot の生成（生成・候補・Reference Pack）と Repair は Shot 単位で取り消せる（MCP `cancel_shot_generation`、Shot カードの「生成を取り消す」（Repair 中は「Repair を取り消す」）、`POST /shots/:id/generate/cancel`）。順番待ち・実行中のどちらでもよい。実行中の呼び出しは context を打ち切り、ComfyUI のそのジョブ（`prompt_id`）だけを上の「取り消し」の手順で止める。ジョブは `failed`（理由「利用者が取り消しました」、`get_job` は `cancelled`。Take ができたあとの取り消しでも同じ）、Shot は `PLANNING`。できた Take は残る。アプリの終了で打ち切るときは、ComfyUI の取り消しを 1 回だけ送り（最長 3 秒）、止まったことの確認はしない。
 
 ## 5. 接続テスト
 

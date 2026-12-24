@@ -52,15 +52,12 @@ func shotProbe(gen *service.GenerationService) mcpkit.Probe {
 		p := mcpkit.Progress{Done: len(fresh), Result: map[string]any{"shot_id": job.Target, "shot_state": string(frag.State), "take_ids": fresh}}
 		switch frag.State {
 		case domain.ShotGenerating:
-			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Take を生成しています", runningSteps(job.Target)
+			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Take を生成しています", RunningSteps(job.Target)
 			p.Activity = liveness.ByOwner(job.Target)
-			if gpugate.Default.Waiting(job.Target) {
-				p.WaitingGPU, p.Message = true, WaitingGPUMessage
-			}
 		case domain.ShotJudging:
 			p.State, p.Message = mcpkit.JobRunning, "AI Video Judge が判定しています"
 		case domain.ShotRepairing:
-			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Repair しています", runningSteps(job.Target)
+			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Repair しています", RunningSteps(job.Target)
 			p.Activity = liveness.ByOwner(job.Target)
 		case domain.ShotPlanning, domain.ShotEditing:
 			if len(fresh) > 0 {
@@ -69,13 +66,16 @@ func shotProbe(gen *service.GenerationService) mcpkit.Probe {
 				p.State, p.Error = mcpkit.JobFailed, "新しい Take が作られないまま終わりました"
 			}
 		}
+		if p.State == mcpkit.JobRunning && gpugate.Default.Waiting(job.Target) {
+			p.WaitingGPU, p.Message = true, WaitingGPUMessage
+		}
 		return p, nil
 	}
 }
 
-// runningSteps is the step of the local ComfyUI call that generates for the Shot (the Relay records it under the Shot's id),
+// RunningSteps is the step of the local ComfyUI call that generates for the Shot (the Relay records it under the Shot's id),
 // nil when none is known: a cloud model, the model still loading, or mam restarted.
-func runningSteps(shotID string) *live.View {
+func RunningSteps(shotID string) *live.View {
 	if p, ok := live.Default.ByOwner(shotID); ok {
 		return p.View()
 	}

@@ -21,12 +21,16 @@ type Gate struct {
 	queue   []*Ticket // those waiting in Acquire, first come first served
 	running int
 	leases  int
-	blocks  int
-	changed chan struct{} // closed and replaced whenever a waiter may be able to go on
+	// leaseWaits counts, by owner, the Lease calls that wait.
+	leaseWaits map[string]int
+	blocks     int
+	changed    chan struct{} // closed and replaced whenever a waiter may be able to go on
 }
 
 // New returns a Gate that lets limit generations run at once (at least 1).
-func New(limit int) *Gate { return &Gate{limit: max(limit, 1), changed: make(chan struct{})} }
+func New(limit int) *Gate {
+	return &Gate{limit: max(limit, 1), leaseWaits: map[string]int{}, changed: make(chan struct{})}
+}
 
 // Ticket is one generation that is wanted: waiting, then running.
 type Ticket struct {
@@ -117,7 +121,8 @@ func (g *Gate) Running(owner string) bool {
 	return owner != "" && slices.ContainsFunc(g.tickets, func(t *Ticket) bool { return t.owner == owner && t.running })
 }
 
-// Waiting reports whether the generations of owner are all queued: it has one that waits and none that runs. A nil Gate has none.
+// Waiting reports whether owner waits for the GPU: a generation of it is queued or a Lease of it waits, and no generation of
+// it runs. A nil Gate has none.
 func (g *Gate) Waiting(owner string) bool {
 	if g == nil || owner == "" {
 		return false
@@ -134,14 +139,33 @@ func (g *Gate) Waiting(owner string) bool {
 		}
 		waiting = true
 	}
+	if g.leaseWaits[owner] > 0 {
+		return true
+	}
 	// A ticket that was just entered while a slot is free is about to run, not waiting.
 	return waiting && (g.running >= g.limit || g.blocks > 0 || g.leases > 0)
 }
 
 // Lease waits until no generation is in progress and keeps them from starting until the returned function is called (once).
-// onWait is called when it has to wait.
-func (g *Gate) Lease(ctx context.Context, onWait func()) (release func(), err error) {
-	err = g.wait(ctx, onWait, func() bool { return len(g.tickets) == 0 }, func() { g.leases++ })
+// onWait is called when it has to wait; meanwhile Waiting(owner) says so.
+func (g *Gate) Lease(ctx context.Context, owner string, onWait func()) (release func(), err error) {
+	waited := false
+	err = g.wait(ctx, func() {
+		waited = true
+		g.mu.Lock()
+		g.leaseWaits[owner]++
+		g.mu.Unlock()
+		if onWait != nil {
+			onWait()
+		}
+	}, func() bool { return len(g.tickets) == 0 }, func() { g.leases++ })
+	if waited {
+		g.mu.Lock()
+		if g.leaseWaits[owner]--; g.leaseWaits[owner] == 0 {
+			delete(g.leaseWaits, owner)
+		}
+		g.mu.Unlock()
+	}
 	if err != nil {
 		return nil, err
 	}

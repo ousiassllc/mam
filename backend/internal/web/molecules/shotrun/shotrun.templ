@@ -7,27 +7,62 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 )
 
-// State is the state of a generating Shot: it runs, or it waits for its turn on the GPU.
-templ State(shotID string) {
-	if gpugate.Default.Waiting(shotID) {
-		@atoms.Badge(atoms.BadgeWarn, "GPU 順番待ち")
+// State is the state of a generating or repairing Shot: it runs, its job waits in the queue (queued), or it waits for its
+// turn on the GPU. A waiting badge asks for the card (cardURL, card: its selector) again until the Shot waits no more: the
+// progress socket only says when the work is over.
+templ State(shot domain.Shot, queued bool, cardURL, card string) {
+	if queued {
+		@waiting("順番待ち", cardURL, card)
+	} else if gpugate.Default.Waiting(shot.ID) {
+		@waiting("GPU 順番待ち", cardURL, card)
 	} else {
-		@atoms.Spinner("生成中")
+		<span data-shot-run>
+			if shot.State == domain.ShotRepairing {
+				@atoms.Spinner("Repair 中")
+			} else {
+				@atoms.Spinner("生成中")
+			}
+		</span>
 	}
 }
 
-// Cancel is the button that cancels the generation of a Shot while it is GENERATING; its answer replaces the card (target).
+templ waiting(label, cardURL, card string) {
+	<span
+		data-shot-run
+		hx-get={ cardURL }
+		hx-trigger="load delay:3s"
+		hx-select={ card + " [data-shot-run]" }
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-push-url="false"
+	>
+		@atoms.Badge(atoms.BadgeWarn, label)
+	</span>
+}
+
+// Cancel is the button that cancels the generation or repair of a Shot while it is GENERATING or REPAIRING; its answer
+// replaces the card (target).
 templ Cancel(shot domain.Shot, subject, url, target string) {
-	if shot.State == domain.ShotGenerating {
+	if shot.State == domain.ShotGenerating || shot.State == domain.ShotRepairing {
 		<div class="mt-2">
-			@atoms.ButtonFor(atoms.ToneNeutral, "生成を取り消す", subject, templ.Attributes{
+			@atoms.ButtonFor(atoms.ToneNeutral, cancelLabel(shot.State), subject, templ.Attributes{
 				"type":            "button",
 				"hx-post":         url,
 				"hx-target":       target,
 				"hx-swap":         "outerHTML",
 				"hx-disabled-elt": "this",
-				"hx-confirm":      "この Shot の生成を取り消しますか？ 作成済みの Take は残ります。",
+				"hx-confirm":      "この Shot の" + cancelTarget(shot.State) + "を取り消しますか？ 作成済みの Take は残ります。",
 			})
 		</div>
 	}
 }
+
+// cancelTarget is what Cancel ends, and cancelLabel its button.
+func cancelTarget(state domain.ShotState) string {
+	if state == domain.ShotRepairing {
+		return "Repair "
+	}
+	return "生成"
+}
+
+func cancelLabel(state domain.ShotState) string { return cancelTarget(state) + "を取り消す" }

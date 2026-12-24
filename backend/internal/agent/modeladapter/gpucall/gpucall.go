@@ -16,7 +16,7 @@ import (
 
 // Messages of the progress of a call that waits for the GPU and gets it.
 const (
-	waitingMessage = "GPU の順番待ちです（前の生成が終わると始まります）"
+	WaitingMessage = "GPU の順番待ちです（前の生成が終わると始まります）"
 	startedMessage = "ComfyUI で生成を始めます"
 )
 
@@ -76,7 +76,7 @@ func enter(ctx context.Context, gate *gpugate.Gate, vendor, baseURL string) *gpu
 	occupied, owner := gate.Occupied(), live.OwnerOf(ctx)
 	t := gate.Enter(owner)
 	if occupied && !gate.Running(owner) {
-		progress.Report(ctx, progress.Update{Waiting: true, Message: waitingMessage})
+		progress.Report(ctx, progress.Update{Waiting: true, Message: WaitingMessage})
 	}
 	return t
 }
@@ -87,7 +87,7 @@ func acquire(ctx context.Context, gate *gpugate.Gate, t *gpugate.Ticket) error {
 	err := t.Acquire(ctx, func() {
 		waited = true
 		if !gate.Running(live.OwnerOf(ctx)) {
-			progress.Report(ctx, progress.Update{Waiting: true, Message: waitingMessage})
+			progress.Report(ctx, progress.Update{Waiting: true, Message: WaitingMessage})
 		}
 	})
 	if err == nil && waited {
