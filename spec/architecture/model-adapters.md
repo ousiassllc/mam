@@ -520,7 +520,7 @@ M1（F-14、Issue #10）で実装する Repair / Retake Loop の判断部分。�
 - **Repair Agent（Reasoning LLM、`llm.AgentRepair`）**: ルールで決まらないときだけ、残った候補の中から選ぶ。候補外の答えは採用しない。LLM が答えられないとき（キー無し・レート制限・不正な出力）は、Judge の `repair_strategy` が候補にあればそれを、無ければ Full Retake を使う。誰が決めたかは `repair_action.instructions.decided_by`（`rule` / `llm`）に残す
 - **不合格の判定**: Judge の結果が `fail`、LOCK 違反あり、または Judge が点数（`judge_result.scores`）を付けていて Minimum acceptance score（総合。Production Template の重みで軸別点数を平均）か軸別の最低点（Production Template の各軸）に届かないときに Repair の対象になる
 
-`repair_router`（§4.6）に割り当てがあるときは、決定的ルールより前にそのモデルへ候補を渡し、confidence が 0.6 以上なら採用する（`repair_action.instructions.decided_by` は `router`）。送るのは Issue の構造化された項目と、支給写真があるときは支給写真と Keyframe。低い・失敗は従来どおり。割り当てがあり Reference Pack がある Shot は、候補に **Reference Rebuild（`reference_rebuild`、参照の作り直し）** が加わる: 支給写真と利用者が固定した Library の画像以外の Reference Pack を作り直してから、同じ Shot Spec で Take を作る。
+`repair_router`（§4.6）に割り当てがあるときは、決定的ルールより前にそのモデルへ候補を渡し、confidence が 0.6 以上なら採用する（`repair_action.instructions.decided_by` は `router`）。送るのは Issue の構造化された項目と、支給写真があるときは支給写真と Keyframe。低い・失敗は従来どおり。割り当てがあり Reference Pack がある Shot は、候補に **Reference Rebuild（`reference_rebuild`、参照の作り直し）** が加わる: 支給写真・利用者が固定した Library の画像・World State に割り当てた画像以外の Reference Pack を作り直してから、同じ Shot Spec で Take を作る。
 
 ### 11.2 Retry Policy と Escalation
 

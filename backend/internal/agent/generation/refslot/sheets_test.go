@@ -29,6 +29,22 @@ func TestReferencePack_DetailSheetIsDrawnFromTheShapeSheet(t *testing.T) {
 	assert.Len(t, detail.Options.Refs, 1)
 }
 
+func TestFresh_KeepsTheWorldStateImagesAndMakesTheEndFrameAgain(t *testing.T) {
+	face := artdirector.Plan{Kind: domain.RefCharacter, Name: "Mio"}
+	set := refslot.Set{
+		World:  domain.WorldContext{Characters: []domain.WorldCharacter{{Name: "Mio", FaceReferenceAssetID: "face"}}},
+		Pinned: []domain.Reference{{Kind: domain.RefEndFrame, AssetID: "end"}, {Kind: domain.RefStyle, AssetID: "style", LibraryItem: "item"}},
+	}
+
+	set.Fresh()
+
+	_, asset, ok := set.Reuse(context.Background(), anyAsset{}, "p", face)
+	require.True(t, ok, "a rebuild does not redraw the face the user assigned")
+	assert.Equal(t, "face", asset.ID)
+	require.Len(t, set.Pinned, 1)
+	assert.Equal(t, "style", set.Pinned[0].AssetID)
+}
+
 func TestResolve_ReusesTheGeometryAndLabelSlotsAndNeverRedrawsTheSuppliedPhoto(t *testing.T) {
 	shape := artdirector.Plan{Kind: domain.RefProduct, Name: "Pouch", UseUploaded: true, SourceImage: 1}
 	detail := artdirector.Plan{Kind: domain.RefProduct, Name: "Pouch", Sheet: domain.SheetDetail, UseUploaded: true}

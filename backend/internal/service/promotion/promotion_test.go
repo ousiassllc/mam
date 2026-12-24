@@ -3,6 +3,8 @@ package promotion_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -170,6 +172,12 @@ func TestDraftTakesAreLowResolutionAndOnlyTheChosenOneIsRegenerated(t *testing.T
 	assert.Equal(t, "720p", final.Resolution)
 	assert.Equal(t, chosen.ModelName, final.ModelName)
 	assert.True(t, final.Selected, "the promoted Take replaces its draft")
+	require.Eventually(t, func() bool {
+		thread, err := a.svc.Chat.Messages(ctx, a.project, "")
+		return err == nil && slices.ContainsFunc(thread.Messages, func(m domain.ThreadMessage) bool {
+			return strings.Contains(m.Content, "Rough Cut を作り直してください")
+		})
+	}, 10*time.Second, 10*time.Millisecond, "an Edit Timeline made before still plays the draft")
 	asked := a.video.asked()
 	assert.Equal(t, "720p", asked[len(asked)-1])
 	assert.Len(t, asked, drafts+1)

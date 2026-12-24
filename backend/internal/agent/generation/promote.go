@@ -32,7 +32,7 @@ func (o *Orchestrator) promote(ctx context.Context, ref repository.ShotRef, j pr
 	if j.Method == draft.MethodUpscale {
 		takeID, err = promote.Runner{Adapter: o.adapter, Files: o.files, Gens: o.gens}.Upscale(ctx, ref.ProjectID, ref.Shot.ID, j)
 		if err == nil {
-			o.announcePromoted(ctx, ref, takeID, j)
+			o.postPromotion(ctx, ref, j.Card(ref.Label(), ref.Shot.ID, takeID))
 		}
 	} else {
 		takeID, err = o.rerender(ctx, ref, j)
@@ -43,6 +43,8 @@ func (o *Orchestrator) promote(ctx context.Context, ref repository.ShotRef, j pr
 	if o.selectTake != nil {
 		if err := o.selectTake(context.WithoutCancel(ctx), takeID); err != nil {
 			o.logger.Warn("select promoted take failed", "take_id", takeID, "err", err)
+		} else {
+			o.postPromotion(ctx, ref, promote.CutNotice(ref.Label()))
 		}
 	}
 	o.judgeTake(ctx, takeID)
@@ -85,17 +87,9 @@ func (o *Orchestrator) rerender(ctx context.Context, ref repository.ShotRef, j p
 	return o.makeTake(ctx, ref, domain.PromptVersion{ID: j.PromptVersionID}, s, job, j.Lineage, fmt.Sprintf("%s · %sで仕上げた Take", ref.Label(), j.Method.Label()), policy.Effective().MaxGenerationTime, "")
 }
 
-// announcePromoted posts the card of an upscaled Take (a regenerated one has the card makeTake posts).
-func (o *Orchestrator) announcePromoted(ctx context.Context, ref repository.ShotRef, takeID string, j promote.Job) {
-	card := domain.ChatMessage{
-		Role: domain.RoleAssistant, Kind: domain.KindTake, RefID: takeID,
-		Content: domain.EncodeTakeCardBody(domain.TakeCardBody{
-			Title:   j.Mark().Title(fmt.Sprintf("%s · %sで仕上げた Take", ref.Label(), j.Method.Label())),
-			Summary: fmt.Sprintf("%s（%s・%.0f 秒）", j.Model, j.Target.Resolution, j.Seconds),
-			ShotID:  ref.Shot.ID, VideoURL: domain.TakeVideoURL(takeID), PosterURL: domain.TakeThumbnailURL(takeID),
-		}),
-	}
-	if err := o.chat.Announce(context.WithoutCancel(ctx), ref.ProjectID, card); err != nil {
-		o.logger.Error("post promoted take card failed", "take_id", takeID, "err", err)
+// postPromotion posts about a promotion to the thread; a failure is only logged.
+func (o *Orchestrator) postPromotion(ctx context.Context, ref repository.ShotRef, m domain.ChatMessage) {
+	if err := o.chat.Announce(context.WithoutCancel(ctx), ref.ProjectID, m); err != nil {
+		o.logger.Error("post promotion message failed", "shot_id", ref.Shot.ID, "err", err)
 	}
 }

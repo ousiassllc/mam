@@ -734,7 +734,7 @@ Take C
 
 - **Draft**: Quality Policy の割り当て（Multi-model routing の候補を含む）の解像度を、そのモデルが対応する最も低い解像度に下げて作る。単価が分かるモデルは、単価のある解像度だけを選ぶ（単価の無い解像度を無料と見積もらない）。解像度が 1 つだけのモデルは変わらない。生成・Candidate・Repair の撮り直し・AUTO の見積りに同じ規則がかかる。
 - **Select**: 利用者が Take を選ぶか、AI Video Judge の結果で選ぶ。仕上げる Take を指定しないときは、採用中のドラフト、無ければ使えるドラフトのうち Judge の最良の Take。仕上げは利用者の操作で始まり、自動では始まらない。
-- **Promote**: 選んだ Take だけを仕上げる。仕上げた Take はその Shot の採用 Take になり、AI Video Judge が評価する。元のドラフトは残る。
+- **Promote**: 選んだ Take だけを仕上げる。仕上げた Take はその Shot の採用 Take になり、AI Video Judge が評価する。元のドラフトは残る。作成済みの編集タイムラインは書き換えないので、Rough Cut の作り直しをスレッドで案内する。
   - **再生成**: 同じモデル・同じ Shot Spec（元の Take の Prompt version）・同じ Reference で、Quality Policy の解像度に作り直す。予算上限が効く。動画モデルへ seed を渡さないため、同じ絵になるとは限らない。
   - **アップスケール**: ローカルの動画アップスケール（SeedVR2）で拡大し、指定すれば RIFE でフレームを 2 倍にする。大きさは Quality Policy の解像度（それがドラフト以下なら 1080p、ドラフトが 1080p 以上なら 2 倍）で、ワークフローの出力上限まで。API 費用は無い。モデルが使えないときは選べず、理由を出して再生成を案内する。Topaz（有料クラウド）はここでは使わない。
 - **記録**: `take.model_parameters` に `stage`（`draft` / `final`。区別の無い Take は持たない）・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds`。
@@ -853,6 +853,7 @@ Shot の採用 Take（`shot.selected_take_id`）が決まる・変わると、Ta
 - 直せるのは Scene の目的、Shot の目的・尺・絵コンテ（説明・アクション・台詞・構図）・Shot Spec（`shot_objective` / `character` / `product` / `location` / `acting` / `camera` / `lighting` / `style`）。
 - **LOCK と MANUAL の項目は提案に含めない**（Story（Project）は台詞・目的・説明、Prompt は Shot 全体、Editing は尺、Camera / Acting / Dialogue / Lighting / Character Identity / Product Geometry は対応する項目）。Brand の LOCK 制約に反する値と、尺に合わない Shot Spec も含めない。
 - 修正案はチャットの承認カードで出す。Project は止めない。**承認するまで後続の Shot は変わらない**。「修正を依頼」は却下。
+- 後続に生成・Repair の最中の Shot があるときは、それが終わってから確認する。
 - 承認時にもう一度 LOCK・MANUAL を確かめ、提案後に値が変わった項目・生成や Repair の最中の Shot・採用 Take が替わった提案は反映しない（反映しなかった項目は返答に出す）。
 - 1 つの採用 Take につき 1 回だけ確認する。機能をオンにする前に採用した Take は対象外。同じ Shot に新しい提案ができると古いカードは閉じる。作れなかったときはチャットに知らせ、同じ Take では繰り返さない。
 - State Extractor（§9.3）の入力は変えない（World State は今までどおり Shot Spec から推定する）。
