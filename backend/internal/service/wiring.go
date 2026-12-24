@@ -268,7 +268,7 @@ func (w *wiring) wireEditor() {
 	}
 	w.editors.resume = bgwork.NewWorker(w.logger, "editor resume", w.editors.resumeAll)
 	w.takes.afterSelect = w.editors.ResumeEditing
-	w.variants = variantsvc.New(variantsvc.Deps{DB: d.DB, LLM: d.LLM, Gate: w.gate, Kick: w.c.kick, Planning: w.c.pipeline.Running, Busy: ErrStageBusy, Media: d.Media, Previews: w.c.previews, AssetsDir: d.AssetsDir, Logger: w.logger,
+	w.variants = variantsvc.New(variantsvc.Deps{DB: d.DB, LLM: d.LLM, Gate: w.gate, Kick: w.c.kick, Planning: w.c.pipeline.Running, Busy: ErrStageBusy, Audio: d.AudioSettings.Estimator(d.Audio, w.voiceRef), Media: d.Media, Previews: w.c.previews, AssetsDir: d.AssetsDir, Logger: w.logger,
 		Announce: func(ctx context.Context, id, text string) error { return w.chat.Announce(ctx, id, assistantText(text)) },
 		Export: func(ctx context.Context, id string) error {
 			_, err := w.editors.Export(ctx, id, ExportInput{})

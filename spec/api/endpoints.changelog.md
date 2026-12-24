@@ -239,3 +239,4 @@
 | 1.232 | 2026-11-16 | [endpoints-gentest.md](endpoints-gentest.md)（1.35）の変更に合わせた: `POST /generation-test/estimate` が音声から動画を作るモデルの長さを音声の長さにして `seconds` に入れる（上限超過・読めない音声は 422）、`upload_audio`・`inputs/:id/file` の音声を WAV・MP3・FLAC・OGG・M4A に広げた、`GET /generation-test/picker?kind=audio`・`ref-row?role=audio`（Project の音声アセットから選ぶ）と `POST /generation-test/chat/files`（チャットの添付）を足した。`POST /projects` の添付に音声（wav/mp3/flac/ogg/m4a・50 MB まで。中身の種類が拡張子と合わなければ 422）を足した。[endpoints-api.md](endpoints-api.md) §3 に `GET`・`PUT /api/v1/shots/:id/audio`（Shot に Project の音声アセットを結び付ける）を足した | Issue #1153 |
 | 1.233 | 2026-12-24 | `PUT /projects/:id/quality-policy` の `max_generation_seconds` を生成全体の天井（3600〜86400）に改めた | Issue #1301 |
 | 1.234 | 2026-12-24 | §2.13 複数案（`/projects/:id/variants` の画面・提案・生成・見積もりの確認・提出セット・サムネイル）を足した | Issue #1302 |
+| 1.235 | 2026-12-25 | §2.13 複数案の見積もりに含める案の指定（`choose` / `variant_id`）と、確認の `variant_id` を足した | Issue #1302 のレビュー指摘 |

@@ -13,7 +13,7 @@ import (
 
 // CreateChild makes the Project that generates the variant, or returns the one it has already. The Project is AUTO and starts at
 // VISUAL_DESIGN with the variant's Concept / Script as its script version 1 (choosing the pattern is the approval of its script). It gets
-// its own copy of the source Project's settings, budget ceilings, Brief, assets, Reference Library, Characters, Products, Locations and
+// its own copy of the source Project's settings, budget ceilings, Quality/Cost Policy overrides, cloned voices, Brief, assets, Reference Library, Characters, Products, Locations and
 // Brand constraints; the asset files are shared. notice is the first message of its thread.
 func (r *Repository) CreateChild(ctx context.Context, variantID, notice string) (string, error) {
 	var childID string
@@ -67,6 +67,10 @@ func (c copier) project(ctx context.Context) error {
 		SELECT ?, 'VISUAL_DESIGN', 'auto', confirmation_level, custom_checkpoints, production_template, quality_policy,
 		project_budget_ceiling, shot_budget_ceiling, ? FROM project WHERE id = ?`, c.child, c.now, c.source); err != nil {
 		return fmt.Errorf("insert project: %w", err)
+	}
+	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project_policy (project_id, max_retries, max_generation_seconds, min_acceptance_score, min_axis_score)
+		SELECT ?, max_retries, max_generation_seconds, min_acceptance_score, min_axis_score FROM project_policy WHERE project_id = ?`, c.child, c.source); err != nil {
+		return fmt.Errorf("copy project policy: %w", err)
 	}
 	if err := c.assets(ctx); err != nil {
 		return err
@@ -146,6 +150,7 @@ var entityTables = []entityTable{
 	{name: "location", where: "branch_id IS NULL", columns: []string{"name"}, assetColumns: []string{"layout_reference_asset_id"}},
 	{name: "reference_item", where: "1", columns: []string{"kind", "name", "tags", "source", "created_at"}, assetColumns: []string{"asset_id"}},
 	{name: "brand_constraint", where: "1", columns: []string{"type", "enforcement_level", "value", "created_at"}},
+	{name: "voice_clone", where: "1", columns: []string{"speaker", "name", "voice_id", "created_at"}},
 }
 
 // rows copies the rows of t under new ids. The table and column names are the constants above.

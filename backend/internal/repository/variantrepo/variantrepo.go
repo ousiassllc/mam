@@ -91,19 +91,34 @@ func (r *Repository) LatestSet(ctx context.Context, projectID string) (Set, erro
 	if set.CreatedAt, err = repository.ParseTime(created); err != nil {
 		return Set{}, err
 	}
-	rows, err := r.db.Reader().QueryContext(ctx, variantSelect+` WHERE v.set_id = ? ORDER BY v.position`, set.ID)
+	if set.Variants, err = r.list(ctx, ` WHERE v.set_id = ? ORDER BY v.position`, set.ID); err != nil {
+		return Set{}, err
+	}
+	return set, nil
+}
+
+// Waiting are the patterns of every set of the Project that were chosen for generation and are not confirmed yet, oldest set first: a
+// later proposal does not end the ones of an earlier one.
+func (r *Repository) Waiting(ctx context.Context, sourceID string) ([]Variant, error) {
+	return r.list(ctx, ` WHERE s.project_id = ? AND v.child_project_id IS NOT NULL AND v.confirmed_at IS NULL ORDER BY s.rowid, v.position`, sourceID)
+}
+
+// list reads the variants of where, which is one of the constants of this package.
+func (r *Repository) list(ctx context.Context, where string, arg string) ([]Variant, error) {
+	rows, err := r.db.Reader().QueryContext(ctx, variantSelect+where, arg)
 	if err != nil {
-		return Set{}, fmt.Errorf("list variants: %w", err)
+		return nil, fmt.Errorf("list variants: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
+	var out []Variant
 	for rows.Next() {
 		v, _, err := scan(rows)
 		if err != nil {
-			return Set{}, fmt.Errorf("list variants: %w", err)
+			return nil, fmt.Errorf("list variants: %w", err)
 		}
-		set.Variants = append(set.Variants, v)
+		out = append(out, v)
 	}
-	return set, rows.Err()
+	return out, rows.Err()
 }
 
 // ByChild returns the variant the Project generates, with its source Project; repository.ErrNotFound when the Project is no variant.
@@ -149,10 +164,13 @@ func (r *Repository) Confirm(ctx context.Context, variantID string, ceiling *flo
 	})
 }
 
-// Allocated is the part of the source Project's budget ceiling its confirmed variants were given.
+// Allocated is the part of the source Project's budget ceiling its confirmed variants hold: the ceiling each was given, and for a
+// finished one (READY or EXPORTED) only what it spent.
 func (r *Repository) Allocated(ctx context.Context, sourceID string) (float64, error) {
 	var sum float64
-	err := r.db.Reader().QueryRowContext(ctx, `SELECT COALESCE(SUM(p.project_budget_ceiling), 0) FROM variant v
+	err := r.db.Reader().QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN p.state IN ('READY', 'EXPORTED')
+		THEN (SELECT COALESCE(SUM(COALESCE(actual_cost, estimated_cost)), 0) FROM cost_ledger_entry WHERE project_id = p.id)
+		ELSE p.project_budget_ceiling END), 0) FROM variant v
 		JOIN variant_set s ON s.id = v.set_id JOIN project p ON p.id = v.child_project_id
 		WHERE s.project_id = ? AND v.confirmed_at IS NOT NULL`, sourceID).Scan(&sum)
 	return sum, err
