@@ -55,9 +55,9 @@ templ modelsHelp(c Compose) {
 			<li class="break-words">
 				<span class="text-ink">{ m.Label }</span>: { m.Features }
 				if m.Reason != "" {
-					<span class="block text-mute" data-testid="gt-models-help-reason">今は選べません: { m.Reason }</span>
+					<span class="block" data-testid="gt-models-help-reason">今は選べません: { m.Reason }</span>
 				}
-				<span class="block text-mute" data-testid="gt-models-help-license">商用利用: { m.Answer.Level.Label() } ／ { m.Answer.Detail() }</span>
+				<span class="block" data-testid="gt-models-help-license">商用利用: { m.Answer.Level.Label() } ／ { m.Answer.Detail() }</span>
 			</li>
 		}
 	</ul>

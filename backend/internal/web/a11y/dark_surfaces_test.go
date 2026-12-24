@@ -16,7 +16,7 @@ import (
 
 // The Dark theme of the guide (brand-guide §1, "ダーク背景" and "ガラス"; Issue #1253 / #1254): the page is a flat #0e0e0e (--bone), the faces (card, panel, side
 // navigation, list, table) the opaque #1c1c1a (--surface), the hovered row #262624 (--row-hover), the selected one #2a2a2a (--accent-soft), no #000, and
-// only what floats (the modal, the popover, the toast) is glass. These tests read static/src/css/tokens.css, the one place the values are written.
+// only what floats (the modal, the popover, the toast) is glass; the modal's fill is the least see-through (Issue #1287). These tests read static/src/css/tokens.css, the one place the values are written.
 
 // block returns the text of the block of tokens.css that opens with opener, up to its closing brace.
 func block(t *testing.T, opener string) string {
@@ -124,33 +124,52 @@ func over(fg [3]float64, alpha float64, bg [3]float64) [3]float64 {
 	return out
 }
 
-// Glass (guide C10 / C11): what is read on it is --ink, and --mute / --mute-on-soft in the modal. The modal lies on its scrim (--scrim, rgb(0 0 0 / .7)) over the page; the
-// popover (the help panel) and the toast have no scrim, so the page's own faces are behind them. The blur is not computed (it only mixes the colours of the same
-// neighbourhood), the see-through fill is. A picture behind the popover / toast is not a face of the theme: the guide's glass (42% of #141412) cannot keep AA for white text
+// Glass (guide C10 / C11): what is read on the popover (the help panel) and the toast is --ink; --mute holds on the theme's faces too. They have no scrim, so the page's own faces are behind them. The blur is not
+// computed (it only mixes the colours of the same neighbourhood), the see-through fill is. A picture behind the popover / toast is not a face of the theme: the guide's glass (42% of #141412) cannot keep AA for white text
 // over a bright picture (2.75:1 over white), which spec/components/color-rules.md §3 says.
 func TestTokens_TextOnGlassIsReadableInDark(t *testing.T) {
 	dark := block(t, darkAttrOpener)
 	fill, alpha := rgba(t, dark, "glass-bg")
 	assert.Equal(t, [3]float64{20, 20, 18}, fill, "the guide's glass is rgba(20, 20, 18, 0.42)")
 	assert.InDelta(t, 0.42, alpha, 1e-9)
-	scrim, scrimAlpha := rgba(t, block(t, ":root {"), "scrim")
-	faces := []string{"bone", "surface", "row-hover", "accent-soft", "border"}
-
-	ink, mute, muteOnSoft := tokenValue(t, "dark", "ink"), tokenValue(t, "dark", "mute"), tokenValue(t, "dark", "mute-on-soft")
-	for _, face := range faces {
-		behind := tokenValue(t, "dark", face)
-		popover := over(fill, alpha, behind)
-		assert.GreaterOrEqual(t, contrast(ink, popover), 4.5, "text-ink on the glass of a popover / toast over --%s", face)
-
-		modal := over(fill, alpha, over(scrim, scrimAlpha, behind))
-		assert.GreaterOrEqual(t, contrast(ink, modal), 4.5, "text-ink on the glass of a modal over --%s", face)
-		assert.GreaterOrEqual(t, contrast(mute, modal), 4.5, "text-mute on the glass of a modal over --%s", face)
-		assert.GreaterOrEqual(t, contrast(muteOnSoft, modal), 4.5, "text-mute-on-soft on the glass of a modal over --%s", face)
+	for _, face := range []string{"bone", "surface", "row-hover", "accent-soft", "border"} {
+		popover := over(fill, alpha, tokenValue(t, "dark", face))
+		for _, text := range []string{"ink", "mute"} {
+			assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", text), popover), 4.5, "text-%s on the glass of a popover / toast over --%s", text, face)
+		}
 	}
-	// The sticky title of a modal and the toast are laid on the same glass.
+	// The toast is laid on the same glass; the sticky title of a modal has no fill of its own.
 	assert.Contains(t, dark, "--toast-fg: var(--ink);")
 	assert.Contains(t, dark, "--toast-bg: var(--glass-bg);")
 	assert.Contains(t, dark, "--glass-bar-bg: transparent;")
+}
+
+// A modal is read over the page it covers: the scrim, then its own glass. The worst that can be behind it is pure white (a line of white text, a white picture). Its
+// text must keep AA there without counting the blur, and that white must be next to invisible against the dark page (Issue #1287: the 42% glass showed the text
+// behind it). So the modal has a fill of its own, --glass-modal-bg; the popover and the toast keep the guide's --glass-bg.
+func TestTokens_TheModalGlassHidesWhatIsBehind(t *testing.T) {
+	dark := block(t, darkAttrOpener)
+	fill, alpha := rgba(t, dark, "glass-modal-bg")
+	assert.Equal(t, [3]float64{20, 20, 18}, fill, "the guide's glass colour")
+	assert.Less(t, alpha, 1.0, "still glass (guide C10)")
+	scrim, scrimAlpha := rgba(t, block(t, ":root {"), "scrim")
+
+	overWhite := over(fill, alpha, over(scrim, scrimAlpha, [3]float64{255, 255, 255}))
+	for _, text := range []string{"ink", "mute", "mute-on-soft"} {
+		assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", text), overWhite), 4.5, "text-%s on the modal over white", text)
+	}
+	overPage := over(fill, alpha, over(scrim, scrimAlpha, tokenValue(t, "dark", "bone")))
+	assert.LessOrEqual(t, contrast(overWhite, overPage), 1.25, "white behind the modal hardly shows against the page behind it")
+
+	raw, err := os.ReadFile("../../../../static/src/css/glass.css")
+	require.NoError(t, err)
+	css := string(raw)
+	modal := regexp.MustCompile(`(?s)@utility glass-modal \{(.*?)\n\}`).FindStringSubmatch(css)
+	require.Len(t, modal, 2, "glass.css has a glass-modal utility")
+	assert.Contains(t, modal[1], "background: var(--glass-modal-bg);")
+	assert.Contains(t, modal[1], "backdrop-filter: var(--glass-filter);")
+	assert.Equal(t, 2, strings.Count(css, "--glass-modal-bg: var(--surface);"), "opaque in both Dark blocks where the browser cannot blur")
+	assert.Contains(t, block(t, ":root {"), "--glass-modal-bg: var(--surface);", "Light is what it was")
 }
 
 // The glass of Dark is the guide's (tokens.css; the utilities and the fallback are glass.css); where the browser cannot blur it is the opaque --surface (#1c1c1a); Light resolves every glass token to what the part was.

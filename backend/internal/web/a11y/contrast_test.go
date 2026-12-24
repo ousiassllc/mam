@@ -75,3 +75,10 @@ func TestTokens_PlaceholderIsMute(t *testing.T) {
 		}
 	}
 }
+
+// The rule of a reply excerpt on the user's bubble (bg-accent-soft): in Dark --border is that fill, so --rule-on-soft is 3:1 or more on it;
+// in Light it is --border as it was (Issue #1256).
+func TestTokens_RuleOnSoftShowsOnTheSelectedFaceInDark(t *testing.T) {
+	assert.Equal(t, tokenValue(t, "light", "border"), tokenValue(t, "light", "rule-on-soft"), "Light is unchanged")
+	assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", "rule-on-soft"), tokenValue(t, "dark", "accent-soft")), 3.0, "Dark")
+}

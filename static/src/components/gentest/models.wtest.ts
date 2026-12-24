@@ -1,5 +1,5 @@
 import { expect } from '@open-wc/testing';
-import { sendKeys, setViewport } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, setViewport } from '@web/test-runner-commands';
 
 // The model cards of the generation test (#906): a card is tapped to select it (the checkbox is hidden but is still the
 // control), the selection is shown by a glowing border and a mark, the keyboard and a screen reader get a checkbox.
@@ -16,6 +16,8 @@ describe('the model cards of the generation test (spec/components/gentest-screen
 
   beforeEach(async function () {
     this.timeout(60_000);
+    // These cards are the Light ones (no glow); the OS of the machine running the tests must not decide the theme (Dark is `prefers-color-scheme: dark`).
+    await emulateMedia({ colorScheme: 'light' });
     stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = '/__tailwind.css';

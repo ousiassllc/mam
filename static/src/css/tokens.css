@@ -25,6 +25,8 @@
   /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
      (the Dark blocks of tokens-dark.css set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
   --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
+  /* A rule drawn on the selected face --accent-soft (the quote line of a reply in the user's bubble): --border in Light as it was, --mute in Dark, where --border is that face (tokens-dark.css). */
+  --rule-on-soft: var(--border);
   /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
      --card the white --surface, --panel no fill, and no filter, edge or highlight. Only the dense faces (a log, a code block, a long field, a long table, the license text) stay the opaque --surface. */
   --card: var(--surface);
@@ -50,6 +52,7 @@
   --letterbox: #000000;
   /* Glass (guide C10; glass.css): the parts that float, in Dark only. Light resolves each to what the part was: --surface, --border, --shadow-modal (none for a popover), no filter, the --ink toast. */
   --glass-bg: var(--surface);
+  --glass-modal-bg: var(--surface);
   --glass-border: var(--border);
   --glass-shadow: none;
   --glass-shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);
@@ -125,6 +128,7 @@
   --color-info: var(--info);
   --color-row-hover: var(--row-hover);
   --color-mute-on-soft: var(--mute-on-soft);
+  --color-rule-on-soft: var(--rule-on-soft);
   --color-panel-nav: var(--panel-nav);
   /* bg-panel / bg-card are utilities of glass.css (a fill and the soft glass in Dark), so the theme names no colour for them. */
   --color-field: var(--field);

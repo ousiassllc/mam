@@ -1,6 +1,7 @@
 package templatestest
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,6 +32,45 @@ func TestKrea2TurboTemplateFollowsTheOfficialTemplate(t *testing.T) {
 
 	tpl, _ := localcfg.TemplateByID("txt2img-krea2-turbo")
 	assert.False(t, tpl.Model.ImageInputs(localcfg.KindComfyUI), "text to image only")
+	assert.NotContains(t, tpl.Label, "fp8", "models of other quantizations run on this template too (#1288)")
+}
+
+// FLUX 3 Image Klein's editing (Issue #1296) follows Comfy-Org's image_flux3_klein_distilled_image_edit: the reference latents
+// join both the prompt's conditioning and its zeroed negative, at about 1 megapixel, 16 steps of the simple schedule with euler
+// and cfg 1; the model's ten references are the slots, all optional like the other editing templates.
+func TestFlux3KleinEditTemplateFollowsTheOfficialWorkflow(t *testing.T) {
+	g := graphOf(t, "edit-flux3-klein")
+	str := func(id, input string) string { return string(g[id].Inputs[input]) }
+	assert.Equal(t, `"flux3"`, str("11", "type"))
+	assert.Equal(t, "16", str("13", "steps"))
+	assert.Equal(t, `"simple"`, str("13", "scheduler"))
+	assert.Equal(t, `"euler"`, str("14", "sampler_name"))
+	assert.Equal(t, "1", str("3", "cfg"))
+	assert.Equal(t, []string{"7"}, idsOf(g, "ConditioningZeroOut"))
+	assert.Len(t, idsOf(g, "LoadImage"), 10)
+
+	// both chains go from the guider back through the ten reference latents, the same latent at each step
+	for side, start := range map[string]string{"positive": "6", "negative": "7"} {
+		from, n := linked(t, g, "3", side)
+		for k := 10; k >= 1; k-- {
+			require.Equal(t, "ReferenceLatent", n.ClassType, side)
+			enc, en := linked(t, g, from, "latent")
+			require.Equal(t, "VAEEncode", en.ClassType)
+			scaler, sn := linked(t, g, enc, "pixels")
+			require.Equal(t, "ImageScaleToTotalPixels", sn.ClassType)
+			assert.Equal(t, "1", string(sn.Inputs["megapixels"]))
+			load, _ := linked(t, g, scaler, "image")
+			assert.Equal(t, fmt.Sprint(100+k), load, side)
+			from, n = linked(t, g, from, "conditioning")
+		}
+		assert.Equal(t, start, from, side)
+	}
+
+	tpl, _ := localcfg.TemplateByID("edit-flux3-klein")
+	caps := tpl.Model.ReferenceCaps()
+	assert.Equal(t, localcfg.ModeEdit, caps.Mode)
+	assert.Equal(t, 10, caps.Max)
+	assert.Empty(t, tpl.Model.Workflow.RequiredImages())
 }
 
 // Rapid-AIO is one checkpoint (model, CLIP and VAE in it): the loader feeds the encoders, the sampler and the decoder, the author's 4 steps

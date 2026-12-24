@@ -5,23 +5,25 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 )
 
-// A FLUX.2 editing workflow (klein) has no vision tower: a reference joins the conditioning as a latent, one ReferenceLatent node
+// A FLUX editing workflow (FLUX.2 klein, FLUX.3 Image Klein) has no vision tower: a reference joins the conditioning as a latent, one ReferenceLatent node
 // for each reference in the positive and in the negative chain (the template has a slot with its scaler, VAEEncode and
 // ReferenceLatent pair for every reference; dropOrphans took out the slots the run has no image for). The staging keeps the
 // same meaning of the strength as the Qwen one: a reference of the strength s stays in the conditioning for the first s of the
 // steps, so the sampling is cut where a reference drops out and each part has the chains of the references still in it.
 
 // refChains are the nodes of a ReferenceLatent workflow the staging rebuilds: the guider and the sampler that uses it, the
-// positive and negative chains (the ReferenceLatent nodes from the encoder outward, one for each reference) and the node the
-// negative chain starts from.
+// positive and negative chains (the ReferenceLatent nodes from the encoder outward, one for each reference), the node the
+// negative chain starts from and how the model's prompt names the references.
 type refChains struct {
 	guider, sampler string
 	pos, neg        []string
 	negStart        string
+	words           func(string) string
 }
 
 // stageReferenceLatent rewrites the workflow for the references of the run. enc is the prompt's CLIPTextEncode.
@@ -33,6 +35,7 @@ func stageReferenceLatent(g localcfg.Graph, enc string, count int, opts localcfg
 	if len(c.pos) != count || len(c.neg) != count {
 		return fmt.Errorf("the workflow has %d and %d ReferenceLatent nodes for %d references", len(c.pos), len(c.neg), count)
 	}
+	c.words = referenceWords(g, enc)
 	sigmas, _, _ := LinkOf(g[c.sampler].Inputs["sigmas"])
 	total := intInput(g[sigmas], "steps")
 	uses := make([]refUse, count)
@@ -43,7 +46,7 @@ func stageReferenceLatent(g localcfg.Graph, enc string, count int, opts localcfg
 	cuts := stageCuts(uses, total)
 	snapToCuts(uses, cuts, total)
 	if total <= 0 || len(cuts) == 0 {
-		g[enc].Inputs["text"] = Literal(imageWords(promptFor(uses, prompt)))
+		g[enc].Inputs["text"] = Literal(c.words(promptFor(uses, prompt)))
 		return nil
 	}
 	return multiStageChains(g, enc, c, uses, cuts, total, prompt)
@@ -112,7 +115,7 @@ func multiStageChains(g localcfg.Graph, enc string, c refChains, uses []refUse, 
 		active := activeAt(uses, start)
 		encK := fmt.Sprintf("mam_enc_%d", k)
 		clone := cloneNode(g[enc])
-		clone.Inputs["text"] = Literal(imageWords(promptFor(active, prompt)))
+		clone.Inputs["text"] = Literal(c.words(promptFor(active, prompt)))
 		g[encK] = clone
 
 		pos, neg := Link(encK, 0), Link(encK, 0)
@@ -175,5 +178,17 @@ func chainNode(g localcfg.Graph, id, src string, from json.RawMessage) json.RawM
 	return Link(id, 0)
 }
 
-// imageWords turns the <imageN> tags of a prompt into the "image N" a FLUX.2 prompt uses.
-func imageWords(s string) string { return imageTag.ReplaceAllString(s, "image $1") }
+// referenceWords turns the <imageN> tags of a prompt into what the model reads: the "image N" of a FLUX.2 prompt, or the
+// <ref_image_N> (counted from 0) of a FLUX.3 one, told apart by the type of the CLIPLoader of the encoder enc.
+func referenceWords(g localcfg.Graph, enc string) func(string) string {
+	clip, _, _ := LinkOf(g[enc].Inputs["clip"])
+	if string(g[clip].Inputs["type"]) != `"flux3"` {
+		return func(s string) string { return imageTag.ReplaceAllString(s, "image $1") }
+	}
+	return func(s string) string {
+		return imageTag.ReplaceAllStringFunc(s, func(tag string) string {
+			n, _ := strconv.Atoi(imageTag.FindStringSubmatch(tag)[1])
+			return "<ref_image_" + strconv.Itoa(n-1) + ">"
+		})
+	}
+}

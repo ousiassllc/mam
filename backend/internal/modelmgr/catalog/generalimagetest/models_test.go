@@ -79,8 +79,14 @@ func TestGeneralImageModelsArePinnedAndRunOnTheirTemplate(t *testing.T) {
 			assert.Equal(t, p.size, f.Size, want.id+" "+f.Name)
 		}
 
-		require.Len(t, m.Workflows, 1, want.id)
-		assert.Equal(t, want.template, m.Workflows[0].Template, want.id)
+		templates := []string{want.template}
+		if want.id == "flux3-image-klein" { // Issue #1296: editing with reference images is a second workflow on the same files
+			templates = append(templates, "edit-flux3-klein")
+		}
+		require.Len(t, m.Workflows, len(templates), want.id)
+		for i, w := range m.Workflows {
+			assert.Equal(t, templates[i], w.Template, want.id)
+		}
 		model, err := m.Workflows[0].Model(localcfg.TemplateByID)
 		require.NoError(t, err, want.id)
 		g, err := localcfg.ParseGraph(model.Workflow.Graph)
