@@ -22,8 +22,11 @@ templ CostSummaryPanel(projectID string, s domain.CostSummary) {
 				<dd class="text-xs text-mute">上限: { ceilingText(s.ProjectCeiling) }</dd>
 				if s.ProjectCeiling != nil {
 					<dd class="mt-1">
-						<progress class={ meterClass(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } value={ intText(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } max="100" aria-label="Project budget の消化率"></progress>
+						<progress class="h-1.5 w-full" value={ intText(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } max="100" aria-label="Project budget の消化率"></progress>
 					</dd>
+					if note := meterNote(spentPercent(s.Project.Estimated, s.ProjectCeiling)); note != "" {
+						<dd class="mt-1 text-xs text-ink" data-testid="budget-meter-note">{ note }</dd>
+					}
 				}
 			</div>
 			<div class="rounded-lg border border-border bg-panel p-3">
