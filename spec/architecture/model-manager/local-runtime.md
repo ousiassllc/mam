@@ -154,7 +154,7 @@ func (*Service) Watch(func(Event)) (cancel func())      // プロセスの状態
 
 - ~~**ファインチューン（学習）はしない**。参照音声（約 5 秒）のゼロショットだけ~~ → **Issue #936 で、Windows ＋ NVIDIA の GPU の PC だけで学習に対応した（§18）**。参照音声のゼロショットは、学習していないキャラクターの既定のまま残る。macOS では学習しない（ランタイムが対応しない。§16）。
 - **クラウドへのフォールバックは利用者が設定で選ぶ**。黙って切り替えない。設定の追加と Audio Director のプロバイダーは #912 の別の子。
-- **Apple Silicon での自動導入**はしない（公式は MPS / CPU の推論に対応するが、パッケージと検証が別に要る）。#935 で一次情報を調べ、確かな一次情報だけでは組み立てられないと判断した（§16）。
+- **Apple Silicon での自動導入**はまだ出していない。#935 では確かな一次情報だけでは組み立てられないと判断したが、声（GPT-SoVITS）は Issue #1080 で方式を決めた（CI で wheel を自前ビルドし、CI の Mac で生成まで通ったら出す。§16.2）。口パク（MuseTalk）は対象外のまま（§16.3）。
 - 重みの取得・ライセンス表示・画面・MCP は #920 で実装した（§12）。MuseTalk のランタイムのパッケージと起動は #921（§13）。
 - **MuseTalk の第三者の MLX 版**（`mlx-community/MuseTalk-1.5-q4`）の自動導入は、この Issue では実装しない。macOS は理由の文とクラウド（Sync Labs）の案内を返す（§13.5）。#935 で出典・ライセンス・できることを調べ、実装しないと判断した（§16.3）。
 
@@ -624,7 +624,7 @@ PR #934 の研磨 2 周で出た minor（`--skip-minor` のため未対応だっ
 
 ## 16. macOS（Apple Silicon）の調査と、ランタイムごとの判定（Issue #935）
 
-#912 / PR #934 の後続。「Apple Silicon で声（GPT-SoVITS）と口パク（MuseTalk）をローカルで動かす」を、**一次情報（公式の README・ソース・PyPI の JSON API・Hugging Face の API・OpenMMLab の公式の索引）を 2026-11-04 に実際に取得して**調べた結果。**結論: どちらも Nefos Video が「固定した部品を展開して組み立てる」方式（§3・§13.1・§14）では、確かな一次情報だけでは組み立てられない。よって macOS（darwin/arm64）を対応 OS にせず、ランタイムごとの理由を画面・MCP・Audio Director に出す**（実機の Mac が無いので、組み立てても動作を確かめられない。確かめられない URL・SHA-256・サイズ・版を推測で入れない）。
+#912 / PR #934 の後続。「Apple Silicon で声（GPT-SoVITS）と口パク（MuseTalk）をローカルで動かす」を、**一次情報（公式の README・ソース・PyPI の JSON API・Hugging Face の API・OpenMMLab の公式の索引）を 2026-11-04 に実際に取得して**調べた結果。**結論（2026-11-04）: どちらも Nefos Video が「固定した部品を展開して組み立てる」方式（§3・§13.1・§14）では、確かな一次情報だけでは組み立てられない。GPT-SoVITS は 2026-12-24 に方式を決め直した（§16.2。まだ出していない）。現在はどちらも macOS（darwin/arm64）を対応 OS にせず、ランタイムごとの理由を画面・MCP・Audio Director に出す**（実機の Mac が無いので、組み立てても動作を確かめられない。確かめられない URL・SHA-256・サイズ・版を推測で入れない）。
 
 ### 16.1 判定の仕組み（変更なし。各ランタイムが自分の理由を持つ）
 
@@ -638,18 +638,37 @@ PR #934 の研磨 2 周で出た minor（`--skip-minor` のため未対応だっ
 
 テスト: `modelmgr/runtime/supporttest/macos_support_test.go`（Apple Silicon・Intel Mac の両方で、64 GiB のユニファイドメモリでも `Supported=false`・`Code=os`・ランタイムごとに別の理由と別のクラウド）、`service/localruntime/realcatalogtest/macos_fallback_test.go`（実カタログ・Mac で `Install`・`Start` が `ErrUnsupported` になり、Audio Director の `UnavailableError` の文が、そのランタイムの理由とそのランタイムのクラウドだけを含む）。`GOOS=darwin GOARCH=arm64` で `modelmgr/...`・`service/localruntime/...`・`service/localspeech/...` のビルドと vet が通ることを確かめた。
 
-### 16.2 GPT-SoVITS（実装しなかった理由）
+### 16.2 GPT-SoVITS（CI で自前ビルドする。まだ出していない。Issue #1080）
 
-確かめた一次情報:
+**現在の状態**: macOS は対応外のまま（`support.os = windows`・`os_reasons.darwin` を出して ElevenLabs を案内する）。#935 の「実装しない」は、2026-12-24 の決定で次に置き換えた。
 
-- **公式の macOS 対応**: README（タグ `20250606v2pro`）の Tested Environments に Apple silicon（Python 3.9 + PyTorch 2.5.1、Python 3.11 + PyTorch 2.7.0）と CPU がある。macOS の導入は `bash install.sh --device <MPS|CPU>`（conda 前提）で、README は「Mac で GPU を使って学習したモデルは品質が大きく劣るので、一時的に CPU を使う」と書く。**Windows の統合パッケージに当たる macOS の配布物は無い**（Hugging Face `lj1995/GPT-SoVITS-windows-package` は Windows 専用）。
-- **`install.sh` の中身**（タグ `20250606v2pro`）: conda で ffmpeg・cmake・make・unzip を入れ、重み・G2PW・NLTK データ・OpenJTalk の辞書を Hugging Face の第三者の `XXXXRT/GPT-SoVITS-Pretrained`（コミット固定でなく `main`）から取得し、`pip install -r requirements.txt` を**その場で**実行する。Nefos Video の方式（§3: 固定した部品を展開するだけで、pip・ビルドを走らせない）には載らない。
-- **`requirements.txt` の閉包（macOS arm64・Python 3.10）**: `uv pip compile --python-platform aarch64-apple-darwin --python-version 3.10` で 222 個に解決した。各固定版について PyPI の JSON API で「macOS arm64（または `any`）の cp310 の wheel があるか」を調べたところ、**wheel が無い（ソース配布 `.tar.gz` だけの）ものが 8 個**: `pyopenjtalk 0.4.1`・`jieba_fast 0.53`・`jieba 0.42.1`・`distance 0.1.3`・`crcmod 1.7`・`oss2 2.19.1`（`funasr` が要求）・`antlr4-python3-runtime 4.9.3`・`openai-whisper 20250625`。
-- **そのうち起動に必須のもの**: 起動の import 連鎖は、`api_v2.py` → `TTS_infer_pack/TTS.py` → `TextPreprocessor.py` が `from text import chinese`（`chinese.py` が `import jieba_fast` を**無条件に**する）と `from text.LangSegmenter import LangSegmenter`（`import jieba`）を実行し、日本語の音素化は `text/japanese.py` の `import pyopenjtalk`（失敗しても例外の分岐で同じ import を再度して落ちる）。つまり **`jieba_fast`（C 拡張）・`jieba`・`pyopenjtalk`（C++ と cmake が要る）が無いと、日本語の声どころか起動できない**。
-- **代用の候補を採らなかった理由**: PyPI には macOS の wheel を持つ `pyopenjtalk-plus 0.4.1.post10`（universal2）・`pyopenjtalk-prebuilt 0.3.0`（arm64）があるが、どちらも公式が固定していない第三者のフォークで、GPT-SoVITS が呼ぶ関数（`run_frontend`・`make_label`・`mecab_dict_index`・`update_global_jtalk_with_user_dict`）の互換と日本語の出力の同一性を**実機で確かめられない**。`jieba_fast`（C 拡張）には macOS の wheel が無く、`jieba` で代用すると公式のコードを書き換えることになる。
-- 重み: Windows パッケージの重みは Windows 専用ではないが、macOS 用には `lj1995/GPT-SoVITS`（コミット `8f885756…`、ライセンス MIT）か `XXXXRT/GPT-SoVITS-Pretrained` から別に固定し直す必要があり、実機で動かさない固定は意味が薄い。
+**決定（2026-12-24）**
 
-→ **実装しない**。macOS では上の理由を出し、ElevenLabs を案内する。
+1. **部品は CI で自前ビルドする。** macOS arm64 の wheel が公式に無い部品は、PyPI の公式のソース配布を版と SHA-256 で固定し、GitHub Actions の `macos-latest`（Apple Silicon）で**無改変のまま** wheel にする。第三者フォーク（`pyopenjtalk-plus` など）への置き換えと、GPT-SoVITS 公式コードの改変はしない。
+2. **wheel は GitHub Release に置く。** Nefos Video は URL・サイズ・SHA-256 を固定して取得し、利用者の Mac では展開するだけで pip・ビルドを走らせない（§3 の方式のまま）。
+3. **完了の線引き**: `macos-latest` で、導入 → 起動 → 日本語 1 文の生成（CPU）が通ったら、自動導入を出してよい。重いので通常の CI とは別の手動実行の workflow にする。**MPS での動作・生成の速さ・音質は未確認**で、人による実機確認は完了の条件にしない。
+
+**公式の状況と起動に必要な部品**（タグ `20250606v2pro`）
+
+- README の Tested Environments に Apple silicon と CPU がある。公式の macOS の導入は `bash install.sh`（conda ＋ pip でその場でビルド）で、Windows の統合パッケージに当たる macOS の配布物は無い。
+- `requirements.txt` の閉包（macOS arm64・Python 3.10）のうち、macOS arm64 の cp310（または `any`）の wheel が PyPI に無いのは `pyopenjtalk 0.4.1`・`jieba_fast 0.53`・`jieba 0.42.1`・`distance 0.1.3`・`crcmod 1.7`・`oss2 2.19.1`・`antlr4-python3-runtime 4.9.3`・`openai-whisper 20250625` の 8 個。
+- **ビルドするのは先頭の 3 個だけ**: `api_v2.py` からの import の連鎖が `jieba_fast`・`jieba`（`text/chinese.py`・`LangSegmenter`）を無条件に読み、日本語の音素化（`text/japanese.py`）が `pyopenjtalk` を読む。残りは推論の経路で読まない（ソースを読んだ判断。起動は未確認）: `distance`（GPL）は `g2p_en 2.1.0` の依存の宣言にあるだけで `g2p_en` のコードは import しない。`crcmod`・`oss2`・`antlr4-python3-runtime` は `funasr`・`modelscope` 経由（音声認識などの道具）で、`whisper` の import は Whisper の特徴を使う関数の中だけ。
+
+**wheel のビルド**（[`.github/workflows/gptsovits-macos-wheels.yml`](../../../.github/workflows/gptsovits-macos-wheels.yml)。`workflow_dispatch` のみ・`contents: read`・何も公開しない）
+
+| ソース（`scripts/gptsovits-macos/sources.txt`） | SHA-256 | ライセンス（ソース配布で確認） |
+|---|---|---|
+| `pyopenjtalk-0.4.1.tar.gz` | `d5ada46f7fc2b52c1c79c273eb9668ff6ad7ab276a8db9d8be119ef93440f0dc` | MIT（`LICENSE.md`）。同梱の Open JTalk・hts_engine API・MeCab は BSD 形式（各 `COPYING`）、音声モデル `mei_normal.htsvoice` は CC BY 3.0 |
+| `jieba_fast-0.53.tar.gz` | `e92089d52faa91d51b6a7c1e6e4c4c85064a0e36f6a29257af2254b9e558ddd0` | MIT（`PKG-INFO`。ライセンス文は配布物に無い） |
+| `jieba-0.42.1.tar.gz` | `055ca12f62674fafed09427f176506079bc135638a14e23e25be909131928db2` | MIT（`PKG-INFO`。ライセンス文は配布物に無い） |
+
+- Python は python-build-standalone の `cpython-3.10.22+20261009-aarch64-apple-darwin-install_only.tar.gz`（25,843,371 B、SHA-256 `02d1a66b5fe8676e6df5084f4e0b71779a4e6f1c46f192d3d3a12b7eb3a789ec`）。`MACOSX_DEPLOYMENT_TARGET=12.0`。ビルドの道具は `build-requirements.txt` のハッシュ固定で、`cmake` は 4 未満。
+- 成果物（artifact `gptsovits-macos-wheels`）: wheel 3 個、`SHA256SUMS`、`manifest.json`（ファイル名・サイズ・SHA-256）、`sources.txt`、`licenses.tar.gz`（`pyopenjtalk` のソース配布内のライセンス文と、`jieba_fast` の上流リポジトリの MIT の本文〔`Copyright (c) 2013 Sun Junyi`。`jieba` も同じ著作権表示〕）。
+- **Release への公開は手作業**（workflow は書き込みの権限を持たない）。タグは `gptsovits-macos-wheels-<連番>` で、`--prerelease --latest=false` を付ける。アプリの自動更新は `releases/latest`（prerelease と latest でないものは返らない）だけを見て、リリースの workflow は `v*` のタグだけに反応するので、影響しない。wheel と一緒に `SHA256SUMS`・`manifest.json`・`sources.txt`・`licenses.tar.gz` を置く。公開済みの wheel は差し替えず、作り直すときは新しいタグにする（ビルドはバイト単位の再現を保証しない）。
+
+**重み**: 公式の `lj1995/GPT-SoVITS`（コミット `8f8857563c040d542de108a2c18b0425abd6c9c5`、MIT）の v2 の重みは、`data/assets/gpt-sovits.json` に URL（コミット固定）・SHA-256・サイズで固定済みで、OS に依らないのでそのまま macOS でも使う（2026-12-24 に Hugging Face の API の LFS の oid・サイズと一致を確認）。置き場所が Windows のパッケージの構成（`runtime/…`）の asset（NLTK・Open JTalk の辞書）は、macOS のランタイムを定義するときに置き場所を分ける。
+
+**残り（未実装）**: ①wheel のビルドと Release への公開 ②macOS のランタイムの定義（Python・本体のソース・自前の wheel と PyPI の wheel の URL・サイズ・SHA-256、`tts_infer.yaml` の `device: cpu`・`is_half: false`、asset の置き場所）と組み立て ③固定した定義を読んで `macos-latest` で導入・起動・日本語 1 文の生成を行う手動の workflow（固定する値が無いと書けないので、まだ置いていない） ④③が通ってから `support` で darwin/arm64 を許し、`os_reasons.darwin` を外す。Intel の Mac は理由と ElevenLabs の案内を出し続ける。
 
 ### 16.3 MuseTalk（実装しなかった理由）
 
@@ -680,6 +699,8 @@ macOS は引き続き自動導入の対象外。次に実装するときの出�
 
 | 項目 | 状態 |
 |---|---|
+| GPT-SoVITS の macOS の wheel のビルド（§16.2 の workflow）と、CI の Mac での導入・起動・生成 | **未確認（まだ実行していない）**。ビルドのスクリプトは Linux（CPython 3.10）で 3 個の wheel ができることだけを確かめた |
+| GPT-SoVITS の macOS の MPS での動作・生成の速さ・音質 | **未確認**（CI で確かめる範囲は CPU での生成まで） |
 | **実機の Mac（Apple Silicon）での、GPT-SoVITS・MuseTalk の導入・起動・生成** | **未確認（対応していないので、導入も起動も無い）**。この開発環境は Linux で、macOS・Apple Silicon の GPU が無い。上の調査は一次情報の取得（HTTP）と PyPI の wheel の有無の確認だけで、macOS で何も実行していない |
 | macOS で `Evaluate` が断る文が、実際の画面・MCP でそのとおり出ること | 画面・MCP は `Support.Message()` を表示するだけ（既存のテストで確認済み）。実際の Mac の画面は未確認 |
 | 上の調査が示す wheel の有無・第三者の実装の状態が将来も同じであること | 保証できない（2026-11-04 時点）。PyPI に `pyopenjtalk` の macOS の wheel が出る、MLX 版に顔検出つきのサーバーが出るなどすれば、再調査して対応を足せる |
