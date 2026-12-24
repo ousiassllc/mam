@@ -4,26 +4,14 @@ import { repeat } from 'lit/directives/repeat.js';
 import { appendAlert } from '../alert/alert';
 import { confirmDialog } from '../confirm/confirm';
 import { get, put } from '../lib/api';
-import {
-  captionProblem,
-  isDirty,
-  moveClip,
-  removeClip,
-  setCaption,
-  setTransition,
-  setTrim,
-  toPayload,
-  trimProblem,
-  withStarts,
-  type EditClip,
-  type TransitionType,
-} from '../lib/edit-model';
+import { isDirty, moveClip, removeClip, toPayload, withStarts, type EditClip } from '../lib/edit-model';
 import { errorMessage } from '../lib/errors';
 import { createLogger } from '../lib/logger';
 import { showToast } from '../toast/toast';
 import '../video-player/mam-video-player';
 import { type EditTimelineBody, TIMELINE_RELOAD_EVENT, TIMELINE_UPDATED_EVENT } from './timeline-api';
 import { clipKey, renderClipRow } from './timeline-clip';
+import { clipEdits } from './timeline-edits';
 import { focusLoaded, focusMoved, focusRemoved, focusToolbar } from './timeline-focus';
 import { renderLoadFailed } from './timeline-load-failed';
 import { renderToolbar } from './timeline-toolbar';
@@ -164,42 +152,6 @@ export class MamTimelineEditor extends LitElement {
     this.requestUpdate();
   }
 
-  private onTrim(index: number, field: 'in' | 'out', input: HTMLInputElement): void {
-    const body = this.body;
-    const clip = this.clips[index];
-    if (!body || !clip) return;
-    const value = Number.parseFloat(input.value);
-    const inPoint = field === 'in' ? value : clip.in_point;
-    const outPoint = field === 'out' ? value : clip.out_point;
-    const problem = trimProblem(clip, inPoint, outPoint, body.limits);
-    if (problem) {
-      this.refuse(clip, problem);
-      return;
-    }
-    this.change(setTrim(this.clips, index, inPoint, outPoint, body.limits));
-  }
-
-  private onTransition(index: number, type: TransitionType, raw?: string): void {
-    const body = this.body;
-    const clip = this.clips[index];
-    if (!body || !clip) return;
-    const seconds = raw !== undefined ? Number.parseFloat(raw) : clip.transition.seconds || 0.5;
-    this.change(setTransition(this.clips, index, type, Number.isFinite(seconds) ? seconds : 0.5, body.limits));
-  }
-
-  private onCaption(index: number, input: HTMLTextAreaElement): void {
-    const body = this.body;
-    const clip = this.clips[index];
-    if (!body || !clip) return;
-    const problem = captionProblem(input.value, body.limits);
-    if (problem) {
-      this.captionDraft = { index, text: input.value }; // the text stays in the box so it can be shortened, until the next edit or load
-      this.refuse(clip, problem);
-      return;
-    }
-    this.change(setCaption(this.clips, index, input.value, body.limits));
-  }
-
   private onDrop(to: number): void {
     const from = this.dragIndex;
     this.dragIndex = this.overIndex = -1;
@@ -315,9 +267,13 @@ export class MamTimelineEditor extends LitElement {
       dragEnd: () => (this.dragIndex = this.overIndex = -1),
       move: (from, to) => this.moveTo(from, to),
       remove: (at) => this.removeAt(at),
-      trim: (at, field, input) => this.onTrim(at, field, input),
-      transition: (at, type, raw) => this.onTransition(at, type, raw),
-      caption: (at, input) => this.onCaption(at, input),
+      ...clipEdits({
+        clips: () => this.clips,
+        limits: body.limits,
+        change: (next) => this.change(next),
+        refuse: (clip, problem) => this.refuse(clip, problem),
+        keepDraft: (index, text) => (this.captionDraft = { index, text }),
+      }),
     });
   }
 }

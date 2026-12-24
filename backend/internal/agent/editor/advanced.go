@@ -5,10 +5,8 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
-	"github.com/ousiassllc/mam/backend/internal/textutil"
 )
 
 // Profile is what a Production Template asks of the cut (F-18 Advanced, spec/spec.md §17 and §19),
@@ -85,25 +83,6 @@ func axisNames(t domain.ProductionTemplate) string {
 		names = append(names, a.Label())
 	}
 	return strings.Join(names, " > ")
-}
-
-// spoken is the text a clip's Shot says ("" for a silent one): the dialogue of its storyboard frame
-// without the name of the speaker.
-func spoken(f ShotFacts) string {
-	line, ok := domain.ParseVoiceLine(f.Dialogue)
-	if !ok {
-		return ""
-	}
-	return line.Text
-}
-
-// captionOf is the on-screen text for a spoken line: the line itself, shortened to fit.
-func captionOf(text string) string {
-	text = domain.CleanCaption(text)
-	if utf8.RuneCountInString(text) <= domain.MaxCaptionRunes {
-		return text
-	}
-	return textutil.TruncateRunes(text, domain.MaxCaptionRunes-1) + "…"
 }
 
 func round3(v float64) float64 { return math.Round(v*1000) / 1000 }

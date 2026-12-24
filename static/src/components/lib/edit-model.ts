@@ -20,6 +20,34 @@ export const CLIP_KIND_LABEL: Record<ClipKind, string> = {
   reaction: 'リアクション',
 };
 
+/** What a text element says; the role chooses the size it is drawn at. */
+export type TextRole = 'pr' | 'product_name' | 'price' | 'cta' | 'body';
+export type TextPosition = 'top' | 'middle' | 'bottom';
+export type TextAlign = 'left' | 'center' | 'right';
+
+export const TEXT_ROLE_LABEL: Record<TextRole, string> = {
+  pr: 'PR表記',
+  product_name: '商品名',
+  price: '価格',
+  cta: 'CTA',
+  body: '本文',
+};
+export const TEXT_POSITION_LABEL: Record<TextPosition, string> = { top: '上', middle: '中', bottom: '下' };
+export const TEXT_ALIGN_LABEL: Record<TextAlign, string> = { left: '左', center: '中央', right: '右' };
+
+/** A text element placed on a clip inside the safe area of the picture (domain/textel). */
+export interface TextElement {
+  role: TextRole;
+  /** Line breaks are kept. */
+  text: string;
+  position: TextPosition;
+  align: TextAlign;
+  /** Seconds from the start of the clip (0 when omitted). */
+  start_seconds?: number;
+  /** Seconds it stays; to the end of the clip when omitted or 0. */
+  duration_seconds?: number;
+}
+
 /** A clip of GET /api/v1/projects/:id/edit-timeline. */
 export interface EditClip {
   shot_id: string;
@@ -28,6 +56,7 @@ export interface EditClip {
   kind?: ClipKind;
   /** The text drawn over the clip (Caption). */
   caption?: string;
+  texts?: TextElement[];
   objective?: string;
   source_seconds?: number;
   in_point: number;
@@ -42,6 +71,8 @@ export interface EditLimits {
   min_clip_seconds: number;
   max_transition_seconds: number;
   max_caption_runes: number;
+  max_texts: number;
+  max_text_runes: number;
 }
 
 export const TRANSITION_LABEL: Record<TransitionType, string> = {
@@ -168,12 +199,48 @@ export function setCaption(clips: EditClip[], index: number, text: string, limit
   return next;
 }
 
+function withTexts(clips: EditClip[], index: number, texts: TextElement[]): EditClip[] {
+  const next = clips.slice();
+  next[index] = { ...clips[index]!, texts };
+  return next;
+}
+
+/** Adds an empty text element to a clip. Returns `clips` itself when it has the most already. */
+export function addText(clips: EditClip[], index: number, limits: EditLimits): EditClip[] {
+  const texts = clips[index]?.texts ?? [];
+  if (!clips[index] || texts.length >= limits.max_texts) return clips;
+  return withTexts(clips, index, [...texts, { role: 'body', text: '', position: 'bottom', align: 'center' }]);
+}
+
+/** Changes a text element of a clip. Choosing the role PR also moves it to the top, where a PR notice goes. */
+export function updateText(clips: EditClip[], index: number, at: number, patch: Partial<TextElement>): EditClip[] {
+  const texts = clips[index]?.texts;
+  if (!texts?.[at]) return clips;
+  const moved: Partial<TextElement> = patch.role === 'pr' ? { position: 'top' } : {};
+  return withTexts(
+    clips,
+    index,
+    texts.map((t, i) => (i === at ? { ...t, ...moved, ...patch } : t)),
+  );
+}
+
+export function removeText(clips: EditClip[], index: number, at: number): EditClip[] {
+  const texts = clips[index]?.texts;
+  if (!texts?.[at]) return clips;
+  return withTexts(
+    clips,
+    index,
+    texts.filter((_, i) => i !== at),
+  );
+}
+
 /** The body of PUT /edit-timelines/:id. */
 export function toPayload(clips: EditClip[]): {
   clips: Array<
     Pick<EditClip, 'shot_id' | 'take_id' | 'in_point' | 'out_point' | 'transition'> & {
       kind: ClipKind;
       caption: string;
+      texts: TextElement[];
     }
   >;
 } {
@@ -183,6 +250,7 @@ export function toPayload(clips: EditClip[]): {
       take_id: c.take_id,
       kind: c.kind ?? 'main',
       caption: (c.caption ?? '').trim(),
+      texts: (c.texts ?? []).filter((t) => t.text.trim() !== ''),
       in_point: c.in_point,
       out_point: c.out_point,
       transition: i === 0 ? { type: 'cut', seconds: 0 } : c.transition,
