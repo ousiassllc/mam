@@ -4,6 +4,7 @@ package promote
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -29,6 +30,23 @@ type Job struct {
 	Scale        float64          `json:"scale,omitempty"`
 	Upscaler     domain.ModelName `json:"upscaler,omitempty"`
 	Interpolator domain.ModelName `json:"interpolator,omitempty"`
+}
+
+// Card is the Take card of an upscaled Take of the Shot named label (a regenerated one has the card of its generation).
+func (j Job) Card(label, shotID, takeID string) domain.ChatMessage {
+	return domain.ChatMessage{
+		Role: domain.RoleAssistant, Kind: domain.KindTake, RefID: takeID,
+		Content: domain.EncodeTakeCardBody(domain.TakeCardBody{
+			Title:   j.Mark().Title(fmt.Sprintf("%s · %sで仕上げた Take", label, j.Method.Label())),
+			Summary: fmt.Sprintf("%s（%s・%.0f 秒）", j.Model, j.Target.Resolution, j.Seconds),
+			ShotID:  shotID, VideoURL: domain.TakeVideoURL(takeID), PosterURL: domain.TakeThumbnailURL(takeID),
+		}),
+	}
+}
+
+// CutNotice says that an Edit Timeline made before a promotion still plays the draft: its clips name their Takes.
+func CutNotice(label string) domain.ChatMessage {
+	return domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: label + " は仕上げた Take を採用しました。編集タイムラインを作成済みの場合はドラフトのままなので、書き出す前に Rough Cut を作り直してください（Editing が MANUAL / LOCK でないクリップの手直しは作り直されます）。"}
 }
 
 // Mark is the mark of the promoted Take.

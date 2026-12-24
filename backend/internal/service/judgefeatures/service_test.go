@@ -154,6 +154,21 @@ func TestReplan_SwitchingOnLeavesEarlierAdoptionsAlone(t *testing.T) {
 	assert.Zero(t, r.model.calls)
 }
 
+func TestReplan_WaitsForAFollowingShotThatIsBeingGenerated(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t)
+	r.set(judgefeature.Features{Replan: true})
+	r.exec(`UPDATE shot SET selected_take_id = 't1' WHERE id = 's1'`)
+	r.exec(`UPDATE shot SET state = ? WHERE id = 's2'`, domain.ShotGenerating)
+
+	r.replanner.Scan(ctx)
+	assert.Zero(t, r.model.calls)
+
+	r.exec(`UPDATE shot SET state = ? WHERE id = 's2'`, domain.ShotPlanning)
+	r.replanner.Scan(ctx)
+	require.Len(t, r.cards, 1, "the following Shot is not left out for good")
+}
+
 func TestMemory_CarriesARetryOfOneShotToTheWholeProject(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t)

@@ -19,6 +19,10 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository/replanrepo"
 )
 
+// errFollowingBusy means a following Shot is being generated or repaired: the Take is looked at once it is done,
+// since a proposal made now would leave that Shot out for good.
+var errFollowingBusy = errors.New("judgefeatures: a following shot is busy")
+
 // frames of the adopted Take the Replan Agent looks at.
 var frameSpec = judge.SampleSpec{FPS: 2, MaxFrames: 8, MaxWidth: 768}
 
@@ -99,6 +103,9 @@ func (r *Replanner) fail(ctx context.Context, a replanrepo.Adopted, cause error)
 // look proposes the edits for one adopted Take and stores the outcome.
 func (r *Replanner) look(ctx context.Context, a replanrepo.Adopted) error {
 	in, shot, err := r.input(ctx, a)
+	if errors.Is(err, errFollowingBusy) {
+		return nil // the end of its job wakes the worker again
+	}
 	if err != nil {
 		return err
 	}
@@ -149,7 +156,10 @@ func (r *Replanner) input(ctx context.Context, a replanrepo.Adopted) (replanagen
 	}
 	after := false
 	for _, ref := range story {
-		if after && !ref.Shot.State.Busy() {
+		if after && ref.Shot.State.Busy() {
+			return in, "", errFollowingBusy
+		}
+		if after {
 			locks, err := gens.ShotLocks(ctx, ref.Shot.ID)
 			if err != nil {
 				return in, "", err

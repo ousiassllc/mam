@@ -76,10 +76,9 @@ func Load(ctx context.Context, store Store, images *refimage.Reader, projectID s
 	return s, nil
 }
 
-// Fresh makes the set resolve no image that was made before (the World State images and the end frame), only what
-// the client supplied or the user pinned from the Library.
+// Fresh makes the set make again the end frame an earlier build made. What the client supplied, the user pinned from the
+// Library or assigned to the World State (a LOCKed identity, shape or label included) stays.
 func (s *Set) Fresh() {
-	s.World = domain.WorldContext{}
 	s.Pinned = slices.DeleteFunc(s.Pinned, func(r domain.Reference) bool { return r.LibraryItem == "" })
 }
 
