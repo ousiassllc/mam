@@ -98,6 +98,8 @@ HALT の3ルートパターン（`spec/architecture/overview.md` §7）に従う
 | PUT | `/projects/:id/production-template` | PRODUCT/CM・DRAMA・ANIME・SNS/SHORT VIDEO 切替。Body `production_template`=`product_cm\|drama\|anime\|sns_short`。以降の Prompt Planner / Art Director / Judge / Editor は選択テンプレートの評価軸と優先順位（`spec/spec.md` §19）に従う。不明な値は 422。変更内容はスレッドに AI 発言として記録される | F-21 |
 | GET / PUT | `/projects/:id/judge-features` | Judge と Repair の拡張（`spec/spec.md` §12.6）。GET は設定画面の区画（画面が読み込み時に取得）、PUT はチェックボックス `audio_judge` / `replan` / `repair_memory`（無いものはオフ）を保存して区画を返す。無い Project は 404。変更内容はスレッドに AI 発言として記録される | Issue #1306 |
 | GET / PUT | `/projects/:id/supplied-photos` | 支給写真の扱い（`spec/spec.md` §10.2）。GET は設定画面の区画（画面が読み込み時に取得）、PUT は Body `supplied_photo_mode`=`strict\|arrange` を保存して区画を返す。不明な値は 422、無い Project は 404。変更内容はスレッドに AI 発言として記録される | Issue #1308 |
+| GET / PUT | `/projects/:id/draft-generation` | ドラフト生成（`spec/spec.md` §11.9）の設定の区画。GET は見積り付き（画面が読み込み時に取得）、PUT は Body `draft_generation`=`on\|off`（`on` 以外は off）。無い Project は 404。変更はスレッドに AI 発言として記録される | Issue #1305 |
+| GET / POST | `/shots/:id/promotion` | ドラフトの仕上げ（`spec/spec.md` §11.9）。GET は Take 比較の下の区画（ドラフト生成がオフでドラフトの無い Shot は空）。POST は Body `take_id`（省略可）・`method`=`regenerate\|upscale`・`interpolate`=`on`（任意）でジョブを積み、区画を返す。ドラフトでない Take・不明な `method` は 422、使えないモデルは 503、予算超過は 402、生成中の Shot は 409 | Issue #1305 |
 | PUT | `/projects/:id/locks` | Story/Music という Shot に属さないパラメータの AUTO/MANUAL/LOCK 設定（`target_type`=`story\|music` を受理） | F-05 |
 
 ### 2.1a Chat / Approval

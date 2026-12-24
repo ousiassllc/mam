@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
 
 // Timeline returns the latest Edit Timeline of the Project for the editor (ErrNotFound before the
@@ -152,7 +153,7 @@ func placeReshoots(ctx context.Context, cuts []editor.ShotCut, idx shotIndex, re
 		if !ok {
 			continue
 		}
-		at := insertionPoint(len(cuts), func(i int) string { return cuts[i].ShotID }, r.AfterShotID, placed)
+		at := editplace.Insertion(len(cuts), func(i int) string { return cuts[i].ShotID }, r.AfterShotID, placed)
 		c := editor.ShotCut{ShotID: r.ShotID, TakeID: src.takeID, Planned: r.DurationSeconds, TakeSeconds: src.seconds, Kind: r.Kind}
 		if at > 0 {
 			c.SceneIndex = cuts[at-1].SceneIndex
@@ -168,7 +169,7 @@ func placeReshoots(ctx context.Context, cuts []editor.ShotCut, idx shotIndex, re
 func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project, idx shotIndex, branchID string, cuts []editor.ShotCut) (domain.EditTimeline, []string, error) {
 	tl, err := editor.RoughCut(cuts).Normalize()
 	if err != nil {
-		return domain.EditTimeline{}, nil, invalid("", "%s", timelineMessage(err))
+		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
 	if tl, err = s.keepFixedClips(ctx, idx, project.ID, branchID, tl); err != nil {
 		return domain.EditTimeline{}, nil, err
@@ -183,7 +184,7 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	}
 	tl, notes := editor.Advance(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts})
 	if tl, err = tl.Normalize(); err != nil {
-		return domain.EditTimeline{}, nil, invalid("", "%s", timelineMessage(err))
+		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
 	return tl, notes, nil
 }
@@ -223,7 +224,7 @@ func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, proje
 	}
 	kept, err := editor.KeepFixedClips(fresh, prev.Timeline, usable).Normalize()
 	if err != nil {
-		return domain.EditTimeline{}, invalid("", "%s", timelineMessage(err))
+		return domain.EditTimeline{}, invalid("", "%s", editplace.Message(err))
 	}
 	return kept, nil
 }
@@ -271,7 +272,7 @@ func (s *EditorService) SaveTimeline(ctx context.Context, id string, tl domain.E
 	}
 	norm, err := tl.Normalize()
 	if err != nil {
-		return TimelineView{}, invalid("clips", "%s", timelineMessage(err))
+		return TimelineView{}, invalid("clips", "%s", editplace.Message(err))
 	}
 	if latest, err := s.editors.LatestEditTimeline(ctx, project.ID, base.BranchID); err != nil {
 		return TimelineView{}, notFound(err)

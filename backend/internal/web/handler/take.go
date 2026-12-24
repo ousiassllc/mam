@@ -11,7 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/web/middleware"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules"
-	"github.com/ousiassllc/mam/backend/internal/web/organisms"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/takecompare"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
 )
 
@@ -24,9 +24,9 @@ func TakeComparison(svc *service.TakeService) gin.HandlerFunc {
 			pageError(c, err)
 			return
 		}
-		data := organisms.TakeComparisonData{Project: cmp.Project, Shot: cmp.Shot}
+		data := takecompare.Data{Project: cmp.Project, Shot: cmp.Shot}
 		if isHTMX(c) {
-			render(c, http.StatusOK, organisms.TakeComparison(data))
+			render(c, http.StatusOK, takecompare.Comparison(data))
 			return
 		}
 		render(c, http.StatusOK, pages.TakeComparisonPage(middleware.CSRFToken(c), data))

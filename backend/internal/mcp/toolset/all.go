@@ -29,6 +29,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projectbundle"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projectcore"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projects"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/promotion"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/review"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/runtimemodels"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/serverinfo"
@@ -61,6 +62,7 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	shotgen.Register(r, svc)
 	shotaudio.Register(r, svc)
 	takes.Register(r, svc)
+	promotion.Register(r, svc) // draft generation and the promotion of a draft Take (#1305)
 
 	worldnotes.Register(r, svc)
 

@@ -37,6 +37,9 @@ func (p Plan) AnnounceText() string {
 		fmt.Fprintf(&b, "・動画: %s\n", g)
 	}
 	b.WriteString(p.routesText())
+	if p.Draft {
+		fmt.Fprintf(&b, "・ドラフト生成: 上の動画は低解像度のドラフトです。仕上げは Take 比較で選んだ Take だけです。全 Shot を 1 本ずつ再生成で仕上げる場合の見積: %s（上の費用には含みません。アップスケールは API 費用なし）\n", p.PromoteCost().Text())
+	}
 	fmt.Fprintf(&b, "・費用の見積: %s（Reference Pack %s、動画 %s）\n", p.Total().Text(), p.PackCost().Text(), p.VideoCost().Text())
 	// With a ceiling the notice names the models and says that the ceiling does not count them, so the list is not given again and the risk line is the short one (the scope of
 	// the ceiling, below, is the same for every plan). Without a ceiling the list and the whole risk line stand.

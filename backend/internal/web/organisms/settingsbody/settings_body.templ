@@ -34,6 +34,9 @@ templ Body(d Data) {
 		@molecules.SettingsSection("Judge と Repair の拡張", "どれも既定はオフです。オフの項目は、これまでと同じ動きになります。") {
 			<div hx-get={ paths.Project(d.Policy.Project.ID, "judge-features") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
 		}
+		@molecules.SettingsSection("ドラフト生成", "低解像度で候補を作り、選んだ Take だけを高解像度に仕上げます。既定はオフです。") {
+			<div hx-get={ paths.Project(d.Policy.Project.ID, "draft-generation") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
+		}
 		@molecules.SettingsSection("予算", "") {
 			@organisms.BudgetForm(d.Policy)
 		}

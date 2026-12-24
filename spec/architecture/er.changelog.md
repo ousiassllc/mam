@@ -110,3 +110,4 @@
 | 1.103 | 2026-12-25 | `project.supplied_photo_mode`（`20261224080000_supplied_photo_mode.sql`）を足した | Issue #1308 |
 | 1.104 | 2026-12-25 | `brief.content` に `required_texts`、`shot.shot_spec` の `storyboard` に `texts` を足した（マイグレーションなし） | Issue #1310 |
 | 1.105 | 2026-12-25 | `project_judge_feature`・`replan_proposal`（`20261224060000_judge_features_replan.sql`）と `judge_result.metrics.audio` を足した | Issue #1306 |
+| 1.106 | 2026-12-25 | `project.draft_generation`（`20261224050000_draft_generation.sql`）と、`take.model_parameters` の `stage`・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds` を足した | Issue #1305 |

@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
 
 // resumeReshoots is the return of the Editor → Reshoot Loop: it puts the additional Shots that
@@ -247,7 +248,7 @@ func insertRound(clips []domain.EditClip, reqs []domain.ReshootRequest, sources 
 			ShotID: r.ShotID, TakeID: sources[i].takeID, Kind: r.Kind, SourceSeconds: sources[i].seconds, Out: out,
 			Transition: domain.Transition{Type: domain.TransitionCut},
 		}
-		at := insertionPoint(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
+		at := editplace.Insertion(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
 		clips = slices.Insert(clips, at, clip)
 		placed[r.ShotID] = true
 	}

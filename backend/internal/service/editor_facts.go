@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -24,27 +23,6 @@ func (s *EditorService) editingFixed(ctx context.Context, idx shotIndex, tl doma
 		}
 	}
 	return fixed, nil
-}
-
-// insertionPoint is where an additional Shot that follows the Shot anchor goes into a list of n
-// clips: right after the anchor and the additional Shots already placed there (the end when the
-// anchor is not in the list).
-func insertionPoint(n int, shotAt func(i int) string, anchor string, placed map[string]bool) int {
-	at := n
-	for i := range n {
-		if shotAt(i) == anchor {
-			at = i + 1
-		}
-	}
-	for at < n && placed[shotAt(at)] {
-		at++
-	}
-	return at
-}
-
-// timelineMessage is the message of an invalid timeline without its sentinel prefix.
-func timelineMessage(err error) string {
-	return strings.TrimPrefix(err.Error(), domain.ErrInvalidTimeline.Error()+": ")
 }
 
 // shotFacts is what the Editor Judge needs to know about the Shots of the clips.

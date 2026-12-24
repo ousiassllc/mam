@@ -5,6 +5,7 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/draftplan"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refimage"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -176,8 +177,9 @@ func (o *Orchestrator) decide(ctx context.Context, ref repository.ShotRef, polic
 			MinAcceptance: policy.Effective().MinAcceptanceScore, Unavailable: o.adapter.Unavailable,
 		}
 	}
+	cfg, mark := draftplan.Apply(cfg, policy, forced)
 	s, err := DecideRouted(cfg, policy.Quality, ref.Shot.Duration, budget, forced, in)
-	s.Models = pick.Selected
+	s.Models, s.Mark = pick.Selected, mark
 	if err == nil { // an adult model while the age confirmation is off: refused whole, never replaced by the alternative
 		err = o.adapter.Gate.Check(s.Primary.Model, s.Fallback.Model)
 	}

@@ -40,11 +40,15 @@ type Line struct {
 	ClipSeconds float64 `json:"clip_seconds"`
 	PackCost    Cost    `json:"pack_cost"`
 	VideoCost   Cost    `json:"video_cost"`
+	// PromoteCost is the estimate of making one draft Take of the Shot again at the full resolution (drafts only).
+	PromoteCost Cost `json:"promote_cost,omitzero"`
 }
 
 // Plan is the plan of the generation of a Project.
 type Plan struct {
 	Lines []Line
+	// Draft is whether the Takes are drafts at a low resolution (Issue #1305).
+	Draft bool
 	// Exists holds the ID of every Shot of the trunk, made or not: a Shot of a declined card that is gone from it was deleted.
 	Exists map[string]bool
 	// Candidates is whether some Shot goes through Prompt Candidate Generation (the Judge picks the best Take).
@@ -88,6 +92,14 @@ func (p Plan) PackCost() (c Cost) {
 func (p Plan) VideoCost() (c Cost) {
 	for _, l := range p.Lines {
 		c = c.Add(l.VideoCost)
+	}
+	return c
+}
+
+// PromoteCost is the estimate of promoting one Take of every Shot (drafts only); it is not part of Total, since the promotion is asked for.
+func (p Plan) PromoteCost() (c Cost) {
+	for _, l := range p.Lines {
+		c = c.Add(l.PromoteCost)
 	}
 	return c
 }
