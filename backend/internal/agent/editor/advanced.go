@@ -138,6 +138,8 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 //     cannot get the full length).
 //   - Caption: a clip whose Shot speaks gets the spoken line as its caption.
 //
+// Whatever the template, the required texts of the Brief are then laid over the cut (placeRequired).
+//
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
 // Judge asks the Director for it (see Judge).
 func Advance(in JudgeInput) (domain.EditTimeline, []string) {
@@ -170,7 +172,7 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 			}
 		}
 	}
-	return out, notes
+	return out, append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
 }
 
 // canExtend tells whether the clip can run longer: its Take goes on after its Out (a Take of an

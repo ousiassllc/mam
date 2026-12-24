@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/finalqc"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/qcinput"
 )
 
 // FinalQC runs Final QC on the latest Edit and Audio Timelines (POST /projects/:id/final-qc). The
@@ -55,7 +55,7 @@ func (s *EditorService) FinalQC(ctx context.Context, projectID, viewBranchID str
 }
 
 // finalQCInput gathers what Final QC checks: the latest Edit and Audio Timelines, whether the mix
-// and the Take files are there, and the Brand constraints.
+// and the Take files are there, the required texts of the Brief with the delivery size, and the Brand constraints.
 func (s *EditorService) finalQCInput(ctx context.Context, projectID string) (finalqc.Input, error) {
 	edit, err := s.editors.LatestEditTimeline(ctx, projectID, "")
 	if err != nil {
@@ -78,6 +78,14 @@ func (s *EditorService) finalQCInput(ctx context.Context, projectID string) (fin
 			in.MissingClips = append(in.MissingClips, i+1)
 		}
 	}
+	brief, opts, err := s.briefOptions(ctx, projectID)
+	if err != nil {
+		return finalqc.Input{}, err
+	}
+	in.Required = brief.RequiredTexts
+	if in.Width, in.Height, err = opts.Size(); err != nil {
+		return finalqc.Input{}, err
+	}
 	if err := s.brandInput(ctx, projectID, &in); err != nil {
 		return finalqc.Input{}, err
 	}
@@ -93,12 +101,12 @@ func (s *EditorService) afterFinalQC(ctx context.Context, in finalqc.Input, res 
 		if err := s.projects.Transition(ctx, projectID, stage); err != nil {
 			return err
 		}
-		s.announce(ctx, projectID, assistantText(fmt.Sprintf("Final QC: FAIL。%s に戻します。\n%s", stageLabel(stage), describeQC(findings))))
+		s.announce(ctx, projectID, assistantText(fmt.Sprintf("Final QC: FAIL。%s に戻します。\n%s", qcinput.StageLabel(stage), qcinput.Describe(findings))))
 		return nil
 	}
 	summary := fmt.Sprintf("Final QC に合格しました（%.1f 秒 / %.1f LUFS）。書き出してよいですか？", in.Edit.Timeline.Duration(), in.Audio.Timeline.MeasuredLUFS)
 	if len(findings) > 0 {
-		summary += "\n" + describeQC(findings)
+		summary += "\n" + qcinput.Describe(findings)
 	}
 	posted, err := s.chatSvc.RequestApproval(ctx, projectID, domain.CheckpointFinal, summary, res.ID)
 	if err != nil || posted {
@@ -109,24 +117,18 @@ func (s *EditorService) afterFinalQC(ctx context.Context, in finalqc.Input, res 
 	}
 	text := "Final QC: PASS。書き出しの準備ができました。"
 	if len(findings) > 0 {
-		text += "\n" + describeQC(findings)
+		text += "\n" + qcinput.Describe(findings)
 	}
 	s.announce(ctx, projectID, assistantText(text))
 	return nil
 }
 
-// brandInput gives Final QC the Brand / Safety Constraints, the lines the deliverable speaks, the
-// texts of the Shot Specs of its clips and the Brand Issues the AI Video Judge found in their Takes.
-// Issues of a constraint that was deleted since are not counted.
+// brandInput gives Final QC what the Brand / Safety Constraints are checked against (qcinput.Brand).
 func (s *EditorService) brandInput(ctx context.Context, projectID string, in *finalqc.Input) error {
 	brand, err := s.brands.List(ctx, projectID)
-	if err != nil {
+	if err != nil || len(brand) == 0 {
 		return err
 	}
-	if len(brand) == 0 {
-		return nil
-	}
-	in.Brand = brand
 	idx, err := s.shotIndex(ctx, projectID, "")
 	if err != nil {
 		return err
@@ -135,46 +137,12 @@ func (s *EditorService) brandInput(ctx context.Context, projectID string, in *fi
 	if err != nil {
 		return err
 	}
-	for _, sc := range scenes {
-		for _, line := range sc.Lines {
-			if vl, ok := domain.ParseVoiceLine(line); ok {
-				in.Spoken = append(in.Spoken, vl.Text)
-			}
+	specOf := func(shotID string) (domain.ShotSpec, bool) {
+		r, ok := idx.byID[shotID]
+		if !ok {
+			return domain.ShotSpec{}, false
 		}
+		return r.Shot.CanonicalSpec()
 	}
-	for i, c := range in.Edit.Timeline.Clips {
-		if r, ok := idx.byID[c.ShotID]; ok {
-			if spec, ok := r.Shot.CanonicalSpec(); ok {
-				in.ShotTexts = append(in.ShotTexts, spec.BrandText())
-			}
-		}
-		res, err := s.judges.Latest(ctx, c.TakeID)
-		if errors.Is(err, repository.ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		for _, is := range res.Issues {
-			if _, ok := brand.ByID(is.BrandConstraintID); ok {
-				in.ClipBrandIssues = append(in.ClipBrandIssues, finalqc.ClipBrandIssue{Clip: i + 1, Issue: is})
-			}
-		}
-	}
-	return nil
-}
-
-func stageLabel(state domain.ProjectState) string {
-	if state == domain.StateEditing {
-		return "編集（EDITING）"
-	}
-	return "音声（AUDIO）"
-}
-
-func describeQC(findings []domain.QCFinding) string {
-	lines := make([]string, len(findings))
-	for i, f := range findings {
-		lines[i] = "・" + f.Message
-	}
-	return strings.Join(lines, "\n")
+	return qcinput.Brand(ctx, in, brand, scenes, specOf, s.judges)
 }

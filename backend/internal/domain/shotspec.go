@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // ShotSpec is the Canonical Shot Spec (spec/spec.md §7.1): the model-independent description of one Shot. It is stored as JSON in shot.shot_spec,
@@ -137,19 +138,10 @@ func (s ShotSpec) Validate(duration float64) error {
 	if err != nil {
 		return err
 	}
-	if hasCJK(string(raw)) {
+	if textel.HasCJK(string(raw)) {
 		return fmt.Errorf("the spec must be written in English (Japanese or Chinese characters found)")
 	}
 	return nil
-}
-
-func hasCJK(s string) bool {
-	for _, r := range s {
-		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
-			return true
-		}
-	}
-	return false
 }
 
 // CanonicalSpec returns the Canonical Shot Spec stored in the Shot and whether it has one.

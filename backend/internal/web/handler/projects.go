@@ -115,14 +115,8 @@ func BriefPage(svc *service.ProjectService) gin.HandlerFunc {
 // UpdateBrief saves the edited Brief (PUT /projects/:id/brief); invalid input re-renders the form with the input and the error (422).
 func UpdateBrief(svc *service.ProjectService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		form := service.BriefForm{
-			Values:                map[domain.BriefField]string{},
-			AdditionalInstruction: c.PostForm("additional_instruction"),
-			References:            c.PostForm("references"),
-		}
-		for _, f := range domain.RequiredBriefFields() {
-			form.Values[f] = c.PostForm(string(f))
-		}
+		values, instruction, references, required := briefform.Read(c.PostForm)
+		form := service.BriefForm{Values: values, AdditionalInstruction: instruction, References: references, RequiredTexts: required}
 		view, err := svc.UpdateBrief(c.Request.Context(), c.Param("id"), form)
 		if err == nil {
 			render(c, http.StatusOK, briefform.Form(briefFormData(view, nil, true)))
@@ -130,7 +124,7 @@ func UpdateBrief(svc *service.ProjectService) gin.HandlerFunc {
 		}
 		if invalid := asValidation(err); invalid != nil {
 			data := briefFormData(view, invalid, false)
-			data.ReferencesText = form.References
+			data.ReferencesText, data.RequiredText = form.References, form.RequiredTexts
 			render(c, http.StatusUnprocessableEntity, briefform.Form(data))
 			return
 		}

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
@@ -20,6 +21,15 @@ type Data struct {
 	Saved   bool
 	// ReferencesText overrides the References textarea (the user's rejected input).
 	ReferencesText string
+	// RequiredText overrides the required texts textarea (the user's rejected input).
+	RequiredText string
+}
+
+func requiredText(d Data) string {
+	if d.RequiredText != "" {
+		return d.RequiredText
+	}
+	return textel.FormatRequired(d.Brief.RequiredTexts)
 }
 
 func referencesText(d Data) string {
@@ -34,6 +44,15 @@ func referencesText(d Data) string {
 		}
 	}
 	return strings.Join(urls, "\n")
+}
+
+// Read is what the posted Brief form holds (post reads one field).
+func Read(post func(name string) string) (values map[domain.BriefField]string, instruction, references, requiredTexts string) {
+	values = map[domain.BriefField]string{}
+	for _, f := range domain.RequiredBriefFields() {
+		values[f] = post(string(f))
+	}
+	return values, post("additional_instruction"), post("references"), post("required_texts")
 }
 
 // Form confirms and edits the Creative Brief (the Brief is normally built in the chat). A value that is only a proposal
@@ -85,6 +104,22 @@ templ Form(d Data) {
 				"maxlength": strconv.Itoa(domain.MaxMessageRunes),
 			}, d.Brief.AdditionalInstruction)
 			if msg := d.Errors["additional_instruction"]; msg != "" {
+				<p class="mt-1 text-sm text-danger" role="alert">{ msg }</p>
+			}
+		</div>
+		<div>
+			<label for="brief-required-texts" class="mb-1 block text-sm">必須テキスト（1行に「役割: 文言」）</label>
+			@atoms.Textarea(atoms.FieldLg, "w-full", templ.Attributes{
+				"id":               "brief-required-texts",
+				"name":             "required_texts",
+				"rows":             "4",
+				"placeholder":      "PR表記: PR\n価格: 1,980円（税込）",
+				"aria-describedby": "brief-required-texts-hint",
+			}, requiredText(d))
+			<p id="brief-required-texts-hint" class="mt-1 text-sm text-mute">
+				役割は PR表記・商品名・価格・CTA・テロップで、映像には描かせず Rough Cut で安全領域に重ねます（PR表記は全クリップ）
+			</p>
+			if msg := d.Errors["required_texts"]; msg != "" {
 				<p class="mt-1 text-sm text-danger" role="alert">{ msg }</p>
 			}
 		</div>

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Beat is one part of the structure the Producer Agent lays out.
@@ -96,6 +98,8 @@ type ShotStoryboard struct {
 	Composition string `json:"composition,omitempty"`
 	Action      string `json:"action,omitempty"`
 	Dialogue    string `json:"dialogue,omitempty"`
+	// Texts are the required texts of the Brief this frame shows; editing lays them over the picture.
+	Texts []textel.Required `json:"texts,omitempty"`
 }
 
 // Storyboard holds the frames of a ScenePlan: Shots[i][j] belongs to Scenes[i].Shots[j].
