@@ -59,3 +59,16 @@ func TestMacOSWheelSourcesArePinned(t *testing.T) {
 	slices.Sort(files)
 	assert.Equal(t, []string{"jieba-0.42.1.tar.gz", "jieba_fast-0.53.tar.gz", "pyopenjtalk-0.4.1.tar.gz"}, files)
 }
+
+// The script runs on macOS, whose bsdtar applies a -C before it reads the names of -T (GNU tar: after them), so the names
+// found under another directory are not there. Linux cannot show it by running, hence the check of the command.
+func TestMacOSWheelBuildDoesNotMixTarFileListAndChdir(t *testing.T) {
+	for line := range strings.Lines(string(repoFile(t, "scripts/gptsovits-macos/build.sh"))) {
+		for command := range strings.SplitSeq(line, "|") {
+			fields := strings.Fields(command)
+			if len(fields) > 0 && fields[0] == "tar" && slices.Contains(fields, "-T") {
+				assert.NotContains(t, fields, "-C", "line %q", line)
+			}
+		}
+	}
+}

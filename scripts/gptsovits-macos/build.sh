@@ -26,7 +26,9 @@ PATH="$work/venv/bin:$PATH" $pip wheel --no-deps --no-build-isolation --no-cache
 
 # The licenses travel with the wheels: the ones inside the sdists, and jieba's (its two sdists ship none).
 tar -xzf "$work"/src/pyopenjtalk-*.tar.gz -C "$work/licenses"
-(cd "$work/licenses" && find . -type f \( -name 'LICENSE*' -o -name COPYING \) -print0 | tar -czf "$work/licenses.tar.gz" --null -T - -C "$here" LICENSE.jieba)
+# All in one directory: a -C next to -T is applied before the names of -T are read by bsdtar (macOS), after them by GNU tar.
+cp "$here/LICENSE.jieba" "$work/licenses/"
+(cd "$work/licenses" && find . -type f \( -name 'LICENSE*' -o -name COPYING \) -print0 | tar --null -czf "$work/licenses.tar.gz" -T -)
 cp "$work/licenses.tar.gz" "$here/sources.txt" "$out/"
 
 (cd "$out" && shasum -a 256 -- *.whl >SHA256SUMS)
