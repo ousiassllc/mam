@@ -22,6 +22,7 @@ type TraceOutput struct {
 	WorldStateVersion int                  `json:"world_state_version" jsonschema:"0 は不明、または World State の版がまだ無かった"`
 	AudioAssetID      string               `json:"audio_asset_id,omitempty" jsonschema:"音声つきの Shot で、この Take を作った音声の asset_id（Issue #1153）。音声なしの Take では省略"`
 	References        []domain.Reference   `json:"references" jsonschema:"モデルに渡した Reference"`
+	LastFrame         bool                 `json:"last_frame" jsonschema:"終了フレーム（Last Frame）をモデルに渡して作ったか"`
 	Output            *TraceFile           `json:"output,omitempty" jsonschema:"Take のファイル。アーカイブ済みなら省略"`
 	Judgements        []domain.JudgeResult `json:"judgements" jsonschema:"Judge 結果（新しい順）"`
 	Repairs           []TraceRepair        `json:"repairs" jsonschema:"この Take への Repair（古い順）"`
@@ -77,6 +78,7 @@ func getTrace(svc *service.TraceService) mcpkit.Handler[TakeInput, TraceOutput] 
 			},
 			WorldStateVersion: tr.WorldStateVersion,
 			AudioAssetID:      tr.AudioAssetID,
+			LastFrame:         tr.LastFrame,
 			References:        append([]domain.Reference{}, tr.References...),
 			Judgements:        append([]domain.JudgeResult{}, tr.Judgements...),
 			Repairs:           make([]TraceRepair, 0, len(tr.Repairs)),

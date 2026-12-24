@@ -100,6 +100,9 @@ type VideoNeed struct {
 	// Audio is whether the Shot has a sound file (Issue #1153): only a model that takes it is chosen, and the assignment's models that do not are passed over (audioVideo).
 	// Reference is whether it has an image such a model takes as its one picture (a Keyframe, or a reference of its Reference Pack).
 	Audio, Reference bool
+	// LastFrame is whether the Shot has an end frame, the last frame of the clip: a model that cannot run without one is chosen only then. Shot says the need is of one
+	// Shot (not of the report or the plan), so that such a model of the assignment is passed over when the Shot has none.
+	LastFrame, Shot bool
 }
 
 // VideoPick is the route a Shot's video is made with.
@@ -129,11 +132,24 @@ func (e Env) Video(q domain.QualityPolicy, vn VideoNeed) (VideoPick, error) {
 	if vn.Audio {
 		return e.audioVideo(q, vn, route, pair)
 	}
+	assigned := pair
+	var blocked []Problem
+	if vn.Shot && !vn.LastFrame {
+		pair, blocked = e.withoutLastFrame(pair)
+	}
 	problems, usable := e.problems(pair)
 	if usable {
+		if len(blocked) > 0 { // the other model of the route alone
+			t := route.Primary
+			if t.Model != pair[0] {
+				t = route.Fallback
+			}
+			pick.Route = modeladapter.PolicyRoute{Primary: t, Fallback: t, Takes: route.Takes}
+		}
 		return pick, nil
 	}
-	n := need{video: true, res: route.Primary.Resolution, seconds: vn.Seconds, keyframe: vn.Keyframe, assigned: pair}
+	problems = append(blocked, problems...)
+	n := need{video: true, res: route.Primary.Resolution, seconds: vn.Seconds, keyframe: vn.Keyframe, lastFrame: vn.LastFrame, assigned: assigned}
 	cands, unmatched := e.candidates(domain.VideoModels(), n)
 	if explicit || len(cands) == 0 {
 		return pick, &NoUsableError{Media: "video", Key: string(q), Assigned: problems, Explicit: explicit, Pinned: e.Pinned, Candidates: cands, Unmatched: unmatched}
@@ -142,6 +158,18 @@ func (e Env) Video(q domain.QualityPolicy, vn VideoNeed) (VideoPick, error) {
 	pick.Route = modeladapter.PolicyRoute{Primary: t, Fallback: t, Takes: route.Takes}
 	pick.Selected = Selected{Selection: modelreg.SelectionCondition, Reason: conditionReason, Passed: problems}
 	return pick, nil
+}
+
+// withoutLastFrame splits the models of a route of a Shot without an end frame into the ones that can start and the ones that cannot run without a last frame.
+func (e Env) withoutLastFrame(models []domain.ModelName) (ok []domain.ModelName, blocked []Problem) {
+	for _, m := range models {
+		if NeedsLastFrame(e.Config, m) {
+			blocked = append(blocked, Problem{Model: m, Message: lastFrameMissing})
+		} else {
+			ok = append(ok, m)
+		}
+	}
+	return ok, blocked
 }
 
 // refuse is the age gate over the models the request is about: the assignment or the Video Model the user fixed, not the models that might replace it.

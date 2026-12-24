@@ -15,6 +15,7 @@ var kindLabel = map[domain.ReferenceKind]string{
 	domain.RefStyle:     "Style Reference",
 	domain.RefLighting:  "Lighting Reference",
 	domain.RefKeyframe:  "Keyframe",
+	domain.RefEndFrame:  "終了フレーム",
 }
 
 // announceKeyframes posts a card to the chat for each image this run generated.

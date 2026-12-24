@@ -41,7 +41,7 @@ type Set struct {
 	// IDs are the image assets of the Creative Brief; Photos are the first MaxSupplied of them that can be read.
 	IDs    []string
 	Photos []Photo
-	// Pinned are the references of the Shot taken from the Reference Library.
+	// Pinned are the references of the Shot a rebuild keeps: the ones taken from the Reference Library, and its end frame.
 	Pinned []domain.Reference
 	World  domain.WorldContext
 }
@@ -50,7 +50,7 @@ type Set struct {
 func Load(ctx context.Context, store Store, images *refimage.Reader, projectID string, ids []string, shot domain.Shot, world domain.WorldContext) (Set, error) {
 	s := Set{Mode: supplied.ModeStrict, IDs: ids, World: world}
 	for _, r := range shot.References() {
-		if r.LibraryItem != "" {
+		if r.LibraryItem != "" || r.Kind == domain.RefEndFrame {
 			s.Pinned = append(s.Pinned, r)
 		}
 	}

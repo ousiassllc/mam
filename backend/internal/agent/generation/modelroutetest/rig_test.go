@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -51,6 +52,8 @@ type calls struct {
 	videos []domain.ModelName
 	// requests are the video requests, in order (the sound and the pictures a model was given).
 	requests []modeladapter.VideoRequest
+	// refused are the video models whose calls fail.
+	refused []domain.ModelName
 }
 
 func (c *calls) image(m domain.ModelName) {
@@ -85,6 +88,9 @@ func (b backend) GenerateImage(context.Context, string, modeladapter.ImageReques
 
 func (b backend) GenerateVideo(_ context.Context, _ string, req modeladapter.VideoRequest) (modeladapter.VideoResult, error) {
 	b.log.video(b.model, req)
+	if slices.Contains(b.log.refused, b.model) {
+		return modeladapter.VideoResult{}, errors.New("the model is down")
+	}
 	return modeladapter.VideoResult{File: modeladapter.BlobOf(fakeMP4), MimeType: "video/mp4"}, nil
 }
 

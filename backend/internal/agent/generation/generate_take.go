@@ -18,7 +18,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
-// videoJob assembles the model-independent video request of the Shot: the spec, the Keyframe as first frame and the other references in priority order, from the images images
+// videoJob assembles the model-independent video request of the Shot: the spec, the Keyframe as first frame, the end frame of a Shot that has one as last frame, and the other references in priority order, from the images images
 // read, and the sound of a Shot with audio (an error that names it when it cannot be used: refimage.Reader.Audio). The length of the Shot, not the clip of the primary model, is
 // the job's: Prepare sizes the clip for each model (a Luma Ray 3.2 clip with a frame is 5 seconds), so a model that takes over makes the clip of the Shot.
 func videoJob(ctx context.Context, images *refimage.Reader, spec domain.ShotSpec, brief domain.Brief, shot domain.Shot, refs []domain.Reference) (modeladapter.VideoJob, error) {
@@ -35,9 +35,14 @@ func videoJob(ctx context.Context, images *refimage.Reader, spec domain.ShotSpec
 		case !ok:
 		case r.Kind == domain.RefKeyframe:
 			job.FirstFrame = &in
+		case r.Kind == domain.RefEndFrame:
+			job.LastFrame = &in
 		default:
 			job.References = append(job.References, in)
 		}
+	}
+	if job.FirstFrame == nil { // a clip ends on a frame only when it starts from one
+		job.LastFrame = nil
 	}
 	return job, nil
 }
@@ -61,7 +66,7 @@ func recordOf(s Strategy, job modeladapter.VideoJob, candidate domain.CandidateS
 		}
 		rec.Requests[t.Model] = recordedRequest{
 			Prompt: req.Prompt, NegativePrompt: req.NegativePrompt, DurationSeconds: req.DurationSeconds,
-			Resolution: req.Resolution, AspectRatio: req.AspectRatio, ReferenceImages: len(req.References), FirstFrame: req.FirstFrame != nil, Audio: req.Audio != nil,
+			Resolution: req.Resolution, AspectRatio: req.AspectRatio, ReferenceImages: len(req.References), FirstFrame: req.FirstFrame != nil, LastFrame: req.LastFrame != nil, Audio: req.Audio != nil,
 		}
 	}
 	return json.Marshal(rec)
@@ -127,6 +132,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	if err != nil {
 		return "", err
 	}
+	lineage.LastFrame = out.Request.LastFrame != nil // false when the model that made the Take takes none
 	use := s.Models.Use(o.adapter.Config(), out.Model, "video", out.FellBack)
 	params, err := json.Marshal(takeParameters{
 		Policy: s.Policy, Resolution: out.Resolution, DurationSeconds: out.DurationSeconds,

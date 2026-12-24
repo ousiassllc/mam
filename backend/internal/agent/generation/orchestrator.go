@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/assetfile"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/progresscard"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/promote"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
@@ -17,6 +18,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/promptplanner"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/frames"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -159,9 +161,11 @@ func New(d Deps) *Orchestrator {
 
 // payload is the payload of a generate job.
 type payload struct {
-	Action      Action `json:"action"`
-	ShotID      string `json:"shot_id"`
-	Instruction string `json:"instruction,omitempty"`
+	Action Action `json:"action"`
+	ShotID string `json:"shot_id"`
+	// Frame makes a reference_pack job (re)make that one frame of the Shot instead of the whole Pack.
+	Frame       frames.Frame `json:"frame,omitempty"`
+	Instruction string       `json:"instruction,omitempty"`
 	// Preserve are the parts of the Shot Spec the director asked to keep as they are.
 	Preserve []domain.SpecPart `json:"preserve,omitempty"`
 	Promote  *promote.Job      `json:"promote,omitempty"` // the promotion of ActionPromote
@@ -177,23 +181,6 @@ type payload struct {
 	ProjectID string `json:"project_id,omitempty"`
 	// models names the models a start chose, for the progress card (#1113); it is not kept with the job.
 	models string
-}
-
-// progressText is the content of the progress card of a job.
-func progressText(a Action, shot, models string) string {
-	return progressLine(a, shot) + "\n" + models
-}
-
-func progressLine(a Action, shot string) string {
-	switch a {
-	case ActionPromote:
-		return fmt.Sprintf("%s の選んだドラフト Take を仕上げています", shot)
-	case ActionReferencePack:
-		return fmt.Sprintf("%s の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています", shot)
-	case ActionCandidates:
-		return fmt.Sprintf("%s の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）", shot)
-	}
-	return fmt.Sprintf("%s を生成しています（Shot Spec の作成 → 動画生成）", shot)
 }
 
 func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p payload) (domain.Job, error) {
@@ -212,7 +199,7 @@ func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p pa
 		o.release(ctx, ref.Shot.ID)
 		return domain.Job{}, fmt.Errorf("enqueue generate job: %w", err)
 	}
-	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progressText(p.Action, ref.Label(), p.models), RefID: job.ID}
+	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progresscard.Text(string(p.Action), ref.Label(), p.models, p.Frame), RefID: job.ID}
 	if err := o.chat.Announce(ctx, ref.ProjectID, card); err != nil {
 		o.logger.Error("post progress card failed", "shot_id", ref.Shot.ID, "job_id", job.ID, "err", err)
 	}
@@ -261,6 +248,10 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 	case ActionPromote:
 		done, err = o.promote(ctx, ref, *p.Promote)
 	case ActionReferencePack:
+		if p.Frame != "" {
+			done, err = o.buildFrame(ctx, ref, p.Frame)
+			break
+		}
 		done, err = o.buildReferencePack(ctx, ref)
 	case ActionCandidates:
 		done, err = o.generateCandidates(ctx, ref, p.Instruction, p.Preserve, p.CandidateSpecs)

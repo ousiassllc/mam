@@ -40,6 +40,7 @@ type recordedRequest struct {
 	AspectRatio     string  `json:"aspect_ratio"`
 	ReferenceImages int     `json:"reference_images"`
 	FirstFrame      bool    `json:"first_frame"`
+	LastFrame       bool    `json:"last_frame,omitempty"`
 	Audio           bool    `json:"audio,omitempty"`
 }
 

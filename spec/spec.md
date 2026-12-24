@@ -626,7 +626,8 @@ PRODUCT REFERENCE
 LOCATION REFERENCE
 STYLE REFERENCE
 LIGHTING REFERENCE
-KEYFRAME
+KEYFRAME（開始フレーム）
+END FRAME（終了フレーム。必要な Shot だけ）
 ```
 
 これらをShot Generation時に自動利用する。
@@ -637,6 +638,16 @@ KEYFRAME
 - **Character は 1 枚のシート**: 1 人の全身の正面と背面、表情を変えた顔の寄り。`face_reference` の画像があればそれを Character 参照として使い、`face_reference` / `body_reference` はシート生成の入力にする。
 - **キャラクター・商品と背景は混ぜない**: Character / Product の参照は無地の背景で作り、場所は Location Reference だけに描く。Keyframe はこれまでどおり合成した 1 枚の画にする。
 - **動画モデルの参照枚数の上限**: 優先順は Character → Product の形状・尺度シート → Product のディテールシート → Location → Style → Lighting。上限が小さいモデルでは後ろから落とす（2 枚なら Character と形状・尺度シート、Character が無く 1 枚なら形状・尺度シート）。
+
+### 開始・終了フレーム
+
+Shot の動画が始まる絵（開始フレーム = Keyframe）と終わる絵（終了フレーム）を、動画を生成する前に静止画で確定できる。
+
+- 開始フレームは Reference Pack と一緒に必ず作る。終了フレームは**自動では作らず**、必要な Shot だけユーザーが作る（Shot Inspector の「開始・終了フレーム」、チャットの Keyframe カードの下の操作、MCP `generate_shot_frame` / `set_shot_frame`）。終了フレームの無い Shot の生成は変わらない
+- 終了フレームの作り方: ①開始フレームを画像編集モデルで編集する（入力の 1 枚目が開始フレーム、続けて Character / Product / Location の参照。Shot Spec の目的・最後の演技・カメラの動きを指示する） ②次の Shot の開始フレームを使う ③Reference Library の画像に差し替える。開始フレームも同じ操作で作り直し・差し替えができる。終了フレームは外せる
+- 作り直しは Reference Pack の画像と同じ経路（モデル選択・予算の予約・コスト台帳・チャットのカード）で 1 枚だけ作り、Pack のほかの画像は変えない。生成・Repair・Judge 中の Shot は変えられない（409）
+- 保存先は Reference Pack の役割 `end_frame`（`shot.shot_spec.references[]`。`keyframe` が開始フレーム）。Reference Library には登録しない。Reference Pack の再生成は開始フレームを作り直し、終了フレームは残す（合わなくなったら作り直すか外す）
+- 生成の前の確認は待たない（AUTO MODE の自動進行は §4.3 のまま）。確認してから生成したい場合は、生成の前に操作する
 
 ## 10.1 Reference Library（M2）
 
@@ -702,9 +713,9 @@ Previous Final Frame / Target First / Last Frame は、現状では次のよう�
 
 - **First Frame**: Reference Pack の Keyframe（Art Director が用意した生成画像）だけを動画モデルの First Frame として渡す。ユーザーが選んだ画像を First Frame にする経路は無い。Model Adapter がモデルごとに送信する（Kling 3.0 `image`、Seedance 2.0 `first_frame`）。Seedance 2.0 の API は First Frame（と Last Frame）と自由な参照画像（`reference_image`、上限 9 枚）を同じリクエストに混在させられない（排他のシナリオ）ので、Keyframe があるときは First Frame だけを送り、Reference Pack の他画像は送らない。Reference Reinforcement だけは Keyframe を外して他画像（`reference_image`）を送る。Kling 3.0 と Runway Gen-4.5 は自由な参照画像を受け取らないので、First Frame だけを送る（Last Frame は送らない。下の Last Frame の項）。Generation Orchestrator のモデル選択は、Keyframe があるとき First Frame に対応するモデルを適合（fit）で優先する。
 - **Previous Final Frame**: 前の Shot の最終フレームを ffmpeg で取り出して次の Shot の First Frame にする処理は行わない。`continuity.start_from_previous_final_state: true` は、Prompt に「前の Shot の最終状態から始まる」という文を加え、World State（前 Shot までの変化）と Judge の `scene_continuity` 評価で連続性を担保する。また、この指定がある Shot ではモデル選択の Continuity 軸の重みを上げる。
-- **Last Frame**: モデル側（Kling 3.0 `image_tail`・Seedance 2.0 `last_frame`）は送信に対応しているが、Shot Spec に Last Frame 指定の項目がないため、現状は渡さない。
+- **Last Frame**: 終了フレーム（§10「開始・終了フレーム」）がある Shot は、それを Last Frame として渡す。Last Frame を受け取れないモデル（フォールバック先を含む）には First Frame だけを渡し、エラーにしない。First Frame が付かない（Keyframe が無い・読めない）ときは Last Frame も渡さない。Reference Reinforcement で参照画像を優先するモデルには、First / Last Frame の両方を渡さない。Gemini Omni Flash の 2 フレームは 10 秒までという既存の検査はそのまま適用する。Last Frame を必須とするローカルの FLF2V ワークフローは、終了フレームのある Shot でだけ使う（無い Shot では割り当てにあっても外して、もう一方の主 / 代替を使う。使えるものが無ければ理由を示して断る。利用者が固定した Video Model がそれなら断る）。終了フレームの無い Shot のモデル選択は変わらない。使ったかは `prompt_version.model_adapter_output.requests.<model>.last_frame` と Take の `model_parameters.last_frame`（Generation Trace の「終了フレーム」、MCP `get_take_trace` の `last_frame`）に記録する
 
-前の Shot の最終フレームを First Frame にする機能、Last Frame の指定、および First / Last Frame のユーザー指定画像は未実装（将来の拡張）。`kind=keyframe` の画像を Reference Library へ登録することはできない（§10.1）。
+前の Shot の最終フレームを First Frame にする機能は未実装（将来の拡張）。`kind=keyframe` / `end_frame` の画像を Reference Library へ登録することはできない（§10.1）。
 
 出力：
 

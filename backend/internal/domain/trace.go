@@ -8,6 +8,7 @@ type TakeLineage struct {
 	WorldStateVersion int         `json:"world_state_version"`
 	References        []Reference `json:"references,omitempty"`
 	AudioAssetID      string      `json:"audio_asset_id,omitempty"` // the sound the clip was made from (Issue #1153); empty for a Shot without audio
+	LastFrame         bool        `json:"last_frame,omitempty"`     // the model was given the end frame of the Shot (Issue #1303)
 }
 
 // TraceOutput is the file a Take produced.
@@ -34,6 +35,7 @@ type TakeTrace struct {
 	// WorldStateVersion is 0 when unknown or when no World State version existed yet.
 	WorldStateVersion int
 	AudioAssetID      string // the audio asset the Take was made from (Issue #1153); "" without audio
+	LastFrame         bool   // the model was given the end frame of the Shot
 	// References are those the model received; for a Take that predates the record, the Reference Pack of its Shot Spec.
 	References []Reference
 	// Output is nil when the Take's file was archived.

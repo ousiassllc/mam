@@ -134,6 +134,9 @@ func (r *Reader) Voice(ctx context.Context, shotSpec json.RawMessage, refs []dom
 		return nil, false, err
 	}
 	for _, ref := range refs {
+		if ref.Kind == domain.RefEndFrame { // the speaker is drawn from the picture the clip starts with
+			continue
+		}
 		if _, ok, err := r.Input(ctx, ref); ok || err != nil {
 			return sound, ok, err
 		}
