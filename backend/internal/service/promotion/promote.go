@@ -34,6 +34,8 @@ func (s *Service) regenerate(ctx context.Context, q domain.QualityPolicy, d draf
 	p := plan{job: s.job(d, draft.MethodRegenerate), choice: draft.Choice{Available: true, Resolution: full.Resolution, Cost: draftplan.USD(cfg, full, d.info.DurationSeconds)}}
 	p.job.Target = full
 	switch {
+	case d.record.Kind == domain.PartialTakeKind:
+		p.refuse("合成した Take は再生成すると合成した内容が失われます。アップスケールで仕上げてください")
 	case domain.ResolutionHeight(full.Resolution) <= domain.ResolutionHeight(d.info.Resolution):
 		p.refuse("このモデルにはドラフトより高い解像度がありません。アップスケールで仕上げてください")
 	case s.Adapter.Unavailable(model) != "":

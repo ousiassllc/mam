@@ -57,6 +57,9 @@ type Target struct {
 	SceneObjective string
 	// Locks holds the settings of the Shot and ProjectLocks those of the Project (Story).
 	Locks, ProjectLocks domain.ParameterLocks
+	// World and WorldLocks keep the LOCKed attributes of the World State out of the Shot Spec.
+	World      domain.WorldContext
+	WorldLocks domain.LockSet
 }
 
 // Allowed reports whether the LOCKs let a proposal change the field of the Shot.
@@ -134,7 +137,7 @@ func (t Target) Apply(edits []replan.Edit, brand domain.BrandConstraints) replan
 	var shotEdits []replan.Edit
 	for _, e := range edits {
 		cur, ok := t.Current(e.Field)
-		if !ok || !t.Allowed(e.Field) || !sameJSON(cur, e.From) || sameJSON(e.From, e.To) || brand.CheckText(string(e.To)) != nil {
+		if !ok || !t.Allowed(e.Field) || !t.keepsWorldLocks(e) || !sameJSON(cur, e.From) || sameJSON(e.From, e.To) || brand.CheckText(string(e.To)) != nil {
 			res.Skipped = append(res.Skipped, e)
 			continue
 		}

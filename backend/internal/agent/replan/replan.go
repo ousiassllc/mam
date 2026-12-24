@@ -34,7 +34,9 @@ type Input struct {
 	Frames    []llm.Image
 	Following []Following
 	World     domain.WorldContext
-	Brand     domain.BrandConstraints
+	// WorldLocks are the LOCKed attributes of the World State.
+	WorldLocks domain.LockSet
+	Brand      domain.BrandConstraints
 }
 
 const system = `You are the Replan Agent of an AI video production team.
@@ -48,6 +50,7 @@ Return ONLY one JSON object:
 Rules:
 - "shot" is the number of the following shot as listed in the request.
 - Use only the fields listed for that shot; the other fields are locked by the user and must not change.
+- Never contradict a locked world state attribute, in any field (the free text of the storyboard and objectives included).
 - "value" has the same JSON shape and the same language as the current value. "duration" is a number of seconds. Values of "spec." fields are English.
 - Never edit what the take does not affect. When nothing has to change, return {"summary": "", "edits": []}.`
 
@@ -80,6 +83,7 @@ func Propose(ctx context.Context, c llm.Completer, in Input) (string, []replan.E
 	var out []replan.Edit
 	for i, f := range following {
 		var edits []replan.Edit
+		f.World, f.WorldLocks = in.World, in.WorldLocks
 		for _, e := range ans.Edits {
 			cur, ok := f.Current(e.Field)
 			if e.Shot != i+1 || !ok || slices.ContainsFunc(edits, func(x replan.Edit) bool { return x.Field == e.Field }) {
@@ -105,6 +109,7 @@ func userPrompt(in Input, following []Following) (string, bool) {
 	if w := in.World.Text(); w != "" {
 		b.WriteString("\n## World state\n" + w)
 	}
+	b.WriteString(lockedText(in.World, in.WorldLocks))
 	editable := false
 	for i, f := range following {
 		fmt.Fprintf(&b, "\n## Following shot %d (%s)\n", i+1, f.Label)
@@ -122,4 +127,32 @@ func userPrompt(in Input, following []Following) (string, bool) {
 		}
 	}
 	return b.String(), editable
+}
+
+// lockedText tells the model which attributes of the World State are LOCKed: the free text cannot be checked.
+func lockedText(w domain.WorldContext, locks domain.LockSet) string {
+	var lines []string
+	for k := range locks {
+		name := k.ID
+		switch k.Target {
+		case domain.TargetCharacter:
+			if c, ok := w.Character(k.ID); ok {
+				name = c.Name
+			}
+		case domain.TargetProduct:
+			if p, ok := w.Product(k.ID); ok {
+				name = p.Name
+			}
+		case domain.TargetLocation:
+			if l, ok := w.Location(k.ID); ok {
+				name = l.Name
+			}
+		}
+		lines = append(lines, fmt.Sprintf("- %s %q: %s\n", k.Target, name, k.Field))
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	slices.Sort(lines)
+	return "\n## Locked world state attributes (never change them)\n" + strings.Join(lines, "")
 }

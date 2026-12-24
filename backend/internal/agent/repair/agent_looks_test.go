@@ -66,3 +66,11 @@ func TestContinue_OverlappingLooksStartNoRepairOfAStaleJudgeResult(t *testing.T)
 	assert.Len(t, f.history(t), 2, "2 retries, no more")
 	assert.Len(t, f.chat.escalations, 1, "the user is asked once")
 }
+
+func TestSplicedRegeneration_IntoATakeThatIsNoDraftIsMadeInFull(t *testing.T) {
+	f := newFx(t, withSplicer(&fakeSplicer{id: "s"}, &fakeTakeJudge{}))
+	f.judged = f.judge(t, "t1", failing(domain.JudgeIssue{Type: "flicker", Severity: domain.SeverityMedium, TimeRange: "1.0-1.8s"}))
+	f.llm.text = answer(domain.RepairPartialRegeneration)
+	require.NoError(t, f.run(t, false))
+	assert.True(t, f.regen.regenCalls[0].FullResolution)
+}

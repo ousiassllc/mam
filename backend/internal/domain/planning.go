@@ -199,6 +199,7 @@ type Take struct {
 	FilePath        string // relative to the assets directory; "" until the file exists
 	Status          TakeStatus
 	CreatedAt       time.Time
+	Stage           string // "draft", "final" or "" (domain/draft)
 }
 
 // Summary is the text of the script's Approval card: a headline such as

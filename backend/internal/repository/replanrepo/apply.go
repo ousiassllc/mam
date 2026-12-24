@@ -17,7 +17,7 @@ import (
 var timeNow = time.Now
 
 // Apply judges the edits of one Shot as it is now (the LOCKs and the values included) and returns the Shot with them.
-type Apply func(shot domain.Shot, sceneObjective string, locks, projectLocks domain.ParameterLocks, edits []replan.Edit) replan.Result
+type Apply func(shot domain.Shot, sceneObjective string, locks, projectLocks domain.ParameterLocks, world domain.LockSet, edits []replan.Edit) replan.Result
 
 // Resolution is what answering a proposal did.
 type Resolution struct{ Applied, Skipped []replan.Edit }
@@ -70,6 +70,10 @@ func write(ctx context.Context, tx *sql.Tx, p replan.Proposal, judge Apply) (Res
 	if err != nil {
 		return res, err
 	}
+	world, err := worldLocks(ctx, tx, p.ProjectID)
+	if err != nil {
+		return res, err
+	}
 	var shotIDs []string
 	for _, e := range p.Edits {
 		if !slices.Contains(shotIDs, e.ShotID) {
@@ -90,7 +94,7 @@ func write(ctx context.Context, tx *sql.Tx, p replan.Proposal, judge Apply) (Res
 		if err != nil {
 			return res, err
 		}
-		r := judge(t.shot, t.sceneObjective, shotLocks, projectLocks, edits)
+		r := judge(t.shot, t.sceneObjective, shotLocks, projectLocks, world, edits)
 		res.Applied, res.Skipped = append(res.Applied, r.Applied...), append(res.Skipped, r.Skipped...)
 		if len(r.Applied) == 0 {
 			continue
@@ -143,6 +147,27 @@ func locks(ctx context.Context, tx *sql.Tx, targetType, targetID string) (domain
 			return nil, fmt.Errorf("scan lock: %w", err)
 		}
 		out[name] = domain.LockSetting{Mode: mode}
+	}
+	return out, rows.Err()
+}
+
+// worldLocks reads the LOCKed (and MANUAL) attributes of the Project's World State, in the transaction that writes.
+func worldLocks(ctx context.Context, tx *sql.Tx, projectID string) (domain.LockSet, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT target_type, target_id, parameter_name FROM lock WHERE project_id = ? AND mode <> 'auto'`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("read world locks: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := domain.LockSet{}
+	for rows.Next() {
+		var k domain.LockKey
+		if err := rows.Scan(&k.Target, &k.ID, &k.Field); err != nil {
+			return nil, fmt.Errorf("scan world lock: %w", err)
+		}
+		if k.Target.IsSingleton() {
+			k.ID = ""
+		}
+		out[k] = struct{}{}
 	}
 	return out, rows.Err()
 }

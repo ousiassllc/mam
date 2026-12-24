@@ -39,13 +39,14 @@ type video struct {
 	mu          sync.Mutex
 	resolutions []string
 	scales      []float64
+	file        []byte // what a video model answers
 }
 
 func (v *video) GenerateVideo(_ context.Context, _ string, req modeladapter.VideoRequest) (modeladapter.VideoResult, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.resolutions = append(v.resolutions, req.Resolution)
-	return modeladapter.VideoResult{File: modeladapter.BlobOf([]byte("video")), MimeType: "video/mp4"}, nil
+	return modeladapter.VideoResult{File: modeladapter.BlobOf(v.file), MimeType: "video/mp4"}, nil
 }
 
 func (v *video) EnhanceVideo(_ context.Context, req enhancevideo.Request) (modeladapter.VideoResult, error) {
@@ -67,10 +68,10 @@ type app struct {
 	project, shot string
 }
 
-func newApp(t *testing.T, withUpscaler bool) app {
+func newApp(t *testing.T, withUpscaler bool, options ...func(*service.Deps)) app {
 	t.Helper()
 	db := testdb.Open(t)
-	v := &video{}
+	v := &video{file: []byte("video")}
 	cfg := modeladapter.DefaultConfig()
 	cfg.Routing.Enabled = false
 	backends := modeladapter.Backends{Video: map[domain.ModelName]modeladapter.VideoBackend{domain.ModelSeedance2: v, domain.ModelKling3: v}}
@@ -82,10 +83,14 @@ func newApp(t *testing.T, withUpscaler bool) app {
 		backends.Video[domain.ModelName(localcfg.ID(localcfg.KindComfyUI, "box", "seedvr2"))] = v
 	}
 	jobs := jobqueue.New(repository.NewJobRepository(db), jobqueue.Options{})
-	svc := servicetest.New(t, service.Deps{
+	deps := service.Deps{
 		DB: db, Credentials: credentialtest.New(), AssetsDir: filepath.Join(t.TempDir(), "assets"), LLM: planner{}, Jobs: jobs,
 		Models: modeladapter.New(cfg, backends),
-	})
+	}
+	for _, o := range options {
+		o(&deps)
+	}
+	svc := servicetest.New(t, deps)
 	ctx, cancel := context.WithCancel(context.Background())
 	jobs.Start(ctx)
 	t.Cleanup(func() { cancel(); jobs.Stop() })

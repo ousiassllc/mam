@@ -77,3 +77,16 @@ func (f *fixture) removeKeyframeFile(t *testing.T) {
 		}
 	}
 }
+
+func TestOrchestrator_APartialRegenerationOfAFinalTakeIsNotMadeAsADraft(t *testing.T) {
+	f := newFixture(t, options{})
+	require.NoError(t, f.db.Write(context.Background(), func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE project SET draft_generation = 1`)
+		return err
+	}))
+	for full, want := range map[bool]string{false: "480p", true: "720p"} {
+		s, err := f.orch.RegenerationStrategy(context.Background(), f.ref(t), generation.Regeneration{Action: domain.RepairPartialRegeneration, FullResolution: full})
+		require.NoError(t, err)
+		assert.Equal(t, want, s.Primary.Resolution)
+	}
+}

@@ -20,10 +20,12 @@ import (
 type model struct {
 	answer string
 	calls  int
+	prompt string
 }
 
-func (m *model) Complete(context.Context, llm.Agent, llm.Request) (llm.Response, error) {
+func (m *model) Complete(_ context.Context, _ llm.Agent, req llm.Request) (llm.Response, error) {
 	m.calls++
+	m.prompt = req.User
 	return llm.Response{Text: m.answer}, nil
 }
 
