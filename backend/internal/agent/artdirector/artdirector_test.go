@@ -34,7 +34,7 @@ func TestDesign_OrdersReferencesByKindAndKeepsUploadFlags(t *testing.T) {
 		{"kind":"style","prompt":"Cold palette"},
 		{"kind":"product","name":"Serum","prompt":"A serum bottle","use_uploaded":true}]}`}
 	plans, err := artdirector.New(f).Design(context.Background(), artdirector.Input{
-		Brief: domain.Brief{Subject: "美容液"}, Shot: domain.Shot{Objective: "商品を見せる", Duration: 3}, UploadedImages: 2,
+		Brief: domain.Brief{Subject: "美容液"}, Shot: domain.Shot{Objective: "商品を見せる", Duration: 3}, Photos: []llm.Image{{Caption: "Supplied photo 1"}, {Caption: "Supplied photo 2"}},
 	})
 	require.NoError(t, err)
 
@@ -45,7 +45,7 @@ func TestDesign_OrdersReferencesByKindAndKeepsUploadFlags(t *testing.T) {
 	}
 	assert.Equal(t, []domain.ReferenceKind{domain.RefProduct, domain.RefStyle, domain.RefKeyframe}, kinds, "priority order: identity first, Keyframe last")
 	assert.True(t, plans[0].UseUploaded)
-	assert.Contains(t, f.user, "2 image(s) uploaded", "the model knows the user uploaded material")
+	assert.Contains(t, f.user, "2 image(s) supplied", "the model knows the user uploaded material")
 }
 
 func TestDesign_RejectsPacksThatBreakTheRules(t *testing.T) {

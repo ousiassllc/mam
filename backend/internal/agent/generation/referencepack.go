@@ -9,16 +9,14 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/fanout"
-	"github.com/ousiassllc/mam/backend/internal/agent/generation/refimage"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
+	"github.com/ousiassllc/mam/backend/internal/domain/supplied"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
-
-// maxUploadedInputs bounds how many uploaded images go to a model with one reference.
-const maxUploadedInputs = 4
 
 // madeReference is one planned image of the Reference Pack once it has been resolved.
 type madeReference struct {
@@ -37,10 +35,8 @@ type madeReference struct {
 type packBuild struct {
 	ref      repository.ShotRef
 	plans    []artdirector.Plan
-	world    domain.WorldContext
-	uploaded []modeladapter.Input
+	supplied refslot.Set
 	ratio    string
-	pinned   []domain.Reference
 	results  []madeReference
 }
 
@@ -49,7 +45,7 @@ type packBuild struct {
 // Keyframe is made last, from those references, so that it shows the same character and product.
 // The old Reference Pack is replaced only when every image was made.
 func (o *Orchestrator) buildReferencePack(ctx context.Context, ref repository.ShotRef) (Progress, error) {
-	in, err := o.designInput(ctx, ref)
+	in, set, err := o.designInput(ctx, ref)
 	if err != nil {
 		return Progress{}, err
 	}
@@ -58,17 +54,15 @@ func (o *Orchestrator) buildReferencePack(ctx context.Context, ref repository.Sh
 		return Progress{}, err
 	}
 	b := &packBuild{
-		ref: ref, plans: plans, world: in.World,
-		uploaded: o.newImages(ref.ProjectID).Inputs(ctx, in.Brief.Assets, maxUploadedInputs),
-		ratio:    aspectRatio(in.Brief),
-		pinned:   pinnedReferences(ref.Shot),
-		results:  make([]madeReference, len(plans)),
+		ref: ref, plans: plans, supplied: set,
+		ratio:   aspectRatio(in.Brief),
+		results: make([]madeReference, len(plans)),
 	}
 	for i, p := range plans {
 		if p.Kind == domain.RefKeyframe {
 			continue
 		}
-		if r, asset, ok := o.reusable(ctx, ref.ProjectID, p, b.pinned, b.world); ok {
+		if r, asset, ok := set.Reuse(ctx, o.assets, ref.ProjectID, p); ok {
 			b.results[i] = madeReference{plan: p, asset: asset, reused: true, pinning: r}
 		}
 	}
@@ -85,32 +79,39 @@ func (o *Orchestrator) buildReferencePack(ctx context.Context, ref repository.Sh
 		}
 		return Progress{}, err
 	}
+	if err := set.Register(context.WithoutCancel(ctx), o.supplied, ref.ProjectID, ref.Scene.BranchID, pack.References); err != nil {
+		o.logger.Warn("supplied product photo not registered", "shot_id", ref.Shot.ID, "err", err) // the Pack is saved and holds the photo
+	}
 	o.announceKeyframes(ctx, b)
 	return Progress{TakesDone: len(plans), TakesTotal: len(plans)}, nil
 }
 
-// designInput collects what the Art Director designs the Reference Pack from.
-func (o *Orchestrator) designInput(ctx context.Context, ref repository.ShotRef) (artdirector.Input, error) {
+// designInput collects what the Art Director designs the Reference Pack from, and the set its references are resolved from.
+func (o *Orchestrator) designInput(ctx context.Context, ref repository.ShotRef) (in artdirector.Input, set refslot.Set, err error) {
 	project, err := o.projects.Get(ctx, ref.ProjectID)
 	if err != nil {
-		return artdirector.Input{}, err
+		return in, set, err
 	}
 	brief, err := o.projects.GetBrief(ctx, ref.ProjectID)
 	if err != nil {
-		return artdirector.Input{}, err
+		return in, set, err
 	}
 	world, err := o.gens.WorldContext(ctx, ref.ProjectID, ref.Scene.BranchID)
 	if err != nil {
-		return artdirector.Input{}, err
+		return in, set, err
 	}
-	in := artdirector.Input{
+	set, err = refslot.Load(ctx, o.supplied, o.newImages(ref.ProjectID), ref.ProjectID, brief.Assets, ref.Shot, world)
+	if err != nil {
+		return in, set, err
+	}
+	in = artdirector.Input{
 		Brief: brief, Template: project.ProductionTemplate, Scene: ref.Scene, Shot: ref.Shot, World: world,
-		UploadedImages: len(brief.Assets),
+		Photos: set.Images(), Arrange: set.Mode == supplied.ModeArrange,
 	}
 	if spec, ok := ref.Shot.CanonicalSpec(); ok {
 		in.Spec = &spec
 	}
-	return in, nil
+	return in, set, nil
 }
 
 // generateImages makes the images that do not exist yet and returns the errors of those that
@@ -141,7 +142,7 @@ func (o *Orchestrator) generateImages(ctx context.Context, b *packBuild) []error
 		return failed
 	}
 	var inputs []modeladapter.Input
-	for _, i := range append(slices.Clone(existing), first...) {
+	for _, i := range b.supplied.KeyframeOrder(b.plans, append(slices.Clone(existing), first...)) {
 		if k := b.plans[i].Kind; k == domain.RefCharacter || k == domain.RefProduct || k == domain.RefLocation {
 			if data, err := o.files.Read(b.results[i].asset); err == nil {
 				inputs = append(inputs, modeladapter.Input{Data: data, MimeType: b.results[i].asset.MimeType})
@@ -162,13 +163,8 @@ func (o *Orchestrator) generateImages(ctx context.Context, b *packBuild) []error
 func (o *Orchestrator) generateOne(ctx context.Context, b *packBuild, i int, extra []modeladapter.Input) error {
 	p := b.plans[i]
 	projectID, shotID := b.ref.ProjectID, b.ref.Shot.ID
-	var inputs []modeladapter.Input
-	if p.UseUploaded {
-		inputs = append(inputs, b.uploaded...)
-	}
-	inputs = append(inputs, o.worldInputs(ctx, projectID, p.Kind, b.world)...)
-	inputs = append(inputs, extra...)
-	purpose := purposeOf(p, len(inputs) > 0)
+	inputs := b.supplied.Inputs(ctx, o.newImages(projectID), p, extra)
+	purpose := refslot.Purpose(p.Kind, len(inputs) > 0)
 	env := o.routes()
 	pick, err := env.Image(purpose)
 	if err != nil {
@@ -184,7 +180,8 @@ func (o *Orchestrator) generateOne(ctx context.Context, b *packBuild, i int, ext
 		return fmt.Errorf("%s: %w", p.Kind, ErrBudgetExceeded)
 	}
 	defer release()
-	out, err := o.adapter.GenerateImageVia(ctx, pick.Route, purpose, modeladapter.ImageRequest{Prompt: p.Prompt, AspectRatio: b.ratio, Inputs: inputs})
+	local, _, _ := env.Config.LocalModel(pick.Route.Primary.Model) // no workflow for a cloud model
+	out, err := o.adapter.GenerateImageVia(ctx, pick.Route, purpose, refslot.Request(p.Kind, local.Workflow, p.Prompt, b.ratio, inputs))
 	if err != nil {
 		return fmt.Errorf("%s: %w", p.Kind, err)
 	}
@@ -223,86 +220,10 @@ func (b *packBuild) assemblePack() repository.NewReferencePack {
 		})
 		pack.Assets = append(pack.Assets, r.asset)
 	}
-	for _, p := range b.pinned {
-		if !slices.ContainsFunc(b.plans, func(pl artdirector.Plan) bool { return matchesPlan(p, pl) }) {
+	for _, p := range b.supplied.Pinned {
+		if !slices.ContainsFunc(b.plans, func(pl artdirector.Plan) bool { return refslot.MatchesPlan(p, pl) }) {
 			pack.References = append(pack.References, p)
 		}
 	}
 	return pack
-}
-
-// purposeOf picks the image model row of model-adapters.md §3: material the user provided and
-// Style / Lighting / Keyframe images are edits and variations (Nano Banana); new Character /
-// Product / Location references need accurate rendering (Imagen 4, or GPT Image 2).
-func purposeOf(p artdirector.Plan, hasInputs bool) modeladapter.ImagePurpose {
-	switch p.Kind {
-	case domain.RefStyle, domain.RefLighting, domain.RefKeyframe:
-		return modeladapter.PurposeEditReference
-	}
-	if hasInputs {
-		return modeladapter.PurposeEditReference
-	}
-	return modeladapter.PurposeNewReference
-}
-
-// worldInputs are the reference images the World State already holds for the kind (a character's
-// face and body, a product's shape and label, a location's layout), so the new reference stays
-// consistent with them (F-11, World State continuity).
-func (o *Orchestrator) worldInputs(ctx context.Context, projectID string, kind domain.ReferenceKind, w domain.WorldContext) []modeladapter.Input {
-	return o.newImages(projectID).Inputs(ctx, refimage.WorldAssetIDs(kind, w), maxUploadedInputs)
-}
-
-// pinnedReferences are the references of the Shot's current Reference Pack that were taken from
-// the Reference Library: a rebuild keeps them (spec/spec.md §10.1).
-func pinnedReferences(shot domain.Shot) []domain.Reference {
-	var out []domain.Reference
-	for _, r := range shot.References() {
-		if r.LibraryItem != "" {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
-// matchesPlan reports whether the pinned reference takes the place of the planned image
-// (domain.SameReference: the same kind and, for Character / Product / Location, the same name).
-func matchesPlan(r domain.Reference, p artdirector.Plan) bool {
-	return domain.SameReference(r, domain.Reference{Kind: p.Kind, Name: p.Name})
-}
-
-// reusable returns the image that already exists for the planned reference, so that it is not
-// generated again: the image pinned to the Shot from the Reference Library, else the image the World
-// State holds for the named Character (face), Product (geometry) or Location (layout).
-func (o *Orchestrator) reusable(ctx context.Context, projectID string, p artdirector.Plan, pinned []domain.Reference, w domain.WorldContext) (domain.Reference, domain.Asset, bool) {
-	for _, r := range pinned {
-		if !matchesPlan(r, p) {
-			continue
-		}
-		if a, err := o.assets.Get(ctx, projectID, r.AssetID); err == nil {
-			return r, a, true
-		}
-	}
-	var assetID string
-	switch p.Kind {
-	case domain.RefCharacter:
-		if c, ok := w.Character(p.Name); ok {
-			assetID = c.FaceReferenceAssetID
-		}
-	case domain.RefProduct:
-		if pr, ok := w.Product(p.Name); ok {
-			assetID = pr.GeometryReferenceAssetID
-		}
-	case domain.RefLocation:
-		if l, ok := w.Location(p.Name); ok {
-			assetID = l.LayoutReferenceAssetID
-		}
-	}
-	if assetID == "" {
-		return domain.Reference{}, domain.Asset{}, false
-	}
-	a, err := o.assets.Get(ctx, projectID, assetID)
-	if err != nil {
-		return domain.Reference{}, domain.Asset{}, false
-	}
-	return domain.Reference{Kind: p.Kind, Name: p.Name, AssetID: a.ID, Prompt: p.Prompt}, a, true
 }

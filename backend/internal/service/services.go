@@ -20,6 +20,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest"
+	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
 	"github.com/ousiassllc/mam/backend/internal/service/llmlocal"
 	"github.com/ousiassllc/mam/backend/internal/service/localmodels"
 	"github.com/ousiassllc/mam/backend/internal/service/localruntime"
@@ -27,6 +28,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/modelnodes"
 	"github.com/ousiassllc/mam/backend/internal/service/ollamapull"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
+	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicetrain"
 	"github.com/ousiassllc/mam/backend/internal/service/workflows"
@@ -65,7 +67,7 @@ type Deps struct {
 
 // Services is the DI root handed to router.New: one field per feature and one line in wiring.services (wiring.go).
 type Services struct {
-	Health        *HealthService
+	Health        *healthcheck.Service
 	Credentials   *CredentialService
 	Projects      *ProjectService
 	Chat          *ChatService
@@ -74,6 +76,7 @@ type Services struct {
 	World         *WorldService
 	Director      *DirectorService
 	Policy        *PolicyService
+	Supplied      *suppliedphotos.Service // how supplied photos are treated (spec/spec.md §10.2)
 	Judge         *JudgeService
 	Repair        *RepairService
 	Continue      *ContinueService
