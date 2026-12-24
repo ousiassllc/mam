@@ -31,6 +31,7 @@ const (
 	railItemClass = " max-md:justify-center max-md:px-0 group-data-[folded=true]:justify-center group-data-[folded=true]:px-0"
 	// railScrollClass is for the box of the menu that scrolls: on the rail it reaches into the right padding of the menu and always
 	// keeps room for the scrollbar there, so the bar does not lie on the icons and they do not move when it appears.
+	// Its thumb shows only while the box is scrolled (data-scroll-reveal; static/src/css/scrollbar.css).
 	railScrollClass = " max-md:-mr-2 max-md:[scrollbar-gutter:stable] group-data-[folded=true]:-mr-2 group-data-[folded=true]:[scrollbar-gutter:stable]"
 	// On the rail the second level does not scroll by itself (a second bar inside the first would leave no room for the icons):
 	// its frame takes the height of its content and the whole menu scrolls. h-auto! wins over the height scroll-fade.ts sets.
@@ -97,7 +98,7 @@ templ menu(s State, folded bool) {
 				</span>
 			</button>
 		</div>
-		<div class={ "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden" + railScrollClass } data-testid="sidenav-scroll">
+		<div class={ "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden" + railScrollClass } data-testid="sidenav-scroll" data-scroll-reveal>
 			@list(Screens(), s.mark, "sidenav-screens", "")
 			if s.ModelManager != nil {
 				<div class={ "flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3" + railFrameClass }>

@@ -10,7 +10,7 @@
  * letting Lit render again would leave the old nodes in front of the new ones.
  */
 
-const READY = ['data-shot-ready', 'data-chat-ready'] as const;
+const READY = ['data-shot-ready', 'data-chat-ready', 'data-scrolling'] as const;
 
 /** Strips init markers, the connection notice, the alerts and the toast on screen from an htmx history snapshot. */
 export function sanitizeHistoryHtml(html: string): string {

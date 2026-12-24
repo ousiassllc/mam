@@ -94,6 +94,16 @@ describe('side menu rail: the scrollbar never lies on the icons (#1315)', () => 
     }
   }
 
+  it('marks the box of the rail as scrolled only while it is scrolled, so that its bar shows only then', async () => {
+    await show('layout-sidenav.html', true);
+    expect(box().hasAttribute('data-scrolling'), 'marked at rest').to.be.false;
+
+    box().scrollTop = 40;
+
+    await waitUntil(() => box().hasAttribute('data-scrolling'), 'a scroll does not mark the box');
+    await waitUntil(() => !box().hasAttribute('data-scrolling'), 'the mark stays after the scroll', { timeout: 3000 });
+  });
+
   it('drops the height of the second level of the open menu when it is folded', async () => {
     await setViewport({ width: 1024, height: 520 });
     await show('layout-sidenav-mm.html', false);

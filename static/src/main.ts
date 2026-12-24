@@ -34,6 +34,7 @@ import { initGentestExposed } from './components/gentest-tiers/exposed';
 import { initGentestRecipe } from './components/gentest-tiers/recipe';
 import { installKeepScroll } from './components/scroll/keep-scroll';
 import { installScrollFade } from './components/scroll/scroll-fade';
+import { installScrollReveal } from './components/scroll/scroll-reveal';
 import { installPollGuard } from './components/poll/poll-guard';
 import { installExportPick } from './components/gentest/export/export-pick';
 import { installGentestChat } from './components/gentest-chat/chat';
@@ -126,6 +127,8 @@ installModelPick();
 
 // A scrolling box with `data-scroll-fade` (the model manager's second level in the side menu) thins out at its bottom edge while there is more below.
 installScrollFade();
+// The scrollbar of a box with `data-scroll-reveal` (the rail of the side menu) shows only while it is scrolled (#1315).
+installScrollReveal();
 
 // A scrolling box that a swap draws again (the grid of a running generation, which polls) keeps where it was scrolled to (#940).
 installKeepScroll();
