@@ -31,7 +31,7 @@ body
 ```
 
 - 項目は `<a>` のリンク。現在の画面は `aria-current="page"`（強調: 左の `accent` の線・`accent-soft` の面・`accent` のアイコン）。**強調は色だけにしない**（太字と左の線）。
-- たたんだとき、ラベルは `sr-only`（視覚的にだけ隠し、スクリーンリーダーには読まれる）。マウスのために `title` にラベルを持つ。
+- たたんだとき、ラベルは `sr-only`（視覚的にだけ隠し、スクリーンリーダーには読まれる）。目で読めないので、ホバーとキーボードのフォーカスでラベルを出すツールチップを持つ（`data-tooltip`＋`data-tooltip-clip`: 見えている間は出ない。[shared-ui-parts.md](shared-ui-parts.md) §11）。
 - キーボード: Tab でリンクを順に、Enter で開く。たたむボタンは Enter / Space。フォーカスの輪は共通の `focus-ring`（`--focus`）（[shared-ui-parts.md](shared-ui-parts.md) §1）。メニューのランドマークは 1 つ（`<nav aria-label="メニュー">`）。Project の一覧は Project 名で名付けた `<ul>`。
 - Series の画面は Project ではないので、メニューは「プロジェクト」が現在。Project が Series の Episode のとき（`Project.SeriesID` がある）は、Project の項目の最後に「Series」（その Series のページ）を足す。
 

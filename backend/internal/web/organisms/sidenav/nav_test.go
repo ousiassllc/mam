@@ -35,13 +35,13 @@ func TestNav_IsOneLandmarkWithALinkPerScreenAndTheCurrentOneMarked(t *testing.T)
 }
 
 // A folded menu hides the label of an entry from the eye only: the link keeps its text for a screen reader, and carries the
-// label as title for a mouse.
+// label as a tooltip.
 func TestNav_LabelsStayInTheTextOfTheLinksWhenFolded(t *testing.T) {
 	for _, folded := range []bool{false, true} {
 		html := render(navstate.With(t.Context(), folded), t, sidenav.At(sidenav.Projects))
 		for _, it := range sidenav.Screens() {
-			assert.Contains(t, html, `title="`+it.Label+`"`)
-			assert.Contains(t, html, `truncate max-md:sr-only group-data-[folded=true]:sr-only">`+it.Label+`</span>`, "the text is there, visually hidden by the CSS")
+			assert.Contains(t, html, `data-tooltip="`+it.Label+`" data-tooltip-clip`)
+			assert.Contains(t, html, `truncate max-md:sr-only group-data-[folded=true]:sr-only" data-tooltip-clipped>`+it.Label+`</span>`, "the text is there, visually hidden by the CSS")
 		}
 		assert.Regexp(t, `<svg[^>]*aria-hidden="true"`, html, "the icons are decoration")
 	}

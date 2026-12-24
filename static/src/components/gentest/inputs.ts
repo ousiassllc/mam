@@ -171,8 +171,8 @@ class Inputs {
       const li = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
       const url = URL.createObjectURL(file);
       li.querySelector('img')!.src = url;
-      for (const el of li.querySelectorAll<HTMLElement>('[aria-label],[title]')) {
-        for (const attr of ['aria-label', 'title']) {
+      for (const el of li.querySelectorAll<HTMLElement>('[aria-label],[data-tooltip]')) {
+        for (const attr of ['aria-label', 'data-tooltip']) {
           const v = el.getAttribute(attr);
           if (v?.includes('__NAME__'))
             el.setAttribute(
@@ -225,7 +225,7 @@ class Inputs {
     const img = this.q<HTMLImageElement>('[data-gt-lightbox-image]');
     const thumb = row.querySelector('img');
     img.src = thumb?.src ?? '';
-    img.alt = row.querySelector('[data-gt-zoom]')?.getAttribute('title') ?? '';
+    img.alt = row.querySelector('[data-gt-zoom]')?.getAttribute('data-tooltip') ?? '';
     dialog.showModal();
   }
 

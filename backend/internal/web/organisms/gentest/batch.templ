@@ -36,7 +36,7 @@ templ BatchBox(b Batch) {
 		<div class="flex flex-wrap items-center gap-3">
 			<h2 class="text-sm font-semibold">生成の結果</h2>
 			if b.ID != "" {
-				<span class="text-xs text-mute" data-testid="gt-batch-key" title={ "履歴のこの実行の結果は、バッチ " + b.ID + " のもの" }>{ b.Started }・ID { shortID(b.ID) }</span>
+				<span class="text-xs text-mute" data-testid="gt-batch-key" data-tooltip={ "履歴のこの実行の結果は、バッチ " + b.ID + " のもの" }>{ b.Started }・ID { shortID(b.ID) }</span>
 			}
 			@atoms.BadgeWith(batchTone(b.StateTone), b.StateText, templ.Attributes{"data-testid": "gt-batch-state"})
 			<span class="text-xs text-mute" data-testid="gt-batch-progress">{ itoa(b.Done) } / { itoa(b.Total) } 件（{ b.Counts }）</span>

@@ -15,7 +15,7 @@ function toggle(nav: HTMLElement, button: HTMLElement): void {
   const label = (folded ? nav.dataset.labelOpen : nav.dataset.labelFold) ?? '';
   button.setAttribute('aria-expanded', String(!folded));
   button.setAttribute('aria-label', label);
-  button.setAttribute('title', label);
+  button.setAttribute('data-tooltip', label);
   // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is async and not in every WebView of the desktop app; the server reads this cookie
   document.cookie = stateCookie(nav.dataset.cookie ?? '', nav.dataset.cookieFolded ?? 'folded', folded);
 }

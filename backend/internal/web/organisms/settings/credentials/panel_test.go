@@ -55,7 +55,7 @@ func TestPanel_UnavailableDisablesTheButtonsAndSaysWhy(t *testing.T) {
 	assert.NotContains(t, html, "hx-get=")
 	assert.NotContains(t, html, "hx-delete=")
 	assert.Contains(t, html, `disabled`)
-	assert.Contains(t, html, `title="キーストアを利用できません"`)
+	assert.Contains(t, html, "キーストアを利用できません", "why the buttons are off is said on the page")
 }
 
 // A card answers for its provider only, so the cards of the others (and what is open in them) are not touched.

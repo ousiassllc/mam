@@ -322,7 +322,7 @@ func nodeActions(n Node) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		case n.Unavailable != "":
-			templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, installLabel(n), n.Name, templ.Attributes{"type": "button", "disabled": true, "title": n.Unavailable}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, installLabel(n), n.Name, templ.Attributes{"type": "button", "disabled": true}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

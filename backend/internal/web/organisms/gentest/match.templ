@@ -69,7 +69,7 @@ templ MatchForm(c MatchCompose) {
 				@sectionTitle("gt-match-mode-title", "進め方", help.Text(modeHelp))
 				<div class="grid grid-cols-3 gap-2">
 					for _, m := range MatchModes {
-						<label class="relative block cursor-pointer" title={ m.Hint }>
+						<label class="relative block cursor-pointer" data-tooltip={ m.Hint }>
 							<input type="radio" name={ FieldMatchMode } value={ m.Value } checked?={ c.Mode == m.Value } class="peer sr-only" data-gt-match-mode data-testid={ "gt-match-mode-" + m.Value }/>
 							<span class={ "block rounded-md border border-border px-2 py-2 text-center text-sm", pick.Glow }>{ m.Label }</span>
 						</label>

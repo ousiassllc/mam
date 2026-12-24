@@ -38,12 +38,12 @@ templ Page(d Data, e Endpoint) {
 			}
 		}
 		<ul role="list" class="grid grid-cols-1 gap-4">
-			@endpointCard(d.Pinned, d.PinnedNote, e, cardPage, false)
+			@endpointCard(d.Pinned, e, cardPage, false)
 		</ul>
 		<section aria-labelledby="local-models-title" class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h3 id="local-models-title" class="text-base font-semibold">モデル</h3>
-				@atoms.Button(atoms.TonePrimary, "モデルを追加", guard(d.Pinned, d.PinnedNote, templ.Attributes{
+				@atoms.Button(atoms.TonePrimary, "モデルを追加", guard(d.Pinned, templ.Attributes{
 					"type":      "button",
 					"hx-get":    paths.LocalEndpoint(e.Name, "models", "new"),
 					"hx-target": "#" + EditorID,
@@ -54,7 +54,7 @@ templ Page(d Data, e Endpoint) {
 				@EditorBody(d)
 			</div>
 			@settingsui.SettingsTable(ModelsTableID, "接続先 "+e.Name+" のモデル", modelColumns) {
-				@ModelRows(d.Pinned, d.PinnedNote, e)
+				@ModelRows(d.Pinned, e)
 			}
 		</section>
 	</div>
@@ -62,9 +62,9 @@ templ Page(d Data, e Endpoint) {
 
 // ModelRows are the rows of the table, which is what a delete swaps into it (the swap target stays in the page, so that the
 // focus can be put back); with no model it is the row that says so. A row is read as one only when it comes first in an answer.
-templ ModelRows(pinned bool, note string, e Endpoint) {
+templ ModelRows(pinned bool, e Endpoint) {
 	for _, m := range e.Models {
-		@modelRow(pinned, note, e.Name, m, false)
+		@modelRow(pinned, e.Name, m, false)
 	}
 	if len(e.Models) == 0 {
 		@emptyRow()
@@ -77,7 +77,7 @@ templ emptyRow() {
 	</tr>
 }
 
-templ modelRow(pinned bool, note, endpoint string, m Model, oob bool) {
+templ modelRow(pinned bool, endpoint string, m Model, oob bool) {
 	@settingsui.TableRowItem(settingsui.TableRow{
 		ID: ModelRowID(endpoint, m.Name), TestID: "local-model", Attrs: templ.Attributes{"data-model-id": m.ID}, OOB: oob,
 	}) {
@@ -96,13 +96,13 @@ templ modelRow(pinned bool, note, endpoint string, m Model, oob bool) {
 		}
 		@settingsui.Cell("") {
 			<div class="flex flex-wrap items-center justify-end gap-2">
-				@atoms.SmallButtonFor(atoms.ToneNeutral, "編集", m.ID, guard(pinned, note, templ.Attributes{
+				@atoms.SmallButtonFor(atoms.ToneNeutral, "編集", m.ID, guard(pinned, templ.Attributes{
 					"type":      "button",
 					"hx-get":    paths.LocalEndpoint(endpoint, "models", m.Name, "edit"),
 					"hx-target": "#" + EditorID,
 					"hx-swap":   "innerHTML",
 				}))
-				@atoms.SmallButtonFor(atoms.ToneDanger, "削除", m.ID, guard(pinned, note, templ.Attributes{
+				@atoms.SmallButtonFor(atoms.ToneDanger, "削除", m.ID, guard(pinned, templ.Attributes{
 					"type":       "button",
 					"hx-delete":  paths.LocalEndpoint(endpoint, "models", m.Name),
 					"hx-target":  "#" + ModelsTableID,
@@ -119,7 +119,7 @@ templ modelRow(pinned bool, note, endpoint string, m Model, oob bool) {
 // <template>: an HTML parser keeps a table part only inside one (or first in the answer), and htmx reads those.
 templ ModelRowOOB(endpoint string, m Model) {
 	<template>
-		@modelRow(false, "", endpoint, m, true)
+		@modelRow(false, endpoint, m, true)
 	</template>
 }
 
@@ -127,7 +127,7 @@ templ ModelRowOOB(endpoint string, m Model) {
 templ ModelAppended(endpoint string, m Model) {
 	<template>
 		<tbody hx-swap-oob={ "beforeend:#" + ModelsTableID }>
-			@modelRow(false, "", endpoint, m, false)
+			@modelRow(false, endpoint, m, false)
 		</tbody>
 	</template>
 	<span id={ ModelsEmptyID } hx-swap-oob="delete"></span>

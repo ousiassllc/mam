@@ -230,9 +230,9 @@ describe('the input images of the generation test (spec/components/gentest-scree
 
   it('keeps a file name with replacement patterns as it is in the labels of its thumbnail', () => {
     choose(png('a$&b.png'));
-    const labels = [...rows()[3]!.querySelectorAll('[aria-label],[title]')].flatMap((el) => [
+    const labels = [...rows()[3]!.querySelectorAll('[aria-label],[data-tooltip]')].flatMap((el) => [
       el.getAttribute('aria-label') ?? '',
-      el.getAttribute('title') ?? '',
+      el.getAttribute('data-tooltip') ?? '',
     ]);
     expect(labels.some((l) => l.includes('a$&b.png'))).to.equal(true);
     expect(labels.some((l) => l.includes('__NAME__'))).to.equal(false);

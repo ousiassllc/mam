@@ -71,6 +71,8 @@ export function renderChoice(root: Element): void {
     if (submit) submit.disabled = ids.length === 0;
     const clear = form.querySelector<HTMLElement>('[data-gt-select-clear]');
     if (clear) clear.hidden = ids.length === 0;
+    const hint = form.querySelector<HTMLElement>('[data-gt-select-hint]');
+    if (hint) hint.hidden = ids.length > 0;
   }
 }
 
