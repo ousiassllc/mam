@@ -25,6 +25,8 @@
   /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
      (the Dark blocks of tokens-dark.css set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
   --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
+  /* A warning text on a soft face (mam's rule; a 10% warning tint, --accent-soft, --row-hover): --warning with 15% of --ink mixed in, the same idea as --mute-on-soft. --warning itself stays for the text on --surface / --bone, the icons and the edges. */
+  --warning-on-soft: color-mix(in srgb, var(--warning) 85%, var(--ink));
   /* A rule drawn on the selected face --accent-soft (the quote line of a reply in the user's bubble): --border in Light as it was, --mute in Dark, where --border is that face (tokens-dark.css). */
   --rule-on-soft: var(--border);
   /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
@@ -128,6 +130,7 @@
   --color-info: var(--info);
   --color-row-hover: var(--row-hover);
   --color-mute-on-soft: var(--mute-on-soft);
+  --color-warning-on-soft: var(--warning-on-soft);
   --color-rule-on-soft: var(--rule-on-soft);
   --color-panel-nav: var(--panel-nav);
   /* bg-panel / bg-card are utilities of glass.css (a fill and the soft glass in Dark), so the theme names no colour for them. */
@@ -137,7 +140,7 @@
 
 /* The fonts of the guide (T1; the files are dist/fonts.css, written by static/fonts.mjs): Sora for Latin text, Noto Sans JP for
    Japanese, JetBrains Mono for code and for numbers that line up (font-mono; add tabular-nums where digits stack).
-   The size scale (T3): xs 12 · sm 14 · base 16 · lg 18 · xl 24 (h3) · 2xl 32 (h2) · 3xl 40 (h1), each with its line height (T4).
+   The size scale (T3): xs 12 · th 13 (table column headers only) · sm 14 · base 16 · lg 18 · xl 24 (h3) · 2xl 32 (h2) · 3xl 40 (h1), each with its line height (T4).
    Tailwind's own scale is switched off (--text-*: initial), so text-4xl and the like do not compile. */
 @theme {
   --font-sans: Sora, "Noto Sans JP", sans-serif;
@@ -146,6 +149,9 @@
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.6;
+  /* 13px: only the header of a table column (<th scope="col">), a rule of mam. */
+  --text-th: 0.8125rem;
+  --text-th--line-height: 1.6;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.7;
   --text-base: 1rem;

@@ -35,7 +35,7 @@ func badgeColors(tone BadgeTone) string {
 	case BadgeInfo:
 		return "border border-info/40 bg-info/10 text-info"
 	case BadgeWarn:
-		return "border border-warning/40 bg-warning/10 text-warning"
+		return "border border-warning/40 bg-warning/10 text-warning-on-soft"
 	case BadgeOK:
 		return "border border-success/40 bg-success/10 text-success"
 	case BadgeError:

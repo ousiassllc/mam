@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -112,7 +113,7 @@ var (
 	smallText    = regexp.MustCompile(`(?:^|[^\w:-])text-xs(?:[^\w-]|$)`)
 	// A tag is read up to its first `>`, which is where a class list and the attributes before it end.
 	openTag  = regexp.MustCompile(`(?s)<(ul|ol|li|input|select|textarea|button|p|pre|dd|a|span|label|legend|fieldset)\b([^<>]*)>`)
-	alerting = regexp.MustCompile(`(?:^|[^\w:-])text-(?:warning|danger)(?:[^\w-]|$)`)
+	alerting = regexp.MustCompile(`(?:^|[^\w:-])text-(?:warning|warning-on-soft|danger)(?:[^\w-]|$)`)
 )
 
 // 14px is the least a text to read is set in (T3). text-xs (12px) is for a note, a badge, a header of a table and the label of a dt: not for a list
@@ -165,10 +166,10 @@ func TestSources_TextToReadIsAtLeast14px(t *testing.T) {
 	}
 }
 
-// The header of a column of a table is SemiBold (T2), the same in every table; only a row head (<th scope="row">) is Regular, and
-// TestSources_RowHeadsAndLegendsAreRegular holds that one.
-func TestSources_HeaderRowOfATableIsSemiBold(t *testing.T) {
-	normal := regexp.MustCompile(`<th\b[^>]*\bfont-normal\b[^>]*>`)
+// The header of a column of a table is 13px (text-th, mam's rule), Regular and --mute (--mute-on-soft on a soft face), in every table, and says scope="col";
+// a row head (scope="row") is the other header. text-th is used for nothing else.
+func TestSources_ColumnHeadersAre13pxRegularMute(t *testing.T) {
+	header := regexp.MustCompile(`<th\b[^>]*>`)
 	for _, path := range uisrc.ColorSources(t) {
 		if strings.HasSuffix(path, ".css") {
 			continue
@@ -176,13 +177,25 @@ func TestSources_HeaderRowOfATableIsSemiBold(t *testing.T) {
 		src, err := os.ReadFile(path)
 		require.NoError(t, err)
 		for n, line := range strings.Split(string(src), "\n") {
-			for _, tag := range normal.FindAllString(line, -1) {
-				if !strings.Contains(tag, `scope="row"`) && !strings.Contains(tag, "scope=\\\"row\\\"") {
-					t.Errorf("%s:%d: %s: a header of a column is font-semibold (T2); only a row head (scope=\"row\") is Regular", path, n+1, tag)
+			if strings.HasPrefix(strings.TrimSpace(line), "//") {
+				continue // a comment that names <th>
+			}
+			for _, tag := range header.FindAllString(line, -1) {
+				if strings.Contains(tag, `scope="row"`) {
+					continue
 				}
+				classes := uisrc.Tokens(tag)
+				if !strings.Contains(tag, `scope="col"`) || !slices.Contains(classes, "text-th") || !slices.Contains(classes, "font-normal") ||
+					(!slices.Contains(classes, "text-mute") && !slices.Contains(classes, "text-mute-on-soft")) {
+					t.Errorf("%s:%d: %s: a header of a column is scope=\"col\" with text-th font-normal text-mute (or text-mute-on-soft)", path, n+1, tag)
+				}
+			}
+			if rest := header.ReplaceAllString(line, ""); slices.Contains(uisrc.Tokens(rest), "text-th") {
+				t.Errorf("%s:%d: text-th (13px) is only for the header of a table column (<th scope=\"col\">)", path, n+1)
 			}
 		}
 	}
+	assert.Contains(t, uisrc.ReadTokens(t), "--text-th: 0.8125rem;")
 }
 
 var nestedElement = regexp.MustCompile(`<\w+\b[^<>]*>[^<]*</\w+>`)

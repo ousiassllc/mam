@@ -389,12 +389,12 @@ func BatchBox(b Batch) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<div class=\"overflow-x-auto focus-visible:focus-ring\" data-keep-scroll=\"gt-grid\" tabindex=\"0\" role=\"region\" aria-label=\"生成結果の比較表\"><table class=\"w-full min-w-max border-collapse text-sm\" data-testid=\"gt-grid\"><thead><tr><th class=\"p-2 text-left text-xs font-semibold text-mute\">モデル ＼ プロンプト</th>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<div class=\"overflow-x-auto focus-visible:focus-ring\" data-keep-scroll=\"gt-grid\" tabindex=\"0\" role=\"region\" aria-label=\"生成結果の比較表\"><table class=\"w-full min-w-max border-collapse text-sm\" data-testid=\"gt-grid\"><thead><tr><th scope=\"col\" class=\"p-2 text-left text-th font-normal text-mute\">モデル ＼ プロンプト</th>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for _, c := range b.Cols {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<th class=\"max-w-xs p-2 text-left align-top text-xs font-semibold text-ink\" data-testid=\"gt-col\"><span class=\"line-clamp-3 whitespace-pre-wrap break-words\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<th scope=\"col\" class=\"max-w-xs p-2 text-left align-top text-th font-normal text-mute\" data-testid=\"gt-col\"><span class=\"line-clamp-3 whitespace-pre-wrap break-words\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -431,7 +431,7 @@ func BatchBox(b Batch) templ.Component {
 				}
 			}
 			if c.English != "" || c.EnglishNegative != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<span class=\"mt-1 block text-ink\" data-testid=\"gt-col-english\">英訳: <span class=\"line-clamp-3 whitespace-pre-wrap break-words\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<span class=\"mt-1 block\" data-testid=\"gt-col-english\">英訳: <span class=\"line-clamp-3 whitespace-pre-wrap break-words\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

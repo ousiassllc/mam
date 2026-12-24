@@ -19,7 +19,7 @@ templ Note(v View) {
 	if v.NeedsNote() {
 		<div class={ noteClass(v) } role="note" data-testid="commercial-note" data-commercial-note={ v.Answer() }>
 			<p class="">
-				@atoms.Icon(noteIcon(v), "mr-1 inline size-icon-sm align-text-bottom")
+				@atoms.Icon(noteIcon(v), noteIconClass(v))
 				{ v.Level.Label() }
 				if v.LicenseName != "" {
 					<span class="font-normal">・ { v.LicenseName }</span>

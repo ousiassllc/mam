@@ -316,7 +316,7 @@ func ConfirmBox(c Confirm) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<table class=\"w-full text-left text-sm\" data-testid=\"gt-confirm-lines\"><thead class=\"text-xs text-mute\"><tr><th class=\"py-1 pr-2 font-semibold\">モデル</th><th class=\"py-1 pr-2 text-right font-semibold\">件数</th><th class=\"py-1 pr-2 text-right font-semibold\">単価</th><th class=\"py-1 text-right font-semibold\">小計</th></tr></thead> <tbody>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<table class=\"w-full text-left text-sm\" data-testid=\"gt-confirm-lines\"><thead><tr><th scope=\"col\" class=\"py-1 pr-2 text-th font-normal text-mute\">モデル</th><th scope=\"col\" class=\"py-1 pr-2 text-right text-th font-normal text-mute\">件数</th><th scope=\"col\" class=\"py-1 pr-2 text-right text-th font-normal text-mute\">単価</th><th scope=\"col\" class=\"py-1 text-right text-th font-normal text-mute\">小計</th></tr></thead> <tbody>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

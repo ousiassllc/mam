@@ -23,7 +23,7 @@ type muteNode struct {
 
 // textColors are the classes that say a colour of the text: an element that has one of them is not --mute whatever its ancestors say.
 var textColors = map[string]bool{
-	"text-ink": true, "text-bone": true, "text-accent": true, "text-danger": true, "text-warning": true, "text-success": true, "text-info": true,
+	"text-ink": true, "text-bone": true, "text-accent": true, "text-danger": true, "text-warning": true, "text-warning-on-soft": true, "text-success": true, "text-info": true,
 }
 
 // muted says whether the text of n is --mute: the nearest element that names a text colour (itself first) is text-mute.
@@ -82,7 +82,7 @@ func (n *muteNode) typesText() bool {
 func (n *muteNode) alert() bool {
 	for e := n; e != nil; e = e.parent {
 		for c := range e.classes {
-			if c == "text-warning" || c == "text-danger" {
+			if c == "text-warning" || c == "text-warning-on-soft" || c == "text-danger" {
 				return true
 			}
 			if textColors[c] || c == "text-mute" {

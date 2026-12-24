@@ -197,7 +197,7 @@ func CostSummaryPanel(projectID string, s domain.CostSummary) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<table class=\"w-full text-left text-sm\"><thead class=\"text-xs text-mute\"><tr><th scope=\"col\" class=\"py-1 pr-2 font-semibold\">Scene / Shot</th><th scope=\"col\" class=\"py-1 pr-2 text-right font-semibold\">推定</th><th scope=\"col\" class=\"py-1 text-right font-semibold\">実コスト</th></tr></thead> <tbody>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<table class=\"w-full text-left text-sm\"><thead><tr><th scope=\"col\" class=\"py-1 pr-2 text-th font-normal text-mute\">Scene / Shot</th><th scope=\"col\" class=\"py-1 pr-2 text-right text-th font-normal text-mute\">推定</th><th scope=\"col\" class=\"py-1 text-right text-th font-normal text-mute\">実コスト</th></tr></thead> <tbody>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
