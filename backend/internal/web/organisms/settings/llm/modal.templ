@@ -53,7 +53,7 @@ templ Modal(f Form) {
 // "<role>.provider" and "<role>.model" (hidden inputs the picker sets), and "<role>.model_custom", a name typed for a model no list has, which wins when it is filled.
 templ targetFields(f Form, role, roleLabel string, t Target, m ModelField) {
 	<fieldset class="flex min-w-0 flex-col gap-2">
-		<legend class="mb-1 text-sm">{ roleLabel }</legend>
+		<legend class="mb-1 text-xs text-mute">{ roleLabel }</legend>
 		@modelpick.Field(m.Field)
 		<p class="text-sm text-mute" data-testid={ "llm-" + m.Role + "-default" }>既定: { m.Default.Summary() }</p>
 		if m.Unusable != "" {

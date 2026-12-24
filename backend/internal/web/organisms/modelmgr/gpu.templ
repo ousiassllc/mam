@@ -61,8 +61,8 @@ templ GPUBlock(g GPU) {
 				}
 			</label>
 			if g.CPUAvailable {
-				<label class="flex items-start gap-2 text-sm">
-					@atoms.Choice("mt-1", templ.Attributes{"type": "checkbox", "name": FieldCPU, "value": "1", "data-testid": "mm-cpu"})
+				<label class="flex items-start gap-2 text-sm text-ink">
+					@atoms.Switch("", templ.Attributes{"name": FieldCPU, "value": "1", "data-testid": "mm-cpu"})
 					<span>GPU を使わず CPU で実行する（とても遅く、動画には向きません。対応する GPU が無いときだけの手段です）</span>
 				</label>
 			}

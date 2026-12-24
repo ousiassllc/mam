@@ -340,7 +340,7 @@ func MatchForm(c MatchCompose) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "><label class=\"flex flex-col gap-1 text-sm\" for=\"gt-match-target\"><span class=\"flex items-baseline justify-between text-ink\"><span>目標の似てる度</span> <output class=\"text-xl font-mono tabular-nums text-ink\" for=\"gt-match-target\" data-gt-match-target-output data-testid=\"gt-match-target-output\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "><label class=\"flex flex-col gap-1\" for=\"gt-match-target\"><span class=\"flex items-baseline justify-between\"><span class=\"text-xs text-mute\">目標の似てる度</span> <output class=\"text-xl font-mono tabular-nums text-ink\" for=\"gt-match-target\" data-gt-match-target-output data-testid=\"gt-match-target-output\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -379,7 +379,7 @@ func MatchForm(c MatchCompose) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" class=\"w-full\" data-gt-match-target data-testid=\"gt-match-target\"></label><div class=\"flex flex-wrap items-end gap-4\"><label class=\"flex flex-col gap-1 text-sm\" for=\"gt-match-rounds\"><span class=\"text-ink\">上限の回数</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" class=\"w-full\" data-gt-match-target data-testid=\"gt-match-target\"></label><div class=\"flex flex-wrap items-end gap-4\"><label class=\"flex flex-col gap-1\" for=\"gt-match-rounds\"><span class=\"text-xs text-mute\">上限の回数</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -389,7 +389,7 @@ func MatchForm(c MatchCompose) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</label> <label class=\"flex flex-col gap-1 text-sm\" for=\"gt-match-max-cost\"><span class=\"text-ink\">上限の費用（USD）</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</label> <label class=\"flex flex-col gap-1\" for=\"gt-match-max-cost\"><span class=\"text-xs text-mute\">上限の費用（USD）</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -399,7 +399,7 @@ func MatchForm(c MatchCompose) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</label></div></div><label class=\"flex flex-col gap-1 text-sm\" for=\"gt-match-instruction\"><span class=\"text-ink\">言葉の指示（省略可）</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</label></div></div><label class=\"flex flex-col gap-1\" for=\"gt-match-instruction\"><span class=\"text-xs text-mute\">言葉の指示（省略可）</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

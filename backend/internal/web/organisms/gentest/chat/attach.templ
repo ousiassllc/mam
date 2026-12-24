@@ -25,7 +25,7 @@ templ fileForm(session, kind, label, accept, help string) {
 		<input type="hidden" name={ FieldSession } value={ session }/>
 		<input type="hidden" name={ FieldKind } value={ kind }/>
 		<label class="flex flex-col gap-1" for={ "gtc-file-" + kind }>
-			<span>{ label }</span>
+			<span class="text-xs text-mute">{ label }</span>
 			<input id={ "gtc-file-" + kind } type="file" name={ FieldFile } accept={ accept } class="text-sm" aria-describedby={ "gtc-file-help-" + kind } data-testid={ "gtc-file-" + kind }/>
 		</label>
 		<p id={ "gtc-file-help-" + kind }>{ help }</p>

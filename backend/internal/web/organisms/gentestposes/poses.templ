@@ -158,7 +158,7 @@ templ GalleryPanel(w Wire, g Gallery) {
 				}
 			</label>
 			<fieldset class="flex flex-col gap-1 text-xs text-mute" data-testid="gt-pose-angles">
-				<legend class="mb-1">アングル</legend>
+				<legend class="mb-1 text-xs text-mute">アングル</legend>
 				<div class="flex flex-wrap gap-1">
 					for _, a := range g.Angles {
 						<label class="relative cursor-pointer">
@@ -181,7 +181,7 @@ templ GalleryPanel(w Wire, g Gallery) {
 				</div>
 			</fieldset>
 			<fieldset class="flex flex-col gap-1 text-xs text-mute" data-testid="gt-pose-kinds">
-				<legend class="mb-1">画像の種類</legend>
+				<legend class="mb-1 text-xs text-mute">画像の種類</legend>
 				<div class="flex flex-wrap gap-1">
 					for _, k := range g.Kinds {
 						<label class="relative cursor-pointer">

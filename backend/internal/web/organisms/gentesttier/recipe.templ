@@ -42,8 +42,8 @@ templ RecipePanel(d RecipeData) {
 						"id": "gt-recipe-name", "name": FieldRecipeName, "type": "text", "maxlength": itoa(MaxRecipeName), "placeholder": "例: 人物写真・きれい", "data-gt-recipe-name": "", "data-testid": "gt-recipe-name",
 					})
 				</label>
-				<label class="flex items-center gap-2 text-xs text-ink">
-					@atoms.Choice("", templ.Attributes{"type": "checkbox", "name": FieldRecipeEasy, "value": "1", "data-testid": "gt-recipe-easy"})
+				<label class="flex items-center gap-2 text-sm text-ink">
+					@atoms.Switch("", templ.Attributes{"name": FieldRecipeEasy, "value": "1", "data-testid": "gt-recipe-easy"})
 					<span>かんたんの選択肢に足す</span>
 				</label>
 				@atoms.SmallButton(atoms.TonePrimary, "今の設定をレシピとして保存", recipeAct("post", paths.GenerationTestPart("recipes"), "#"+FormID, nil, "data-gt-recipe-act", "gt-recipe-save"))

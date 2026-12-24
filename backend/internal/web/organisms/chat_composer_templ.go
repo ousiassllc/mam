@@ -181,7 +181,7 @@ func ChatComposer(p domain.Project) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<label class=\"flex items-center gap-2\" title=\"Quality Policy（詳細は設定画面）\">Quality")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<label class=\"flex items-center gap-2 text-xs text-mute\" title=\"Quality Policy（詳細は設定画面）\">Quality")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -1,0 +1,79 @@
+/*
+ * The common look of every switch (<input type="checkbox" role="switch">, atoms.Switch; #1220): an on/off setting that stays in effect, against a checkbox
+ * for a consent or a choice of several. Track 36×20, thumb 14, fully round. Off is the --accent-soft track with a --border edge and a --mute thumb; on is the
+ * --accent track with a --bone thumb at the right. The control stays a checkbox, so name, value and the keyboard (Space) are unchanged, and a screen reader
+ * says "switch, on / off" from the role. The ring of focus is tokens.css's. In the components layer, so that a utility class (mt-0.5, ...) still wins.
+ */
+input[type="checkbox"][role="switch"] {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background-color: var(--accent-soft);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* 2px from the track's outer edge: 1px of border and 2px of inside, around a 14px thumb in an 18px inside. */
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  background-color: var(--mute);
+}
+
+input[type="checkbox"][role="switch"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+input[type="checkbox"][role="switch"]:checked::before {
+  left: 1.125rem;
+  background-color: var(--bone);
+}
+
+input[type="checkbox"][role="switch"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Windows forced colours (high contrast): the author's colours are dropped, so name the system's. The thumb's side and the fill both say on or off. */
+@media (forced-colors: active) {
+  input[type="checkbox"][role="switch"] {
+    border-color: CanvasText;
+    background-color: Canvas;
+    forced-color-adjust: none;
+  }
+
+  input[type="checkbox"][role="switch"]::before {
+    background-color: CanvasText;
+  }
+
+  input[type="checkbox"][role="switch"]:checked {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  input[type="checkbox"][role="switch"]:checked::before {
+    background-color: HighlightText;
+  }
+
+  input[type="checkbox"][role="switch"]:disabled {
+    border-color: GrayText;
+    opacity: 1;
+  }
+
+  input[type="checkbox"][role="switch"]:disabled::before {
+    background-color: GrayText;
+  }
+}

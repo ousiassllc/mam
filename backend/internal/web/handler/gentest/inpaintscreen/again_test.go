@@ -112,11 +112,11 @@ func TestARedoOfATranslatedRedrawSendsTheEnglishThatWentOutAndDoesNotTranslateAg
 	assert.Contains(t, same, `>EN: 赤い狐</textarea>`, "the English that was sent")
 	assert.NotContains(t, same, `>赤い狐</textarea>`)
 	assert.Contains(t, same, "前回送った英訳をそのまま入れました")
-	assert.NotRegexp(t, `name="translate"[^>]*checked`, same, "no new translation")
+	assert.NotContains(t, translateTag(same), "checked", "no new translation")
 
 	similar := s.page(paths.GenerationTestInpaint() + "?again=" + id)
 	assert.Contains(t, similar, `>赤い狐</textarea>`, "a similar one starts from the words that were typed")
-	assert.Regexp(t, `name="translate"[^>]*checked`, similar)
+	assert.Contains(t, translateTag(similar), "checked")
 	assert.NotContains(t, similar, "前回送った英訳")
 }
 
@@ -154,4 +154,9 @@ func TestARedoTakesThePictureFromTheHistoryWhileItIsThereAndFromTheCopyAfter(t *
 		assert.NotContains(t, page, "結果の設定を")
 		assert.Equal(t, "", attr(t, page, "mam-mask-paint", "mask-src"))
 	}
+}
+
+// translateTag is the whole <input> of the translate switch, whatever order its attributes are written in.
+func translateTag(body string) string {
+	return regexp.MustCompile(`<input[^>]*name="translate"[^>]*>`).FindString(body)
 }

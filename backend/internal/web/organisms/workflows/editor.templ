@@ -40,14 +40,14 @@ templ editor(e Editor) {
 			@endpointSelect("workflow-edit-endpoint", e.Endpoints, e.Endpoint)
 		</div>
 		<fieldset class="flex flex-col gap-2" data-testid="workflow-assignments">
-			<legend class="text-sm">入力の割り当て</legend>
+			<legend class="text-xs text-mute">入力の割り当て</legend>
 			<p class="text-sm text-ink">Nefos Video の値を、ワークフローのどのノードのどの入力に入れるかを選びます（ノードの一覧は、このワークフローの API 形式のグラフから作っています）。他のノードがつないでいる入力は選べません。Prompt は必須です。</p>
 			<table class="w-full text-sm">
 				<tbody>
 					for _, s := range e.Slots {
 						<tr class="border-b border-border">
 							<th scope="row" class="py-1 pr-3 text-left font-normal">
-								<label for={ s.Field }>{ s.Label }</label>
+								<label class="text-xs text-mute" for={ s.Field }>{ s.Label }</label>
 							</th>
 							<td class="py-1">
 								@atoms.Select(atoms.FieldSm, "max-w-xl", templ.Attributes{"id": s.Field, "name": s.Field}) {
@@ -93,7 +93,7 @@ templ editor(e Editor) {
 		</div>
 		if e.Kind == KindVideo {
 			<fieldset class="flex flex-col gap-2" data-testid="workflow-video-fields">
-				<legend class="text-sm">動画の能力</legend>
+				<legend class="text-xs text-mute">動画の能力</legend>
 				<div class="flex flex-wrap items-end gap-3">
 					<label class="flex flex-col gap-1 text-xs text-mute" for="workflow-edit-durations">
 						<span>長さ（秒。小さい順にカンマ区切り）</span>
@@ -104,8 +104,8 @@ templ editor(e Editor) {
 						@atoms.Input(atoms.FieldMd, "w-48", templ.Attributes{"id": "workflow-edit-resolutions", "name": FieldResolutions, "type": "text", "value": e.Resolutions, "required": true})
 					</label>
 				</div>
-				<label class="flex items-center gap-2 text-sm">
-					@atoms.Choice("", templ.Attributes{"type": "checkbox", "name": FieldNativeAudio, "value": "1", "checked": e.NativeAudio})
+				<label class="flex items-center gap-2 text-sm text-ink">
+					@atoms.Switch("", templ.Attributes{"name": FieldNativeAudio, "value": "1", "checked": e.NativeAudio})
 					音声も同時に生成する
 				</label>
 			</fieldset>
