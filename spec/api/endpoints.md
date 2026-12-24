@@ -328,6 +328,20 @@ M2 の入出力契約（Issue #15）:
 - `POST /reviews/import`: 成功時は `HX-Redirect: /reviews/:id`（201）。ZIP として読めない・`manifest.json` と `video.mp4|webm` 以外のエントリがある・形式やバージョンが違う・動画の署名が合わない・サイズ超過（本文全体が 2 GiB + 2 MiB 以内のとき。超えれば §0 の 413）は 422（何も保存しない）、同じ `review_id` を読み込み済みなら 409
 - `POST /reviews/:id/comments`・`DELETE /reviews/:id/comments/:commentId`・`PUT /reviews/:id/decision`: 変わる部分だけのフラグメント（201 / 200）。動画（`<video>`）を含む画面全体は返さない（再生位置と、他のフォームの書きかけを失わないため）。コメントの追加は、コメント一覧（`#review-comments`）と、空にした追加フォーム（`#review-comment-form`、OOB スワップ）。削除は一覧だけ（書きかけの追加フォームは残る）。判定の保存は判定の領域（`#review-decision`。保存後のバッジと応答ファイルのダウンロードリンクを含む）だけ。コメントは 1 レビュー 200 件まで（超過は 422）、`timecode` が負・秒でも 分:秒 でもない・24 時間超は 422、`decision` が不正・`reviewer_name` が空か長すぎるは 422。コメントや判定を変えると、書き出す応答の `response_id` が新しくなる
 
+### 2.13 複数案（Plan Variants、Issue #1302）
+
+`spec/spec.md` §16.1。応答のフラグメントは画面の本体（`#variants`）全体で、生成中は 5 秒ごとに `GET` で読み直す。拒否はトースト（不明な Project・案は 404、入力の誤りは 422、状態の食い違いは 409、LLM・生成が未設定なら 503）。
+
+| Method | Path | 説明 |
+|--------|------|------|
+| GET | `/projects/:id/variants` | 「複数案」の画面（`HX-Request` はフラグメント）。案を並べ、確認を待つ有料の案があれば合計見積もりを出す。variant Project の ID では元の Project の一覧 |
+| POST | `/projects/:id/variants` | 提案。`count`（2〜5、省略は 3） |
+| POST | `/projects/:id/variants/generate` | `mode=selected` は `variant_id`（複数可）の案だけ、`mode=all` は全案を提出セットとして生成。選択が無い `selected` は 422 |
+| POST | `/projects/:id/variants/confirm` | `token`（表示した見積もり）で有料の生成を始める。見積もりが変わった・予算上限超過は 409 |
+| GET | `/projects/:id/variants/export.zip` | 提出セットの ZIP。書き出し済みの案が無ければ 409 |
+| GET | `/projects/:id/variants/:variantId/thumbnail` | 案の動画の最初のフレーム（JPEG）。無ければ 404 |
+
+
 ## 3. API ルート / 4. WebSocket
 
 `/api/v1`（Huma, JSON）の API ルートと WebSocket は [endpoints-api.md](endpoints-api.md)（§3・§4）に分けた。

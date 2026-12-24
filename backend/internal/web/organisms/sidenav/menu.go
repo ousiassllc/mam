@@ -35,6 +35,7 @@ const (
 	ProjectSettings  Key = "project-settings"
 	ProjectAnalytics Key = "project-analytics"
 	Branch           Key = "branch"
+	Variants         Key = "variants"
 	WorldState       Key = "world-state"
 	References       Key = "references"
 	Notes            Key = "notes"
@@ -129,6 +130,7 @@ func Views(p domain.Project) []Item {
 		{ProjectSettings, "設定 / コスト", paths.Project(p.ID, "settings"), atoms.IconCost},
 		{ProjectAnalytics, "制作指標", paths.Project(p.ID, "analytics"), atoms.IconChart},
 		{Branch, "Branch", paths.Project(p.ID, "branches"), atoms.IconBranch},
+		{Variants, "複数案", paths.Project(p.ID, "variants"), atoms.IconBranch},
 		{WorldState, "World State", paths.Project(p.ID, "world-state"), atoms.IconWorld},
 		{References, "Reference Library", paths.Project(p.ID, "references"), atoms.IconLibrary},
 		{Notes, "Notes", paths.Project(p.ID, "notes"), atoms.IconNotes},

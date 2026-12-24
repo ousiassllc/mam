@@ -1,4 +1,5 @@
-package router
+// Package staticfs serves the embedded static files: it is a package of its own because package router is at its size limit.
+package staticfs
 
 import (
 	"io/fs"
@@ -6,9 +7,9 @@ import (
 	"strings"
 )
 
-// httpFS adapts an fs.FS for gin's StaticFS, hiding directory listings and everything at or below
+// New adapts an fs.FS for gin's StaticFS, hiding directory listings and everything at or below
 // a dot-named file or directory (.git, .env, ...).
-func httpFS(fsys fs.FS) http.FileSystem {
+func New(fsys fs.FS) http.FileSystem {
 	return noListFS{http.FS(fsys)}
 }
 

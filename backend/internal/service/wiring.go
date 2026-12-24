@@ -28,6 +28,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
 	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 )
 
@@ -87,6 +88,8 @@ type wiring struct {
 	branch      *BranchService
 	editors     *EditorService
 	voiceRef    *voicerefsvc.Service
+
+	variants *variantsvc.Service
 
 	takeJudge generation.Judger // stays nil (not a typed nil) while the Judge is off
 }
@@ -151,6 +154,9 @@ func (w *wiring) wirePlan() {
 	w.gate = genstage.New(genstage.Deps{Projects: w.c.projects, Plans: w.c.plans, Gens: w.r.gens, Policies: w.r.policies, Jobs: w.c.jobs, Repo: w.c.genApprovals, Chat: w.chat, Logger: w.logger})
 	w.c.pipeline = orchestrator.New(orchestrator.Deps{
 		Projects: w.c.projects, Plans: w.c.plans, ChatRepo: w.c.chat, Chat: w.chat, Jobs: d.Jobs, Gate: w.gate,
+		Hold: func(ctx context.Context, p domain.Project, has bool) (bool, error) {
+			return w.variants.Hold(ctx, p, has)
+		},
 		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger,
 	})
 	d.Jobs.Register(domain.JobPlan, w.c.pipeline.Handle, true)
@@ -259,6 +265,13 @@ func (w *wiring) wireEditor() {
 	}
 	w.editors.resume = bgwork.NewWorker(w.logger, "editor resume", w.editors.resumeAll)
 	w.takes.afterSelect = w.editors.ResumeEditing
+	w.variants = variantsvc.New(variantsvc.Deps{DB: d.DB, LLM: d.LLM, Gate: w.gate, Kick: w.c.kick, Planning: w.c.pipeline.Running, Busy: ErrStageBusy, Media: d.Media, Previews: w.c.previews, AssetsDir: d.AssetsDir, Logger: w.logger,
+		Announce: func(ctx context.Context, id, text string) error { return w.chat.Announce(ctx, id, assistantText(text)) },
+		Export: func(ctx context.Context, id string) error {
+			_, err := w.editors.Export(ctx, id, ExportInput{})
+			return err
+		}})
+	w.editors.variants = w.variants
 	// An Approval card answered in the editing half (Rough Cut, Final) lets the AUTO chain go on.
 	w.c.afterAnswer = w.editors.RetryAuto
 	if d.Media != nil && d.Audio.Speech != nil {

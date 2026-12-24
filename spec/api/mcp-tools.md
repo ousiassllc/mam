@@ -98,6 +98,7 @@ curl -OJ 'http://100.101.102.103:8788/mcp-files/<ticket>'
 | World State・Reference Library・Branch・バージョン・Series・メモ | [mcp-tools-world-notes.md](mcp-tools-world-notes.md)（対応表: [mcp-tools-world-notes-coverage.md](mcp-tools-world-notes-coverage.md)） |
 | Project 設定・Brand・原価・制作指標・全体設定（LLM・モデル・動画モデルの API プロバイダー・音声・口パクのプロバイダー・更新） | [mcp-tools-settings-policy.md](mcp-tools-settings-policy.md) |
 | ローカル・代替モデル（ComfyUI・OpenAI 互換の接続先とモデル） | [mcp-tools-local-models.md](mcp-tools-local-models.md) |
+| 複数案（提案・比較・生成・見積もりの確認・提出セット） | [mcp-tools-variants.md](mcp-tools-variants.md) |
 | ComfyUI ワークフロー（保存・取り込み・実行・Shot への固定） | [mcp-tools-workflows.md](mcp-tools-workflows.md) |
 | ChatGPT でログイン（ログイン・ログアウト・状態・画像生成の ON/OFF） | [mcp-tools-chatgpt.md](mcp-tools-chatgpt.md) |
 | モデルマネージャー（ComfyUI エンジン・ローカルモデルのカタログと導入・ライセンスの同意） | [mcp-tools-model-manager.md](mcp-tools-model-manager.md) |
@@ -138,3 +139,4 @@ MCP ツールの対象外: MCP サーバー自身の設定（待ち受け先の�
 | 1.24 | 2026-11-15 | 「アップロードの用途」の表の下に、単発生成の用途 `gentest_reference`・`gentest_audio`（Wan 2.2 S2V の音声ファイル。WAV・MP3・50 MiB）の置き場を足した | Issue #1153（関連: #1014・PR #1152） |
 | 1.25 | 2026-11-16 | `gentest_audio` の形式を WAV・MP3・FLAC・OGG・M4A に広げた。`get_asset_download_url` の対象に Project の音声アセットを足した | Issue #1153 |
 | 1.26 | 2026-12-24 | `get_job` に `activity`（経過時間と、生成が進んでいるか）を足した | Issue #1301 |
+| 1.27 | 2026-12-24 | 「ドメイン別」に [mcp-tools-variants.md](mcp-tools-variants.md)（複数案）を足した | Issue #1302 |
