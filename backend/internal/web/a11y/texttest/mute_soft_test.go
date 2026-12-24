@@ -112,7 +112,8 @@ func TestSources_MuteTextOnAHoveredOrSelectedFaceIsMuteOnSoft(t *testing.T) {
 	}
 }
 
-// The user's bubble is --accent-soft (molecules.frameClass); the quoted reply above it is --mute-on-soft there. The assistant's bubble is --surface: --mute.
+// The user's bubble is --accent-soft (molecules.frameClass); the quoted reply above it is --mute-on-soft there, and its left rule --rule-on-soft (--border is that
+// fill in Dark, Issue #1256). The assistant's bubble is --surface: --mute and --border.
 func TestRendered_TheQuotedReplyReadsOnItsBubble(t *testing.T) {
 	frame := func(role domain.MessageRole) string {
 		return uisrc.Render(t, molecules.TextMessage(domain.ThreadMessage{
@@ -123,10 +124,10 @@ func TestRendered_TheQuotedReplyReadsOnItsBubble(t *testing.T) {
 
 	user := frame(domain.RoleUser)
 	assert.Contains(t, user, "bg-accent-soft")
-	assert.Contains(t, user, `pl-2 text-sm text-mute-on-soft">返信: `)
+	assert.Contains(t, user, `pl-2 text-sm border-rule-on-soft text-mute-on-soft">返信: `)
 	assistant := frame(domain.RoleAssistant)
 	assert.NotContains(t, assistant, "bg-accent-soft")
-	assert.Contains(t, assistant, `pl-2 text-sm text-mute">返信: `)
+	assert.Contains(t, assistant, `pl-2 text-sm border-border text-mute">返信: `)
 }
 
 // The classes of a face may come from Go (atoms.Alert, commercial.style, a catalog) and not from the markup of a source, so the HTML a screen renders is checked

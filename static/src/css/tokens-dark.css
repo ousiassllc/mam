@@ -17,6 +17,7 @@
     --focus: #60a5fa;
 
     --row-hover: #262624;
+    --rule-on-soft: var(--mute);
     --panel-nav: var(--glass-bg);
     --field: var(--surface);
     --letterbox: var(--bone);
@@ -72,6 +73,7 @@
   --focus: #60a5fa;
 
   --row-hover: #262624;
+  --rule-on-soft: var(--mute);
   --panel-nav: var(--glass-bg);
   --field: var(--surface);
   --letterbox: var(--bone);

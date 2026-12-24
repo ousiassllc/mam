@@ -38,13 +38,14 @@ var colorAllowlist = map[string][]string{
 }
 
 var colorExceptions = map[string][]string{
-	"field border":         {"border-mute", "border-danger"},
-	"video backdrop":       {"bg-letterbox"},
-	"reserved edge":        {"border-transparent"},
-	"meter fill":           {"accent-danger", "accent-warning", "accent-success"},
-	"overlay fill":         {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
-	"hover on glass":       {"data-[under=true]:hover:bg-accent-soft"},
-	"ink on an off option": {"group-disabled:text-ink", "in-data-answered:text-ink"},
+	"field border":              {"border-mute", "border-danger"},
+	"rule on the selected face": {"border-rule-on-soft"},
+	"video backdrop":            {"bg-letterbox"},
+	"reserved edge":             {"border-transparent"},
+	"meter fill":                {"accent-danger", "accent-warning", "accent-success"},
+	"overlay fill":              {"bg-danger/70", "bg-warning/70", "bg-success/70", "bg-info/70"},
+	"hover on glass":            {"data-[under=true]:hover:bg-accent-soft"},
+	"ink on an off option":      {"group-disabled:text-ink", "in-data-answered:text-ink"},
 }
 
 func classSet(groups map[string][]string) map[string]bool {
@@ -61,7 +62,7 @@ func classSet(groups map[string][]string) map[string]bool {
 // current, or an arbitrary value that is a colour. Sizes such as text-[10px] are not colours.
 var colorUtility = regexp.MustCompile(`^(?:bg|text|border(?:-[xyselrtb])?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|accent|caret|decoration|placeholder|shadow|inset-shadow|drop-shadow|from|via|to|selection|marker)-` +
 	`(?:(?:neutral|slate|gray|zinc|stone|taupe|mauve|mist|olive|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}` +
-	`|ink|bone|mute-on-soft|mute|surface|field|panel-nav|panel|card|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
+	`|ink|bone|mute-on-soft|mute|rule-on-soft|surface|field|panel-nav|panel|card|border|accent-soft|row-hover|accent|letterbox|focus|success|warning|danger|info` +
 	`|white|black|transparent|current|inherit|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|hwb|color:|var\()[^\]]*\])` +
 	`(?:/\d+|/\[[^\]]*\])?$`)
 

@@ -178,7 +178,7 @@ func MessageFrame(m domain.ThreadMessage) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var9 = []any{"mb-2 border-l-2 border-border pl-2 text-sm", templ.KV("text-mute-on-soft", m.Role == domain.RoleUser), templ.KV("text-mute", m.Role != domain.RoleUser)}
+				var templ_7745c5c3_Var9 = []any{"mb-2 border-l-2 pl-2 text-sm", templ.KV("border-rule-on-soft text-mute-on-soft", m.Role == domain.RoleUser), templ.KV("border-border text-mute", m.Role != domain.RoleUser)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var9...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -213,7 +213,7 @@ func MessageFrame(m domain.ThreadMessage) templ.Component {
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs("返信: " + excerpt(*m.ReplyTo))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/message_frame.templ`, Line: 34, Col: 203}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/molecules/message_frame.templ`, Line: 34, Col: 223}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
