@@ -16,7 +16,7 @@ import (
 
 // The Dark theme of the guide (brand-guide §1, "ダーク背景" and "ガラス"; Issue #1253 / #1254): the page is a flat #0e0e0e (--bone), the faces (card, panel, side
 // navigation, list, table) the opaque #1c1c1a (--surface), the hovered row #262624 (--row-hover), the selected one #2a2a2a (--accent-soft), no #000, and
-// only what floats over the page (the popover, the toast) is see-through glass; the modal is the opaque --surface with the glass edge and shadow (Issue #1287). These tests read static/src/css/tokens.css, the one place the values are written.
+// only what floats (the modal, the popover, the toast) is glass; the modal's fill is the least see-through (Issue #1287). These tests read static/src/css/tokens.css, the one place the values are written.
 
 // block returns the text of the block of tokens.css that opens with opener, up to its closing brace.
 func block(t *testing.T, opener string) string {
@@ -144,22 +144,32 @@ func TestTokens_TextOnGlassIsReadableInDark(t *testing.T) {
 	assert.Contains(t, dark, "--glass-bar-bg: transparent;")
 }
 
-// A modal is read over the page it covers, so its fill lets nothing of the page through (Issue #1287: the 42% glass showed the text behind it): glass-modal paints the
-// opaque --surface in both themes, and has no backdrop filter (there is nothing to see through it).
-func TestSources_TheModalIsOpaque(t *testing.T) {
+// A modal is read over the page it covers: the scrim, then its own glass. The worst that can be behind it is pure white (a line of white text, a white picture). Its
+// text must keep AA there without counting the blur, and that white must be next to invisible against the dark page (Issue #1287: the 42% glass showed the text
+// behind it). So the modal has a fill of its own, --glass-modal-bg; the popover and the toast keep the guide's --glass-bg.
+func TestTokens_TheModalGlassHidesWhatIsBehind(t *testing.T) {
+	dark := block(t, darkAttrOpener)
+	fill, alpha := rgba(t, dark, "glass-modal-bg")
+	assert.Equal(t, [3]float64{20, 20, 18}, fill, "the guide's glass colour")
+	assert.Less(t, alpha, 1.0, "still glass (guide C10)")
+	scrim, scrimAlpha := rgba(t, block(t, ":root {"), "scrim")
+
+	overWhite := over(fill, alpha, over(scrim, scrimAlpha, [3]float64{255, 255, 255}))
+	for _, text := range []string{"ink", "mute", "mute-on-soft"} {
+		assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", text), overWhite), 4.5, "text-%s on the modal over white", text)
+	}
+	overPage := over(fill, alpha, over(scrim, scrimAlpha, tokenValue(t, "dark", "bone")))
+	assert.LessOrEqual(t, contrast(overWhite, overPage), 1.25, "white behind the modal hardly shows against the page behind it")
+
 	raw, err := os.ReadFile("../../../../static/src/css/glass.css")
 	require.NoError(t, err)
-	modal := regexp.MustCompile(`(?s)@utility glass-modal \{(.*?)\n\}`).FindStringSubmatch(string(raw))
+	css := string(raw)
+	modal := regexp.MustCompile(`(?s)@utility glass-modal \{(.*?)\n\}`).FindStringSubmatch(css)
 	require.Len(t, modal, 2, "glass.css has a glass-modal utility")
-	assert.Contains(t, modal[1], "background: var(--surface);")
-	assert.NotContains(t, modal[1], "backdrop-filter")
-
-	for _, theme := range []string{"light", "dark"} {
-		surface := tokenValue(t, theme, "surface") // tokenValue reads an opaque colour only
-		for _, text := range []string{"ink", "mute", "mute-on-soft"} {
-			assert.GreaterOrEqual(t, contrast(tokenValue(t, theme, text), surface), 4.5, "text-%s on the modal in %s", text, theme)
-		}
-	}
+	assert.Contains(t, modal[1], "background: var(--glass-modal-bg);")
+	assert.Contains(t, modal[1], "backdrop-filter: var(--glass-filter);")
+	assert.Equal(t, 2, strings.Count(css, "--glass-modal-bg: var(--surface);"), "opaque in both Dark blocks where the browser cannot blur")
+	assert.Contains(t, block(t, ":root {"), "--glass-modal-bg: var(--surface);", "Light is what it was")
 }
 
 // The glass of Dark is the guide's (tokens.css; the utilities and the fallback are glass.css); where the browser cannot blur it is the opaque --surface (#1c1c1a); Light resolves every glass token to what the part was.
@@ -188,10 +198,10 @@ func TestTokens_GlassIsTheGuidesAndFallsBackToTheSurface(t *testing.T) {
 	for _, utility := range []string{"glass", "glass-modal", "glass-bar", "glass-toast", "glass-nav"} {
 		assert.Contains(t, css, "@utility "+utility+" {")
 	}
-	assert.Equal(t, 4, strings.Count(css, "-webkit-backdrop-filter: var(--glass-filter);"), "each see-through glass utility (and glass-nav) says the prefixed property too")
+	assert.Equal(t, 5, strings.Count(css, "-webkit-backdrop-filter: var(--glass-filter);"), "each glass utility (and glass-nav) says the prefixed property too")
 }
 
-// The glass classes are for what floats (guide C10): the modal's <dialog>, the model picker's <dialog>, the help popover and the toast. A card, a panel, a list, a table, the side
+// The glass is for what floats (guide C10): the modal's <dialog>, the model picker's <dialog>, the help popover and the toast. A card, a panel, a list, a table, the side
 // navigation and the in-flow panel of the picker are the opaque --surface (bg-surface) or the soft glass of a panel (bg-card / bg-panel).
 func TestSources_GlassIsOnlyOnFloatingParts(t *testing.T) {
 	floating := map[string]bool{

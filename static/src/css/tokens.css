@@ -50,6 +50,7 @@
   --letterbox: #000000;
   /* Glass (guide C10; glass.css): the parts that float, in Dark only. Light resolves each to what the part was: --surface, --border, --shadow-modal (none for a popover), no filter, the --ink toast. */
   --glass-bg: var(--surface);
+  --glass-modal-bg: var(--surface);
   --glass-border: var(--border);
   --glass-shadow: none;
   --glass-shadow-modal: 0 1px 2px rgb(0 0 0 / 0.06);

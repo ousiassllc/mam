@@ -43,6 +43,7 @@
     --ground-fade-top: rgb(14 14 14 / 0.85);
     --ground-fade-bottom: rgb(14 14 14 / 0.9);
     --glass-bg: rgb(20 20 18 / 0.42);
+    --glass-modal-bg: rgb(20 20 18 / 0.8);
     --glass-border: rgb(255 255 255 / 0.18);
     --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 12px 32px rgb(0 0 0 / 0.35);
     --glass-shadow-modal: var(--glass-shadow);
@@ -98,6 +99,7 @@
   --ground-fade-top: rgb(14 14 14 / 0.85);
   --ground-fade-bottom: rgb(14 14 14 / 0.9);
   --glass-bg: rgb(20 20 18 / 0.42);
+  --glass-modal-bg: rgb(20 20 18 / 0.8);
   --glass-border: rgb(255 255 255 / 0.18);
   --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 12px 32px rgb(0 0 0 / 0.35);
   --glass-shadow-modal: var(--glass-shadow);
