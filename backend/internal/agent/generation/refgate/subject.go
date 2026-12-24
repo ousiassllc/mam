@@ -8,25 +8,29 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refimage"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
+	"github.com/ousiassllc/mam/backend/internal/agent/imagematch"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
 // SubjectOf is what the planned image is reviewed against, and the supplied photo that takes its place when it is
-// rejected. ok is false for an image the gate does not look at: without supplied photos, or one that is not about
-// the product (the Product Reference, the Keyframe and the start / end frames are).
-func SubjectOf(set refslot.Set, p artdirector.Plan, scope decision.Scope) (Subject, refslot.Photo, bool) {
-	if len(set.Photos) == 0 || (p.Kind != domain.RefProduct && p.Kind != domain.RefKeyframe && p.Kind != domain.RefEndFrame) {
+// rejected. photos are the supplied photos known to show its product (packbuild.Build.ProductPhotos), the replacement
+// first. ok is false for an image the gate does not look at: without such a photo, or one that is not about the
+// product (the Product Reference, the Keyframe and the start / end frames are).
+func SubjectOf(photos []refslot.Photo, kind domain.ReferenceKind, scope decision.Scope) (Subject, refslot.Photo, bool) {
+	if len(photos) == 0 || (kind != domain.RefProduct && kind != domain.RefKeyframe && kind != domain.RefEndFrame) {
 		return Subject{}, refslot.Photo{}, false
 	}
-	source := set.Photos[0] // the front view, when the images were classified
-	if p.SourceImage >= 1 && p.SourceImage <= len(set.Photos) {
-		source = set.Photos[p.SourceImage-1]
+	s := Subject{Scope: scope, Required: kind == domain.RefProduct}
+	for _, ph := range photos {
+		s.Photos = append(s.Photos, fitted(ph.Input.MimeType, ph.Input.Data))
 	}
-	s := Subject{Scope: scope, Required: p.Kind == domain.RefProduct}
-	for _, ph := range set.Photos {
-		s.Photos = append(s.Photos, decision.Image{MimeType: ph.Input.MimeType, Data: ph.Input.Data})
-	}
-	return s, source, true
+	return s, photos[0], true
+}
+
+// fitted is the image as the decision model is sent it.
+func fitted(mimeType string, data []byte) decision.Image {
+	mimeType, data = imagematch.Fit(mimeType, data)
+	return decision.Image{MimeType: mimeType, Data: data}
 }
 
 // Look is the supplied images followed by the Keyframe of a Shot, as the repair router sees them; nil when either
@@ -36,7 +40,7 @@ func Look(ctx context.Context, images *refimage.Reader, suppliedIDs []string, re
 	add := func(r domain.Reference) bool {
 		in, ok, err := images.Input(ctx, r)
 		if err == nil && ok {
-			out = append(out, decision.Image{MimeType: in.MimeType, Data: in.Data})
+			out = append(out, fitted(in.MimeType, in.Data))
 		}
 		return err == nil && ok
 	}

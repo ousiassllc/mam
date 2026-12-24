@@ -37,6 +37,8 @@ type Build struct {
 	Supplied refslot.Set
 	Ratio    string
 	Results  []Made
+	// Kept is the Pack a frame made alone goes into: such a build plans no product of its own.
+	Kept []domain.Reference
 }
 
 // New returns a Build with an empty slot per plan.
@@ -44,18 +46,73 @@ func New(ref repository.ShotRef, plans []artdirector.Plan, supplied refslot.Set,
 	return &Build{Ref: ref, Plans: plans, Supplied: supplied, Ratio: ratio, Results: make([]Made, len(plans))}
 }
 
+// ProductPhotos are the supplied photos known to show the product in the image of plan i: the quality gate compares the image
+// with them, and the first takes the place of a rejected one. A Product sheet: what the sheets of that product are made from,
+// its own first. A Keyframe or frame: the photos of every product. None when no photo is known to show a product.
+func (b *Build) ProductPhotos(i int) []refslot.Photo {
+	var out []refslot.Photo
+	add := func(ph refslot.Photo, ok bool) {
+		if ok && !slices.ContainsFunc(out, func(o refslot.Photo) bool { return o.AssetID == ph.AssetID }) {
+			out = append(out, ph)
+		}
+	}
+	// Plans are read field by field: the gate rewrites the Prompt of other plans while their images are made.
+	target := &b.Plans[i]
+	sheet := target.Kind == domain.RefProduct
+	if !sheet && target.Kind != domain.RefKeyframe && target.Kind != domain.RefEndFrame {
+		return nil // made at the same time as the sheets
+	}
+	if sheet {
+		if add(b.Supplied.Source(target.UseUploaded, target.SourceImage)); out == nil {
+			return nil
+		}
+	}
+	planned := false
+	for j := range b.Plans {
+		p := &b.Plans[j]
+		if p.Kind != domain.RefProduct || (sheet && p.Name != target.Name) {
+			continue
+		}
+		planned = true
+		// The Results of the other sheets are written while the sheets are made: only a later image reads them.
+		if !sheet && b.Results[j].Reused {
+			if ph, ok := b.Supplied.Photo(b.Results[j].Asset.ID); ok {
+				add(ph, true)
+				continue
+			}
+		}
+		add(b.Supplied.Source(p.UseUploaded, p.SourceImage))
+	}
+	if !planned {
+		for _, r := range b.Kept {
+			if r.Kind == domain.RefProduct {
+				ph, ok := b.Supplied.Photo(r.AssetID)
+				if !ok {
+					ph, ok = b.Supplied.Photo(r.Source)
+				}
+				add(ph, ok)
+			}
+		}
+	}
+	return out
+}
+
 // Pack is the new Reference Pack of the resolved images. A pinned image the Art Director did not plan stays in it.
 func (b *Build) Pack() repository.NewReferencePack {
 	pack := repository.NewReferencePack{ProjectID: b.Ref.ProjectID, ShotID: b.Ref.Shot.ID}
 	for _, r := range b.Results {
+		var ref domain.Reference
 		if r.Reused {
-			ref := r.Pinning
+			ref = r.Pinning
 			ref.Review = r.Review
-			pack.References = append(pack.References, ref)
-			continue
+		} else {
+			ref = r.Reference()
+			pack.Assets = append(pack.Assets, r.Asset)
 		}
-		pack.References = append(pack.References, r.Reference())
-		pack.Assets = append(pack.Assets, r.Asset)
+		if ph, ok := b.Supplied.Source(r.Plan.UseUploaded, r.Plan.SourceImage); ok && r.Plan.Kind == domain.RefProduct {
+			ref.Source = ph.AssetID
+		}
+		pack.References = append(pack.References, ref)
 	}
 	for _, p := range b.Supplied.Pinned {
 		if !slices.ContainsFunc(b.Plans, func(pl artdirector.Plan) bool { return refslot.MatchesPlan(p, pl) }) {

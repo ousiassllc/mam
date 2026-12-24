@@ -16,6 +16,7 @@ import (
 	"log/slog"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/judge/avsync"
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -98,7 +99,10 @@ func (j *Judge) Evaluate(ctx context.Context, in Input) (domain.JudgeResult, err
 		return domain.JudgeResult{}, err
 	}
 
-	ans, err := llm.CompleteJSON[answer](ctx, j.llm, llm.AgentVideoJudge, j.request(in, review, metrics))
+	ans, err := suppliedphotos.Ask(j.logger, in.Supplied, func(photos []llm.Image) (answer, error) {
+		in.Supplied = photos
+		return llm.CompleteJSON[answer](ctx, j.llm, llm.AgentVideoJudge, j.request(in, review, metrics))
+	})
 	if err != nil {
 		return domain.JudgeResult{}, err
 	}

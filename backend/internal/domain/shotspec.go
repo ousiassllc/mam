@@ -243,6 +243,10 @@ type Reference struct {
 	Model       ModelName     `json:"model"`
 	LibraryItem string        `json:"library_item,omitempty"`
 	Use         *ModelUse     `json:"model_use,omitempty"`
+	// Chosen marks a frame the user picked from outside the Library (the next Shot's start frame): a rebuild keeps it.
+	Chosen bool `json:"chosen,omitempty"`
+	// Source is the supplied photo asset a Product Reference was made from ("" when none).
+	Source string `json:"source,omitempty"`
 	// Review is what the quality gate found (nil: not reviewed).
 	Review *refreview.Review `json:"review,omitempty"`
 }

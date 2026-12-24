@@ -23,7 +23,7 @@ import (
 // images (F-11). Character / Product / Location / Style / Lighting References come first; the
 // Keyframe is made last, from those references, so that it shows the same character and product.
 // The old Reference Pack is replaced only when every image was made.
-// fresh makes the end frame anew too (refslot.Set.Fresh: supplied, pinned and World State images stay).
+// fresh is a rebuild for Repair (refslot.Set.Fresh).
 func (o *Orchestrator) buildReferencePack(ctx context.Context, ref repository.ShotRef, fresh bool) (Progress, error) {
 	in, set, err := o.designInput(ctx, ref)
 	if err != nil {
@@ -99,8 +99,9 @@ func (o *Orchestrator) generateImages(ctx context.Context, b *packbuild.Build) [
 	var first, details, keyframes, existing []int
 	for i, p := range b.Plans {
 		switch {
-		case p.Kind == domain.RefKeyframe:
+		case p.Kind == domain.RefKeyframe && !b.Results[i].Reused:
 			keyframes = append(keyframes, i)
+		case p.Kind == domain.RefKeyframe: // the user's own start frame stays
 		case b.Results[i].Reused:
 			existing = append(existing, i)
 		case p.Sheet == domain.SheetDetail:

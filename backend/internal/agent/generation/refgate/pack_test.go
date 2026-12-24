@@ -30,12 +30,14 @@ const (
 	logo  = "\x89PNG\r\n\x1a\nlogo only"
 )
 
-type director struct{}
+const plan = `{"references":[
+	{"kind":"product","name":"Pouch","prompt":"A flat pouch","use_uploaded":true},
+	{"kind":"keyframe","prompt":"The pouch on a table"}]}`
 
-func (director) Complete(context.Context, llm.Agent, llm.Request) (llm.Response, error) {
-	return llm.Response{Text: `{"references":[
-		{"kind":"product","name":"Pouch","prompt":"A flat pouch","use_uploaded":true},
-		{"kind":"keyframe","prompt":"The pouch on a table"}]}`, Provider: llm.ProviderAnthropic, Model: "fake"}, nil
+type director string
+
+func (d director) Complete(context.Context, llm.Agent, llm.Request) (llm.Response, error) {
+	return llm.Response{Text: string(d), Provider: llm.ProviderAnthropic, Model: "fake"}, nil
 }
 
 type images struct {
@@ -104,6 +106,11 @@ type rig struct {
 
 func newRig(t *testing.T, mode supplied.Mode) rig {
 	t.Helper()
+	return newRigWith(t, mode, plan)
+}
+
+func newRigWith(t *testing.T, mode supplied.Mode, answer director) rig {
+	t.Helper()
 	ctx := context.Background()
 	db, dir := testdb.Open(t), t.TempDir()
 	projects, plans, gens := repository.NewProjectRepository(db), repository.NewPlanRepository(db), repository.NewGenerationRepository(db)
@@ -139,7 +146,7 @@ func newRig(t *testing.T, mode supplied.Mode) rig {
 	queue := &jobs{}
 	r.orch = generation.New(generation.Deps{
 		Generations: gens, World: repository.NewWorldRepository(db), Projects: projects, Policies: repository.NewPolicyRepository(db),
-		Assets: repository.NewAssetRepository(db), Repairs: repository.NewRepairRepository(db), Chat: r.chat, Jobs: queue, LLM: director{}, Decisions: judge{},
+		Assets: repository.NewAssetRepository(db), Repairs: repository.NewRepairRepository(db), Chat: r.chat, Jobs: queue, LLM: answer, Decisions: judge{},
 		Adapter:   modeladapter.New(modeladapter.DefaultConfig(), backends, modeladapter.WithSleep(func(context.Context, time.Duration) error { return nil })),
 		AssetsDir: dir, FreeBytes: func(string) (uint64, error) { return 1 << 40, nil }, Supplied: store,
 	})
@@ -175,6 +182,19 @@ func TestReferencePack_RejectedImagesAreReplacedByTheSuppliedFrontViewAndSaySo(t
 	require.Len(t, r.chat.cards, 2)
 	assert.Contains(t, r.chat.cards[0], "支給写真")
 	assert.Contains(t, r.chat.cards[0], "品質ゲート: 3回生成しても通らず")
+}
+
+// The supplied photos may show a person or a place: without a product reference made from one of them, none is the truth of the product.
+func TestReferencePack_PhotosThatDoNotShowTheProductNeverReplaceAReference(t *testing.T) {
+	r := newRigWith(t, supplied.ModeStrict, director(strings.Replace(plan, `"use_uploaded":true`, `"use_uploaded":false`, 1)))
+
+	_, refs := r.references(t)
+
+	assert.Equal(t, 2, r.images.made, "nothing is made again")
+	for _, kind := range []domain.ReferenceKind{domain.RefProduct, domain.RefKeyframe} {
+		assert.NotContains(t, r.photos, refs[kind].AssetID, kind)
+		assert.Nil(t, refs[kind].Review, kind)
+	}
 }
 
 func TestRegenerate_ReferenceRebuildMakesThePackAgainBeforeTheTake(t *testing.T) {

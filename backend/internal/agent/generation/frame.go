@@ -42,6 +42,7 @@ func (o *Orchestrator) buildFrame(ctx context.Context, ref repository.ShotRef, f
 	}
 	o.classifier.Apply(ctx, o.decisions, o.logger, decision.Scope{ProjectID: ref.ProjectID, ShotID: ref.Shot.ID}, &set)
 	b := packbuild.New(ref, []artdirector.Plan{plan}, set, aspectRatio(brief))
+	b.Kept = ref.Shot.References()
 	o.notify(Progress{ShotID: ref.Shot.ID, Action: ActionReferencePack, Stage: StageGenerating, Message: f.Label() + "を生成しています", TakesTotal: 1})
 	if err := o.generateReviewed(ctx, b, 0, inputs); err != nil {
 		return Progress{}, err

@@ -108,7 +108,7 @@ func (s *Service) Set(ctx context.Context, shotID string, c Change) error {
 		if !ok {
 			return &InvalidError{Field: "source", Message: "次の Shot に開始フレーム（Keyframe）がありません"}
 		}
-		next = domain.Reference{AssetID: start.AssetID, Prompt: start.Prompt, Model: start.Model, Use: start.Use}
+		next = domain.Reference{AssetID: start.AssetID, Chosen: true, Prompt: start.Prompt, Model: start.Model, Use: start.Use}
 	default:
 		return &InvalidError{Field: "source", Message: "この指定ではフレームを変えられません"}
 	}
