@@ -13,7 +13,7 @@
 | 用途 | クラス | 備考 |
 |------|--------|------|
 | ページの背景・本文 | `bg-bone text-ink`（`AppLayout`） | 変えない |
-| カード・パネル・一覧・表の面 | `bg-surface border border-border rounded-lg`、内側 `p-4`（ライトは塗りの無い無地のカードもあり、その面は `bg-panel`: ライトは無地・ダークは不透明の `--surface` `#1c1c1a`。サイドナビは `bg-panel-nav`）。モーダル・ポップオーバー・トーストはダークだけガラス（`glass` / `glass-modal` / `glass-toast`。ライトは今までと同じ見た目）。値とルールは [color-rules.md](color-rules.md) §1 | 既存の `GenerationTest` の選択カードが `bg-surface`、`ProjectList` が `border-border bg-panel` |
+| カード・パネル・一覧・表の面 | `bg-surface border border-border rounded-lg`、内側 `p-4`（ライトは塗りの無い無地のカードもあり、その面は `bg-panel`: ライトは無地・ダークは不透明の `--surface` `#1c1c1a`。サイドナビは `bg-panel-nav`）。モーダル・ポップオーバー・トーストはダークだけガラス（`glass-modal` / `glass` / `glass-toast`。モーダルの塗りだけ濃い。ライトは今までと同じ見た目）。値とルールは [color-rules.md](color-rules.md) §1 | 既存の `GenerationTest` の選択カードが `bg-surface`、`ProjectList` が `border-border bg-panel` |
 | 補助の文字 | `text-mute`（補助・キャプション用。本文の長文には使わない） | 旧パレットの `text-neutral-500` は使わない（`a11y/contrast_test.go`） |
 | 主要な文字 | `text-ink` | |
 | アイコンの色 | `text-accent`（インク色） | 飾りなので 1.4.11 の対象外だが、見える色にしておく |
@@ -221,7 +221,7 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 </dialog>
 ```
 
-- **見た目**: 面・枠・影は `glass-modal`（ライトは `--surface`・`border-border`・`--shadow-modal`。ダークはガラス）。背後のスクラムはクラスでなく `tokens.css` の `--scrim`（`rgb(0 0 0 / 0.7)`）を `static/src/css/motion.css` が `dialog::backdrop` に当てる。
+- **見た目**: 面・枠・影は `glass-modal`（ライトは `--surface`・`border-border`・`--shadow-modal`。ダークはガラスで、塗りは背後の文字が透けない濃さの `--glass-modal-bg`）。背後のスクラムはクラスでなく `tokens.css` の `--scrim`（`rgb(0 0 0 / 0.7)`）を `static/src/css/motion.css` が `dialog::backdrop` に当てる。
 - **置く場所**: 設定の各ページの枠（`pages/settings_pages.templ`。1 ページに 1 つ）。`AppLayout` には足さない（他の画面に不要な要素を出さない。§8 の質問 4）。幅は既定 40rem（640 px）で、1024 px のウィンドウでも余白が残る。広い内容（モデルの割り当て表）は `data-size="lg"` で `max-w-3xl`。高さは画面の高さ − 4rem までで、超えたら中がスクロールする（700 px の高さでも収まる）。
 - **断片の形**（`GET …/edit` などが返す。ルートの根は `#mam-modal-content`）: `<h2 id="mam-modal-title">`（モーダルの名前）→ 任意で `<p id="mam-modal-desc">` → 本文（フォーム）→ フッター（`キャンセル`（`type=button data-modal-close`）と `保存`）。**最初に触る要素に `autofocus` を 1 つだけ付ける**（最初の入力欄。編集できる欄が無いときは閉じるボタン）。エラーは本文の先頭の `<p role="alert" id="mam-modal-error" tabindex="-1">`。
 - **開く**: 開くボタンは `hx-get="{URL}" hx-target="#mam-modal-body" hx-swap="innerHTML" data-modal-open data-focus-key="{キー}"` を持つ（属性は `modal.OpenAttrs(url, focusKey)` が作る）。応答が `#mam-modal-body` に入ったら（`htmx:afterSwap`）、`static/src/components/modal/` が `dialog.showModal()` を呼び、`autofocus` の要素へフォーカスする。応答が 404・409 でも、理由の断片（`role="alert"` と「閉じる」だけ）を同じように表示する（`main.ts` が HTML のエラー応答を swap する）。
@@ -330,6 +330,7 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 | 0.49 | 2026-12-08 | §9.1 の「?」ヘルプのパネルの例と「見た目」を、`bg-surface border border-border` から `glass`（ライトは今までと同じ見た目・ダークはガラス）に直した | #1253: 統合研磨（仕様と実装の乖離） |
 | 0.50 | 2026-12-08 | 入力欄の無効を .5・ボタン型の選択の無効を .4・設定の表の見出し行の下線・入れ子の `<pre>` の地 `bg-bone`・チェックボックスの共通の見た目（`checkbox.css`）を §1 に足した。Light も変わる（今回は Light も直す指定） | #1258 #1264 #1265 #1266 #1268 |
 | 0.51 | 2026-11-16 | §1 のプロンプトの重み調整の表で、モデルの注と `mam-weight-note` の黄色の `text-warning` を `text-ink`（`settingsui.Note` と同じ形）に改めた | Issue #1163 |
+| 0.52 | 2026-12-24 | §4 の「見た目」と §1 の面の行を、ダークのモーダルの塗りを濃いガラス（`--glass-modal-bg`）にした | #1287 |
 
 ## 8. オーナーへの確認事項と決定（2026-10-25: すべて推奨する既定で決定）
 

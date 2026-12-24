@@ -10,6 +10,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --glass-bg: var(--surface);
+      --glass-modal-bg: var(--surface);
       --glass-bar-bg: var(--surface);
       --panel-nav: var(--surface);
       --nav-border: var(--surface-border);
@@ -22,6 +23,7 @@
 
   :root[data-theme="dark"] {
     --glass-bg: var(--surface);
+    --glass-modal-bg: var(--surface);
     --glass-bar-bg: var(--surface);
     --panel-nav: var(--surface);
     --nav-border: var(--surface-border);
@@ -33,8 +35,9 @@
 }
 
 /* glass: the box of a part that floats. In Dark the guide's glass, or the opaque --surface where the browser cannot blur (the @supports above).
-   glass is the popover (the help panel): no shadow in Light. glass-modal is the modal's <dialog>: --shadow-modal in Light. glass-bar is the sticky title in a modal: it
-   is the dialog's own colour in Light and blurs what scrolls under it in Dark (the dialog's backdrop-filter is its backdrop root, so the bar blurs only the body). */
+   glass is the popover (the help panel): no shadow in Light. glass-modal is the modal's <dialog>: --shadow-modal in Light; its fill is --glass-modal-bg, far less
+   see-through than --glass-bg, so that the text of the page under it does not show through its own. glass-bar is the sticky title in a modal: it is the dialog's own colour
+   in Light and blurs what scrolls under it in Dark (the dialog's backdrop-filter is its backdrop root, so the bar blurs only the body). */
 @utility glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -44,7 +47,7 @@
 }
 
 @utility glass-modal {
-  background: var(--glass-bg);
+  background: var(--glass-modal-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-modal);
   backdrop-filter: var(--glass-filter);
