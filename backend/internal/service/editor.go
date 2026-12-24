@@ -17,6 +17,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
+	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/localspeech"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
@@ -53,6 +54,7 @@ type EditorService struct {
 	// locks give the Editing setting of a Shot and the Music setting of the Project (spec/spec.md §6).
 	locks *repository.LockRepository
 	judge *editor.Judge
+	guard *judgeguard.Guard // keeps the Judge's verdicts actionable
 	// brands and judges give Final QC the Brand constraints and the Brand Issues of the Takes (F-23).
 	brands *repository.BrandRepository
 	judges *repository.JudgeRepository

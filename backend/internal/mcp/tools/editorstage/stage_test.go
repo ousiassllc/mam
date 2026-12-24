@@ -13,6 +13,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/editorstage"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/editortest"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/jobs"
+	"github.com/ousiassllc/mam/backend/internal/service"
 )
 
 func newFixture(t *testing.T) *editortest.Fixture {
@@ -217,4 +218,30 @@ func TestEditingStages_TheirJobsAreAnsweredAfterARestart(t *testing.T) {
 	after.CallOK("get_job", map[string]any{"job_id": audio.JobID}, &got)
 	assert.Equal(t, mcpkit.JobSucceeded, got.State)
 	assert.EqualValues(t, 2, got.Result["speech_lines"])
+}
+
+func TestJudgeEditTimeline_TheSameReEditThreeTimesAsksTheUserAndApprovalLeavesEditing(t *testing.T) {
+	f := newFixture(t)
+	var v editor.ViewOutput
+	f.CallOK("create_rough_cut", map[string]any{"project_id": f.ProjectID}, &v)
+	*f.Judge = `{"verdict":"re_edit","findings":[{"clip_index":1,"issue":"延ばしてほしい","action":"長くする"}]}`
+	judge := func() {
+		var ref editorstage.Ref
+		f.CallOK("judge_edit_timeline", map[string]any{"timeline_id": v.Timeline.ID}, &ref)
+		st := waitJob(f, ref.JobID)
+		require.Equal(t, mcpkit.JobSucceeded, st.State, st.Error)
+	}
+
+	for range 2 {
+		judge()
+		require.Equal(t, "EDITING", f.State())
+	}
+	judge()
+
+	require.Equal(t, "AWAITING_APPROVAL", f.State())
+	var cardID string
+	require.NoError(t, f.DB.Reader().QueryRow(`SELECT id FROM chat_message WHERE project_id = ? AND kind = 'approval' AND approval_status = 'pending'`, f.ProjectID).Scan(&cardID))
+	_, _, err := f.Services.Chat.RespondApproval(t.Context(), f.ProjectID, cardID, service.DecisionApprove, "")
+	require.NoError(t, err)
+	assert.Equal(t, "AUDIO", f.State(), "the user accepted the findings")
 }

@@ -45,6 +45,8 @@ type Deps struct {
 	// Gate starts the generation by itself after the Scene / Shot plan (spec/spec.md §4.3). Nil: off; the user starts each Shot.
 	Gate   *genstage.Gate
 	Logger *slog.Logger
+	// MaxClip is the longest clip the video model of a Project can make, which the Director keeps to. Nil: unknown.
+	MaxClip func(ctx context.Context, projectID string) (float64, error)
 }
 
 // Pipeline runs the planning stages. It holds no per-Project state: every step derives what is left to do from what is stored.
@@ -57,6 +59,7 @@ type Pipeline struct {
 	chat     Chat
 	gate     *genstage.Gate
 	logger   *slog.Logger
+	maxClip  func(ctx context.Context, projectID string) (float64, error)
 
 	producer     *planning.Producer
 	writer       *planning.Writer
@@ -67,7 +70,7 @@ type Pipeline struct {
 // New returns a Pipeline. Deps.Logger must be set.
 func New(d Deps) *Pipeline {
 	return &Pipeline{
-		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, logger: d.Logger,
+		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, logger: d.Logger, maxClip: d.MaxClip,
 		producer:     planning.NewProducer(d.LLM),
 		writer:       planning.NewWriter(d.LLM),
 		director:     planning.NewDirector(d.LLM),
@@ -232,7 +235,13 @@ func (s *Pipeline) shotPlanStage(ctx context.Context, p domain.Project) (bool, e
 	if err != nil {
 		return false, err
 	}
-	plan, err := s.director.Plan(ctx, planning.PlanInput{Brief: brief, Template: p.ProductionTemplate, Concept: script.Doc.Concept, Script: script.Doc.Script, Notes: notes})
+	var longest float64
+	if s.maxClip != nil {
+		if longest, err = s.maxClip(ctx, p.ID); err != nil {
+			return false, err
+		}
+	}
+	plan, err := s.director.Plan(ctx, planning.PlanInput{Brief: brief, Template: p.ProductionTemplate, Concept: script.Doc.Concept, Script: script.Doc.Script, Notes: notes, MaxClipSeconds: longest})
 	if err != nil {
 		return false, err
 	}
