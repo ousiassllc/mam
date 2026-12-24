@@ -32,7 +32,7 @@ func TestDesign_ShowsTheSuppliedPhotosAndAsksAgainWithoutThemWhenTheModelRefuses
 	require.NoError(t, err)
 	require.Len(t, m.requests, 2)
 	assert.Equal(t, photos, m.requests[0].Images)
-	assert.Contains(t, m.requests[0].System, "used unchanged as the product reference")
+	assert.Contains(t, m.requests[0].System, "used unchanged as the shape sheet")
 	assert.Empty(t, m.requests[1].Images)
 	assert.Contains(t, m.requests[1].User, "cannot be shown to you")
 }

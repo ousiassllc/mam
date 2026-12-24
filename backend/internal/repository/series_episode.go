@@ -129,13 +129,12 @@ func (c *assetCopier) reference(ctx context.Context, assetID string, kind domain
 	return copied, err
 }
 
-// bodyNameSuffix and labelNameSuffix keep the Library names of a Character's body image and a
+// bodyNameSuffix and domain.DetailNameSuffix keep the Library names of a Character's body image and a
 // Product's label image apart from the face and shape images, which carry the entity's own name
 // (the Reference Pack finds a Character's face by that name).
 const (
-	bodyNameSuffix  = "（全身）"
-	labelNameSuffix = "（ラベル）"
-	styleItemName   = "Series Style"
+	bodyNameSuffix = "（全身）"
+	styleItemName  = "Series Style"
 )
 
 // copyCanon writes the canon into the Project as rows with origin_id, copied images and Library entries.
@@ -163,7 +162,7 @@ func copyCanon(ctx context.Context, tx *sql.Tx, canon domain.SeriesCanon, projec
 		if err != nil {
 			return err
 		}
-		label, err := ac.reference(ctx, p.LabelReferenceAssetID, domain.RefProduct, p.Name+labelNameSuffix)
+		label, err := ac.reference(ctx, p.LabelReferenceAssetID, domain.RefProduct, p.Name+domain.DetailNameSuffix)
 		if err != nil {
 			return err
 		}

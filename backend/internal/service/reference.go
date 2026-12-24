@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/reftag"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
@@ -78,9 +79,9 @@ func (s *ReferenceService) Upload(ctx context.Context, projectID string, in Uplo
 	if utf8.RuneCountInString(name) > domain.MaxReferenceNameRunes {
 		return LibraryView{}, invalid("name", "名前は %d 文字以内で入力してください", domain.MaxReferenceNameRunes)
 	}
-	tags, err := domain.ParseTags(in.Tags)
+	tags, err := reftag.Parse(in.Tags)
 	if err != nil {
-		return LibraryView{}, invalid("tags", "タグは各 %d 文字以内・%d 個までにしてください", domain.MaxReferenceTagRunes, domain.MaxReferenceTags)
+		return LibraryView{}, invalid("tags", "タグは各 %d 文字以内・%d 個までにしてください", reftag.MaxRunes, reftag.Max)
 	}
 	if in.File.Open == nil {
 		return LibraryView{}, invalid("file", "画像を選んでください")

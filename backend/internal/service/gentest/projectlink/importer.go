@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/reftag"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/gentestrepo"
@@ -163,8 +164,8 @@ func (l *Link) checkImport(req ImportRequest, res gentestrepo.Result) (kind doma
 	if name == "" || utf8.RuneCountInString(name) > domain.MaxReferenceNameRunes {
 		return "", "", nil, gterr.Invalid("名前は 1〜%d 文字で入力してください", domain.MaxReferenceNameRunes)
 	}
-	if tags, err = domain.ParseTags(req.Tags); err != nil {
-		return "", "", nil, gterr.Invalid("タグは各 %d 文字以内・%d 個までにしてください", domain.MaxReferenceTagRunes, domain.MaxReferenceTags)
+	if tags, err = reftag.Parse(req.Tags); err != nil {
+		return "", "", nil, gterr.Invalid("タグは各 %d 文字以内・%d 個までにしてください", reftag.MaxRunes, reftag.Max)
 	}
 	if a := req.Assign; a != nil {
 		if l.Assign == nil {

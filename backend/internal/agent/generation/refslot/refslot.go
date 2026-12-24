@@ -24,7 +24,7 @@ const MaxSupplied = 4
 // Store is where the mode is read from and a supplied product photo is registered. *suppliedrepo.Repository implements it.
 type Store interface {
 	Mode(ctx context.Context, projectID string) (supplied.Mode, error)
-	RegisterProduct(ctx context.Context, projectID, branchID, name, assetID string) error
+	RegisterProduct(ctx context.Context, projectID, branchID string, ref domain.Reference) error
 }
 
 // Photo is a supplied photo that can be read.
@@ -123,8 +123,9 @@ func (s Set) sourcePhoto(p artdirector.Plan) int {
 }
 
 // Reuse is the image that already exists for the planned reference, so that it is not generated again. In order: the image pinned
-// to the Shot from the Reference Library; the image the World State holds for the named Character (face), Product (geometry) or
-// Location (layout); in the strict mode, the supplied photo of the product. In the arrange mode a supplied photo held by the World
+// to the Shot from the Reference Library; the image the World State holds for the named Character (face), Product (geometry for
+// the shape sheet, label for the detail sheet) or Location (layout); in the strict mode, the supplied photo of the product (for
+// the detail sheet only one the plan names). In the arrange mode a supplied photo held by the World
 // State is not reused: the reference is generated from it.
 func (s Set) Reuse(ctx context.Context, assets refimage.Assets, projectID string, p artdirector.Plan) (domain.Reference, domain.Asset, bool) {
 	for _, r := range s.Pinned {
@@ -144,6 +145,9 @@ func (s Set) Reuse(ctx context.Context, assets refimage.Assets, projectID string
 	case domain.RefProduct:
 		if pr, ok := s.World.Product(p.Name); ok {
 			held = pr.GeometryReferenceAssetID
+			if p.Sheet == domain.SheetDetail {
+				held = pr.LabelReferenceAssetID
+			}
 		}
 	case domain.RefLocation:
 		if l, ok := s.World.Location(p.Name); ok {
@@ -153,7 +157,8 @@ func (s Set) Reuse(ctx context.Context, assets refimage.Assets, projectID string
 	if s.Mode == supplied.ModeArrange && p.Kind == domain.RefProduct && slices.Contains(s.IDs, held) {
 		held = ""
 	}
-	if i := s.sourcePhoto(p); held == "" && i >= 0 && p.Kind == domain.RefProduct && s.Mode == supplied.ModeStrict {
+	named := p.Sheet == "" || (p.SourceImage >= 1 && p.SourceImage <= len(s.Photos))
+	if i := s.sourcePhoto(p); held == "" && i >= 0 && named && p.Kind == domain.RefProduct && s.Mode == supplied.ModeStrict {
 		held = s.Photos[i].AssetID
 	}
 	if held == "" {
@@ -163,7 +168,7 @@ func (s Set) Reuse(ctx context.Context, assets refimage.Assets, projectID string
 	if err != nil {
 		return domain.Reference{}, domain.Asset{}, false
 	}
-	return domain.Reference{Kind: p.Kind, Name: p.Name, AssetID: a.ID, Prompt: p.Prompt}, a, true
+	return domain.Reference{Kind: p.Kind, Name: p.Name, Sheet: p.Sheet, AssetID: a.ID, Prompt: p.Prompt}, a, true
 }
 
 // Register puts the supplied photos the strict mode used as Product References into the World State and the Reference Library.
@@ -173,7 +178,7 @@ func (s Set) Register(ctx context.Context, store Store, projectID, branchID stri
 	}
 	for _, r := range refs {
 		if r.Kind == domain.RefProduct && slices.Contains(s.IDs, r.AssetID) {
-			if err := store.RegisterProduct(ctx, projectID, branchID, r.Name, r.AssetID); err != nil {
+			if err := store.RegisterProduct(ctx, projectID, branchID, r); err != nil {
 				return err
 			}
 		}
@@ -200,23 +205,8 @@ func (s Set) Inputs(ctx context.Context, images *refimage.Reader, p artdirector.
 	return append(out, images.Inputs(ctx, world, MaxSupplied)...)
 }
 
-// KeyframeOrder is the order the references of the plans at indexes go to the Keyframe in. With supplied photos the Product goes
-// first, so that a model that takes one reference image holds the package; without them the order stays.
-func (s Set) KeyframeOrder(plans []artdirector.Plan, indexes []int) []int {
-	if len(s.Photos) > 0 {
-		isProduct := func(i int) int {
-			if plans[i].Kind == domain.RefProduct {
-				return 0
-			}
-			return 1
-		}
-		slices.SortStableFunc(indexes, func(a, b int) int { return isProduct(a) - isProduct(b) })
-	}
-	return indexes
-}
-
 // MatchesPlan reports whether the pinned reference takes the place of the planned image (domain.SameReference: the same kind and,
-// for Character / Product / Location, the same name).
+// sheet and, for Character / Product / Location, the same name).
 func MatchesPlan(r domain.Reference, p artdirector.Plan) bool {
-	return domain.SameReference(r, domain.Reference{Kind: p.Kind, Name: p.Name})
+	return domain.SameReference(r, domain.Reference{Kind: p.Kind, Name: p.Name, Sheet: p.Sheet})
 }

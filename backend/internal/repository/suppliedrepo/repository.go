@@ -58,11 +58,11 @@ func (r *Repository) SetMode(ctx context.Context, projectID string, m supplied.M
 	return nil
 }
 
-// RegisterProduct puts the supplied photo into the geometry reference slot of the Product named name (which joins the World State
-// of the trunk or the Branch when it is not there yet) and into the Reference Library. A slot that holds an image or is LOCKed is
-// left alone.
-func (r *Repository) RegisterProduct(ctx context.Context, projectID, branchID, name, assetID string) error {
-	name = strings.TrimSpace(name)
+// RegisterProduct puts the supplied photo of the Product Reference into the slot of its sheet (geometry for the shape, label for
+// the detail) of the Product of its name (which joins the World State of the trunk or the Branch when it is not there yet) and
+// into the Reference Library. A slot that holds an image or is LOCKed is left alone.
+func (r *Repository) RegisterProduct(ctx context.Context, projectID, branchID string, ref domain.Reference) error {
+	name := strings.TrimSpace(ref.Name)
 	if name == "" {
 		return nil
 	}
@@ -70,7 +70,14 @@ func (r *Repository) RegisterProduct(ctx context.Context, projectID, branchID, n
 	if err != nil {
 		return err
 	}
-	if p, ok := world.Product(name); ok && p.GeometryReferenceAssetID != "" {
+	p, ok := world.Product(name)
+	held, lockName, update := p.GeometryReferenceAssetID, domain.LockParamGeometry,
+		`UPDATE product SET geometry_reference_asset_id = ? WHERE id = ? AND geometry_reference_asset_id IS NULL`
+	if ref.Sheet == domain.SheetDetail {
+		held, lockName, update = p.LabelReferenceAssetID, domain.LockParamLabel,
+			`UPDATE product SET label_reference_asset_id = ? WHERE id = ? AND label_reference_asset_id IS NULL`
+	}
+	if ok && held != "" {
 		return nil
 	}
 	err = r.worlds.EditWorld(ctx, projectID, branchID, func(ctx context.Context, tx *sql.Tx) error {
@@ -79,16 +86,15 @@ func (r *Repository) RegisterProduct(ctx context.Context, projectID, branchID, n
 			return err
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE product SET geometry_reference_asset_id = ? WHERE id = ? AND geometry_reference_asset_id IS NULL
-			 AND NOT EXISTS (SELECT 1 FROM lock WHERE target_type = 'product' AND target_id = ? AND parameter_name = ? AND mode = 'lock')`,
-			assetID, id, id, domain.LockParamGeometry); err != nil {
+			update+` AND NOT EXISTS (SELECT 1 FROM lock WHERE target_type = 'product' AND target_id = ? AND parameter_name = ? AND mode = 'lock')`,
+			ref.AssetID, id, id, lockName); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx,
 			`INSERT INTO reference_item (id, project_id, asset_id, kind, name, tags, source, source_shot_id, created_at)
 			 SELECT ?, ?, ?, ?, ?, '[]', ?, NULL, ? WHERE NOT EXISTS (SELECT 1 FROM reference_item WHERE project_id = ? AND asset_id = ?)`,
-			domain.NewID(), projectID, assetID, domain.RefProduct, libraryName(name), domain.SourceUploaded,
-			repository.FormatTime(time.Now()), projectID, assetID)
+			domain.NewID(), projectID, ref.AssetID, domain.RefProduct, ref.LibraryName(), domain.SourceUploaded,
+			repository.FormatTime(time.Now()), projectID, ref.AssetID)
 		return err
 	})
 	if err != nil {
@@ -122,11 +128,4 @@ func productID(ctx context.Context, tx *sql.Tx, projectID, branchID, name string
 	id := domain.NewID()
 	_, err = tx.ExecContext(ctx, `INSERT INTO product (id, project_id, branch_id, name) VALUES (?, ?, ?, ?)`, id, projectID, branch, name)
 	return id, err
-}
-
-func libraryName(name string) string {
-	if r := []rune(name); len(r) > domain.MaxReferenceNameRunes {
-		return string(r[:domain.MaxReferenceNameRunes])
-	}
-	return name
 }

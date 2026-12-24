@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -241,7 +240,7 @@ func (r *GenerationRepository) SaveReferencePack(ctx context.Context, p NewRefer
 // libraryName is the name a generated reference gets in the Reference Library: the name the Art
 // Director gave it, or its kind for a Style / Lighting image; at most domain.MaxReferenceNameRunes.
 func libraryName(ref domain.Reference) string {
-	name := strings.TrimSpace(ref.Name)
+	name := ref.LibraryName()
 	if name == "" {
 		name = ref.Kind.Label()
 	}

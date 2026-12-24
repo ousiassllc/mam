@@ -11,9 +11,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 )
 
-// packImages is the most images a Reference Pack has: a Character, a Product, a Location, a Style, a Lighting and a Keyframe (the Art Director
+// packImages is the most images a Reference Pack has: a Character, the two sheets of a Product, a Location, a Style, a Lighting and a Keyframe (the Art Director
 // designs which of them a Shot gets while the job runs, so the estimate is this bound).
-const packImages = 6
+const packImages = 7
 
 // Cost is an estimate: the sum of the prices that are known, and whether some price is not.
 type Cost struct {

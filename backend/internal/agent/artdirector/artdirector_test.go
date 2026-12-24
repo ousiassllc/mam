@@ -62,3 +62,25 @@ func TestDesign_RejectsPacksThatBreakTheRules(t *testing.T) {
 		assert.ErrorIs(t, err, planning.ErrInvalidPlan, name)
 	}
 }
+
+func TestDesign_PlansTheTwoSheetsOfAProductTheShapeFirst(t *testing.T) {
+	plans, err := design(`{"references":[
+		{"kind":"keyframe","prompt":"The first frame"},
+		{"kind":"product","sheet":"detail","name":"logo","prompt":"Close-ups of the label"},
+		{"kind":"product","sheet":"shape","name":"Serum","prompt":"The bottle from all sides"}]}`, artdirector.Input{})
+
+	require.NoError(t, err)
+	require.Len(t, plans, 3)
+	assert.Empty(t, plans[0].Sheet, "the shape sheet is the plain Product Reference")
+	assert.Equal(t, domain.SheetDetail, plans[1].Sheet)
+	assert.Equal(t, "Serum", plans[1].Name, "both sheets show one product")
+
+	for name, answer := range map[string]string{
+		"two shape sheets": `{"references":[{"kind":"product","prompt":"a"},{"kind":"product","sheet":"shape","prompt":"b"},{"kind":"keyframe","prompt":"c"}]}`,
+		"detail alone":     `{"references":[{"kind":"product","sheet":"detail","prompt":"a"},{"kind":"keyframe","prompt":"c"}]}`,
+		"unknown sheet":    `{"references":[{"kind":"product","sheet":"side","prompt":"a"},{"kind":"keyframe","prompt":"c"}]}`,
+	} {
+		_, err := design(answer, artdirector.Input{})
+		assert.ErrorIs(t, err, planning.ErrInvalidPlan, name)
+	}
+}

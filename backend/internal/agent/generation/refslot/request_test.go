@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
@@ -31,7 +32,7 @@ func TestRequest_DescribesEveryInputForEachKindOfWorkflow(t *testing.T) {
 		"controlnet of a pose map":    {&localcfg.Workflow{ReferenceMode: localcfg.ModeControlNet}, domain.RefProduct, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			req := refslot.Request(c.kind, c.wf, "p", "16:9", inputs)
+			req := refslot.Request(artdirector.Plan{Kind: c.kind, Prompt: "p"}, c.wf, "16:9", inputs)
 
 			assert.Equal(t, inputs, req.Inputs)
 			assert.Equal(t, c.want, req.Options.Refs)

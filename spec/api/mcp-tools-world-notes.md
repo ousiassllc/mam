@@ -26,7 +26,7 @@
 |--------|------|------|------|----------|
 | `list_references` | Library の画像一覧（新しい順）。絞り込みは画面と同じ | `project_id`, `q?`（名前・タグの一部）, `kind?`（character / product / location / style / lighting）, `tag?` | `project_id`, `items[]`: `id`, `asset_id`, `kind`, `name`, `tags[]`, `source`（`uploaded` / `generated`）, `source_shot_id?`, `created_at` | はい |
 | `delete_reference` | Library から画像を外す（画像そのものと Shot が持つ参照は残る。冪等ではなく、無い ID は `not_found`） | `project_id`, `reference_id` | `list_references` と同じ（絞り込みなし） | いいえ（破壊的） |
-| `pin_reference` | Library の画像を Shot の Reference Pack に加える（同じ種別・名前は置き換わる）。生成中の Shot は `conflict`。他の Project の画像は `not_found` | `shot_id`, `reference_id` | `shot_id`, `references[]`: `kind`, `name?`, `asset_id`, `prompt?`, `model?`, `library_item?` | いいえ |
+| `pin_reference` | Library の画像を Shot の Reference Pack に加える（同じ種別・名前・シートは置き換わる。名前の末尾が「（ラベル）」の Product の画像はロゴ・文字ディテールシート〔`references[].sheet=detail`〕になる）。生成中の Shot は `conflict`。他の Project の画像は `not_found` | `shot_id`, `reference_id` | `shot_id`, `references[]`: `kind`, `name?`, `asset_id`, `prompt?`, `model?`, `library_item?` | いいえ |
 
 画像の登録（アップロード）は基盤の `create_upload_ticket`（`purpose=reference_image`、`mcp-tools.md` の表）、画像そのものの取得は `get_asset_download_url`（`asset_id` は `items[]` の値）。このドメインはアップロードの用途もダウンロードの種別も足さない。
 
@@ -121,3 +121,4 @@ Project のメモと Series の正本メモは同じ形。Series のメモは Ep
 | 1.3 | 2026-11-03 | `get_world_state` の `characters[]` に、下書き（Brief の添付画像から LLM なしで作ったもの）だけ付く `draft` を足し、`create_character` の説明に作った登場人物は `draft=false` であることを足した。`create_character` の `branch_id` の拒否文を、実際の規則（`project_id` のときだけ使える）に直した | Issue #1022 |
 | 1.4 | 2026-11-04 | 「声の学習」の節（`get_character_voice_training`・`start_character_voice_training`・`cancel_character_voice_training`・`delete_character_voice_training_clips`・`delete_character_trained_voice`、アップロード `character_voice_training_clip`）を足した | Issue #936。GPT-SoVITS の fine-tune の MCP の入口 |
 | 1.5 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.6 | 2026-12-25 | `pin_reference` の置き換えをシートごとにした（Product の形状・尺度シートとロゴ・文字ディテールシート） | Issue #1304 |
