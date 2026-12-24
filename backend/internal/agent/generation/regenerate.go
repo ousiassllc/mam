@@ -43,6 +43,8 @@ type Regeneration struct {
 	// Regeneration whose new Take is spliced into the repaired one: only these ranges of the new Take
 	// are used, so the Prompt Planner is told to change little else.
 	Ranges []domain.TimeRange
+	// FullResolution makes the new Take without the draft stage: it is spliced into a Take that is not a draft.
+	FullResolution bool
 	// Direction is a free-text direction of the director (English), for a regeneration the director
 	// asked for in DIRECTOR MODE (there are no Issues then).
 	Direction string
@@ -71,6 +73,7 @@ func (o *Orchestrator) regenerationStrategy(ctx context.Context, ref repository.
 	if err != nil {
 		return Strategy{}, err
 	}
+	policy.Draft = policy.Draft && !r.FullResolution
 	budget, err := o.gens.Budget(ctx, ref.ProjectID, ref.Shot.ID)
 	if err != nil {
 		return Strategy{}, err

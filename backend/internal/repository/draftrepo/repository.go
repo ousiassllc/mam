@@ -46,6 +46,7 @@ type Record struct {
 	domain.TakeLineage
 	draft.Mark
 	AspectRatio string `json:"aspect_ratio"`
+	Kind        string `json:"kind"` // domain.PartialTakeKind for a composed Take
 }
 
 // ShotRecords are the Records of the Takes of the Shot by Take ID.

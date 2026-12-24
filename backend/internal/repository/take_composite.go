@@ -36,7 +36,7 @@ func inheritLineage(params json.RawMessage, base string) (json.RawMessage, error
 	if err := json.Unmarshal(params, &to); err != nil {
 		return nil, fmt.Errorf("decode composite parameters: %w", err)
 	}
-	for _, key := range []string{"world_state_version", "references", "routing", "last_frame"} {
+	for _, key := range []string{"world_state_version", "references", "routing", "last_frame", "aspect_ratio"} {
 		if v, ok := from[key]; ok {
 			to[key] = v
 		}

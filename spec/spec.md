@@ -735,6 +735,7 @@ Take C
 - **Draft**: Quality Policy の割り当て（Multi-model routing の候補を含む）の解像度を、そのモデルが対応する最も低い解像度に下げて作る。単価が分かるモデルは、単価のある解像度だけを選ぶ（単価の無い解像度を無料と見積もらない）。解像度が 1 つだけのモデルは変わらない。生成・Candidate・Repair の撮り直し・AUTO の見積りに同じ規則がかかる。
 - **Select**: 利用者が Take を選ぶか、AI Video Judge の結果で選ぶ。仕上げる Take を指定しないときは、採用中のドラフト、無ければ使えるドラフトのうち Judge の最良の Take。仕上げは利用者の操作で始まり、自動では始まらない。
 - **Promote**: 選んだ Take だけを仕上げる。仕上げた Take はその Shot の採用 Take になり、AI Video Judge が評価する。元のドラフトは残る。作成済みの編集タイムラインは書き換えないので、Rough Cut の作り直しをスレッドで案内する。
+- **合成した Take**: ドラフトの区間を含む合成 Take（部分利用、Partial Regeneration の splice）もドラフトとして扱う。作り直すと合成した内容が失われるので、仕上げ方はアップスケールだけ。ドラフトでない Take につなぎ込む Partial Regeneration は、ドラフト生成がオンでも通常の解像度で作る。
   - **再生成**: 同じモデル・同じ Shot Spec（元の Take の Prompt version）・同じ Reference で、Quality Policy の解像度に作り直す。予算上限が効く。動画モデルへ seed を渡さないため、同じ絵になるとは限らない。
   - **アップスケール**: ローカルの動画アップスケール（SeedVR2）で拡大し、指定すれば RIFE でフレームを 2 倍にする。大きさは Quality Policy の解像度（それがドラフト以下なら 1080p、ドラフトが 1080p 以上なら 2 倍）で、ワークフローの出力上限まで。API 費用は無い。モデルが使えないときは選べず、理由を出して再生成を案内する。Topaz（有料クラウド）はここでは使わない。
 - **記録**: `take.model_parameters` に `stage`（`draft` / `final`。区別の無い Take は持たない）・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds`。
@@ -849,6 +850,8 @@ Judge の Face / Character Identity 評価を補うローカル計測。Shot 間
 ## 12.7 後続カットの再計画（Replan）
 
 Shot の採用 Take（`shot.selected_take_id`）が決まる・変わると、Take のフレーム（最大 8 枚）と Judge の指摘を、生成元の Shot Spec と突き合わせ、後続の Shot の前提（服装・持ち物・位置・起きた出来事・所要時間）が崩れていれば修正案を作る（Agent は `video_judge` のモデル割り当てを使う）。
+
+- **World State の項目 LOCK を守る**。Shot Spec の `character` / `product` / `location` / `lighting` / `camera` のうち、指している対象の LOCK 中の属性（identity・服装・髪型・形・ラベル・時刻・天気・照明の状態・レンズなど）を変える案は提案にも承認時の反映にも含めず、LOCK のある対象は別の対象に差し替えない。自由文（絵コンテ・目的・演技）は機械では判定しないので、Agent に LOCK 中の属性を伝える。
 
 - 直せるのは Scene の目的、Shot の目的・尺・絵コンテ（説明・アクション・台詞・構図）・Shot Spec（`shot_objective` / `character` / `product` / `location` / `acting` / `camera` / `lighting` / `style`）。
 - **LOCK と MANUAL の項目は提案に含めない**（Story（Project）は台詞・目的・説明、Prompt は Shot 全体、Editing は尺、Camera / Acting / Dialogue / Lighting / Character Identity / Product Geometry は対応する項目）。Brand の LOCK 制約に反する値と、尺に合わない Shot Spec も含めない。

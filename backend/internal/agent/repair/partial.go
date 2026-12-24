@@ -7,6 +7,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/media/gate"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -72,7 +73,7 @@ func (a *Agent) StartPartial(ctx context.Context, takeID string, req PartialRequ
 	if locks.Locked(domain.ParamPrompt) {
 		return domain.Job{}, &repository.LockedParametersError{Parameters: []domain.LockParameter{domain.ParamPrompt}}
 	}
-	if _, err := a.Regenerator.RegenerationStrategy(ctx, shot, generation.Regeneration{Action: domain.RepairPartialRegeneration}); err != nil {
+	if _, err := a.Regenerator.RegenerationStrategy(ctx, shot, generation.Regeneration{Action: domain.RepairPartialRegeneration, FullResolution: ref.Take.Stage != string(draft.StageDraft)}); err != nil {
 		return domain.Job{}, err
 	}
 	if prep, ok := a.Regenerator.(partialPreparer); ok {
@@ -129,6 +130,7 @@ func (a *Agent) runPartial(ctx context.Context, shot repository.ShotRef, p paylo
 	newTake, err := a.Regenerator.Regenerate(ctx, shot, generation.Regeneration{
 		Action: domain.RepairPartialRegeneration, Preserve: preserve, SourceModel: domain.ModelName(take.Take.ModelName),
 		Ranges: req.Ranges, Direction: req.Instruction, Prepared: req.Spec, NoteRefs: req.NoteRefs,
+		FullResolution: take.Take.Stage != string(draft.StageDraft),
 	})
 	if err != nil {
 		return false, err

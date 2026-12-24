@@ -182,6 +182,9 @@ func (r *Replanner) input(ctx context.Context, a replanrepo.Adopted) (replanagen
 	if in.World, err = gens.WorldContext(ctx, a.ProjectID, shot.Scene.BranchID); err != nil {
 		return in, "", err
 	}
+	if in.WorldLocks, err = repository.NewWorldRepository(r.DB).AgentLocks(ctx, a.ProjectID); err != nil {
+		return in, "", err
+	}
 	if in.Brand, err = repository.NewBrandRepository(r.DB).List(ctx, a.ProjectID); err != nil {
 		return in, "", err
 	}
@@ -257,8 +260,17 @@ func (r *Replanner) Settle(ctx context.Context, proposalID string, approve bool)
 	if err != nil {
 		return "", err
 	}
-	res, err := r.proposals.Resolve(ctx, proposalID, approve, func(shot domain.Shot, sceneObjective string, locks, projectLocks domain.ParameterLocks, edits []replan.Edit) replan.Result {
-		return rules.Target{Shot: shot, SceneObjective: sceneObjective, Locks: locks, ProjectLocks: projectLocks}.Apply(edits, brand)
+	gens := repository.NewGenerationRepository(r.DB)
+	source, err := gens.GetShot(ctx, p.ShotID)
+	if err != nil {
+		return "", err
+	}
+	world, err := gens.WorldContext(ctx, p.ProjectID, source.Scene.BranchID)
+	if err != nil {
+		return "", err
+	}
+	res, err := r.proposals.Resolve(ctx, proposalID, approve, func(shot domain.Shot, sceneObjective string, locks, projectLocks domain.ParameterLocks, worldLocks domain.LockSet, edits []replan.Edit) replan.Result {
+		return rules.Target{Shot: shot, SceneObjective: sceneObjective, Locks: locks, ProjectLocks: projectLocks, World: world, WorldLocks: worldLocks}.Apply(edits, brand)
 	})
 	if err != nil {
 		return "", err
