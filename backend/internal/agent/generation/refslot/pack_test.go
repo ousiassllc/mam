@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -45,13 +46,14 @@ func (d *director) Complete(_ context.Context, _ llm.Agent, req llm.Request) (ll
 
 type images struct {
 	mu   sync.Mutex
-	sent map[string]modeladapter.ImageRequest // by prompt
+	sent map[string]modeladapter.ImageRequest // by the planned prompt, without the standard constraints the Art Director adds
 }
 
 func (i *images) GenerateImage(_ context.Context, _ string, req modeladapter.ImageRequest) (modeladapter.ImageResult, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	i.sent[req.Prompt] = req
+	planned, _, _ := strings.Cut(req.Prompt, ". Constraints: ")
+	i.sent[planned] = req
 	return modeladapter.ImageResult{Data: []byte(generated), MimeType: "image/png"}, nil
 }
 

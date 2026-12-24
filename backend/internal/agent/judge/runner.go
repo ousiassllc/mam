@@ -215,7 +215,7 @@ func (r *Runner) store(ctx context.Context, ref repository.TakeRef, res domain.J
 	if err != nil {
 		return domain.JudgeResult{}, err
 	}
-	content := Summary(shot.Shot.OrderIndex+1, ref.Take.ID, saved) + r.pick(ctx, ref)
+	content := Summary(shot.Label(), ref.Take.ID, saved) + r.pick(ctx, ref)
 	notice := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: content}
 	if err := r.Chat.Announce(context.WithoutCancel(ctx), ref.ProjectID, notice); err != nil {
 		r.Logger.Error("post judge result failed", "take_id", ref.Take.ID, "err", err)

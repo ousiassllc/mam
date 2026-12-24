@@ -227,7 +227,7 @@ func shotOf(job domain.Job) (string, bool) {
 // name is how the chat names a start.
 func (s Step) name() string {
 	if s.Stage == genapprovalrepo.StageReferencePack {
-		return fmt.Sprintf("Shot %d の Reference Pack", s.Line.Number)
+		return fmt.Sprintf("%s の Reference Pack", s.Line.Label)
 	}
-	return fmt.Sprintf("Shot %d の生成", s.Line.Number)
+	return fmt.Sprintf("%s の生成", s.Line.Label)
 }

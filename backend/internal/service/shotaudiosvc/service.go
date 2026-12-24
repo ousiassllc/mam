@@ -85,6 +85,8 @@ type View struct {
 	ProjectID string
 	// Scene and Number are the Scene and the Shot as the screens count them (1-based).
 	Scene, Number int
+	// Label names the Shot in the chat (shotref.Ref.Label).
+	Label string `json:"-"`
 	// Tie is nil when the Shot has no audio.
 	Tie     *Tie
 	Choices []domain.Asset
@@ -104,7 +106,7 @@ func (s *Service) Get(ctx context.Context, projectID, shotID string) (View, erro
 		return View{}, err
 	}
 	v := View{
-		ShotID: shotID, ProjectID: ref.ProjectID, Scene: ref.Scene.OrderIndex + 1, Number: ref.Shot.OrderIndex + 1,
+		ShotID: shotID, ProjectID: ref.ProjectID, Scene: ref.Scene.OrderIndex + 1, Number: ref.Shot.OrderIndex + 1, Label: ref.Label(),
 		Busy: !ref.Shot.State.CanEditSpec(), MaxSeconds: s.limit(), Pictures: len(ref.Shot.References()),
 	}
 	if v.Choices, err = s.repo.Choices(ctx, ref.ProjectID); err != nil {

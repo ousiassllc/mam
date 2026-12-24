@@ -31,7 +31,7 @@ func (c Cost) Text() string {
 func (p Plan) AnnounceText() string {
 	var b strings.Builder
 	b.WriteString("AUTO のため、承認を待たずに生成を始めます（AUTO を選ぶことが、生成を始める同意です）。Reference Pack → Shot 生成を自動で進めます。有料の生成が含まれ、費用がかかります。\n")
-	fmt.Fprintf(&b, "・対象: Shot %d 件（%s）\n", len(p.Lines), p.shotNumbers())
+	fmt.Fprintf(&b, "・対象: Shot %d 件（%s）\n", len(p.Lines), labels(p.Lines))
 	b.WriteString(p.packText())
 	for _, g := range p.videoGroups() {
 		fmt.Fprintf(&b, "・動画: %s\n", g)
@@ -59,12 +59,13 @@ func (p Plan) AnnounceText() string {
 	return b.String()
 }
 
-func (p Plan) shotNumbers() string {
-	nums := make([]int, len(p.Lines))
-	for i, l := range p.Lines {
-		nums[i] = l.Number
+// labels writes the names of the Shots of the lines in a row.
+func labels(lines []Line) string {
+	names := make([]string, len(lines))
+	for i, l := range lines {
+		names[i] = l.Label
 	}
-	return "Shot " + numbers(nums)
+	return strings.Join(names, "、")
 }
 
 func (p Plan) packText() string {
@@ -72,24 +73,20 @@ func (p Plan) packText() string {
 	if len(pack) == 0 {
 		return "・Reference Pack: 作りません（Keyframe がある Shot、または Reference Pack を始めた Shot だけです）\n"
 	}
-	nums := make([]int, len(pack))
-	for i, l := range pack {
-		nums[i] = l.Number
-	}
 	// The models and their route are said once: below, in the list of routes, when the plan has one.
 	models := ""
 	if !p.namesImageRoutes() {
 		models = "。画像モデル: " + p.PackImageModels
 	}
-	return fmt.Sprintf("・Reference Pack を作る Shot: %d 件（Shot %s）%s。1 Shot あたり最大 %d 枚（何枚作るかは Art Director が実行時に決めます）\n",
-		len(pack), numbers(nums), models, packImages)
+	return fmt.Sprintf("・Reference Pack を作る Shot: %d 件（%s）%s。1 Shot あたり最大 %d 枚（何枚作るかは Art Director が実行時に決めます）\n",
+		len(pack), labels(pack), models, packImages)
 }
 
 // videoGroups lists the Shots that share a video model, resolution and number of Takes, in the order of their first Shot.
 func (p Plan) videoGroups() []string {
 	type group struct {
 		line  Line
-		shots []int
+		shots []Line
 	}
 	var groups []*group
 	for _, l := range p.Lines {
@@ -103,20 +100,20 @@ func (p Plan) videoGroups() []string {
 			g = &group{line: l}
 			groups = append(groups, g)
 		}
-		g.shots = append(g.shots, l.Number)
+		g.shots = append(g.shots, l)
 	}
 	out := make([]string, len(groups))
 	for i, g := range groups {
 		if g.line.VideoModel == "" {
-			out[i] = fmt.Sprintf("Shot %s: 使うモデルを決められません（費用は「不明」）", numbers(g.shots))
+			out[i] = fmt.Sprintf("%s: 使うモデルを決められません（費用は「不明」）", labels(g.shots))
 			continue
 		}
 		how := "1 回の生成"
 		if p.Candidates {
 			how = "Prompt Candidate Generation（Judge が最良の Take を選ぶ）"
 		}
-		out[i] = fmt.Sprintf("Shot %s は %s（%s）、%s で Shot あたり最大 %d 本（1 本およそ %.1f 秒）、合計最大 %d 本",
-			numbers(g.shots), g.line.VideoModel, g.line.Resolution, how, g.line.Takes, g.line.ClipSeconds, g.line.Takes*len(g.shots))
+		out[i] = fmt.Sprintf("%s は %s（%s）、%s で Shot あたり最大 %d 本（1 本およそ %.1f 秒）、合計最大 %d 本",
+			labels(g.shots), g.line.VideoModel, g.line.Resolution, how, g.line.Takes, g.line.ClipSeconds, g.line.Takes*len(g.shots))
 	}
 	return out
 }

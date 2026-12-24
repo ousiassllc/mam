@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"sync"
@@ -154,4 +156,52 @@ func (r *GenerationRepository) CreateReservedTake(ctx context.Context, nt NewTak
 		release()
 	}
 	return id, err
+}
+
+// Budget is the money side of a Shot: the ceilings of the Project and the Shot (nil when unset,
+// F-22) and what has been spent: the cost ledger plus the estimates of generations in flight.
+type Budget struct {
+	ProjectCeiling, ShotCeiling *float64
+	ProjectSpent, ShotSpent     float64
+}
+
+// Budget returns the ceilings of the Project and the estimated cost recorded so far for the
+// Project and for the Shot, plus what generations in flight have reserved (Reserve): their cost
+// reaches the ledger only when the vendor returns the output.
+func (r *GenerationRepository) Budget(ctx context.Context, projectID, shotID string) (Budget, error) {
+	reservedProject, reservedShot := r.db.inflight.reserved(projectID, shotID) // before the ledger: see inflightSpend.reserved
+	b, err := r.ledgerBudget(ctx, projectID, shotID)
+	if err != nil {
+		return Budget{}, err
+	}
+	b.ProjectSpent += reservedProject
+	b.ShotSpent += reservedShot
+	return b, nil
+}
+
+// ledgerBudget is Budget without the reservations.
+func (r *GenerationRepository) ledgerBudget(ctx context.Context, projectID, shotID string) (Budget, error) {
+	var (
+		b                   Budget
+		projectCap, shotCap sql.NullFloat64
+	)
+	err := r.db.Reader().QueryRowContext(ctx,
+		`SELECT p.project_budget_ceiling, p.shot_budget_ceiling,
+		        COALESCE((SELECT SUM(COALESCE(actual_cost, estimated_cost)) FROM cost_ledger_entry WHERE project_id = p.id), 0),
+		        COALESCE((SELECT SUM(COALESCE(actual_cost, estimated_cost)) FROM cost_ledger_entry WHERE shot_id = ?), 0)
+		 FROM project p WHERE p.id = ?`, shotID, projectID).
+		Scan(&projectCap, &shotCap, &b.ProjectSpent, &b.ShotSpent)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Budget{}, ErrNotFound
+	}
+	if err != nil {
+		return Budget{}, fmt.Errorf("get budget: %w", err)
+	}
+	if projectCap.Valid {
+		b.ProjectCeiling = &projectCap.Float64
+	}
+	if shotCap.Valid {
+		b.ShotCeiling = &shotCap.Float64
+	}
+	return b, nil
 }

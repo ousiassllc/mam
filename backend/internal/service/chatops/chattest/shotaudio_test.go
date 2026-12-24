@@ -21,7 +21,7 @@ const (
 	clearOp  = `{"scene":1,"shot":1,"operations":[{"type":"set_shot_audio","args":{"action":"clear"}}]}`
 )
 
-// newShotAudioFixture is a Project that is being directed, with Scene 1 / Shot 1, and the chat operations wired as the app wires them.
+// newShotAudioFixture is a Project that is being directed, with Scene 1 · Shot 1, and the chat operations wired as the app wires them.
 func newShotAudioFixture(t *testing.T) *chatfix.Fixture {
 	t.Helper()
 	f := chatfix.New(t, chatfix.Wired(chatwire.Settings{}))
@@ -39,7 +39,7 @@ func sayWithFile(f *chatfix.Fixture, interpreter, content, name string, data []b
 	}}})
 }
 
-// sayShot sends a message without a file; the Command Interpreter answers with the given command (it names Scene 1 / Shot 1).
+// sayShot sends a message without a file; the Command Interpreter answers with the given command (it names Scene 1 · Shot 1).
 func sayShot(f *chatfix.Fixture, interpreter, content string) service.Workspace {
 	f.T.Helper()
 	f.LLM.Interpreter = func(string) string { return interpreter }
@@ -60,7 +60,7 @@ func TestChat_AnAttachedAudioFileBecomesTheAudioOfTheShot(t *testing.T) {
 	ws := sayWithFile(f, attachOp, "この音声を Shot 1 に使って", "voice.wav", audiofiletest.WAV(8000, 8000*3))
 
 	assert.Empty(t, chatfix.Cards(ws.Messages), "no card: nothing is spent and a LOCK-like edit is as easy to undo")
-	assert.Contains(t, chatfix.LastText(ws), "Scene 1 / Shot 1 の音声を設定しました（3.0 秒）")
+	assert.Contains(t, chatfix.LastText(ws), "Scene 1 · Shot 1 の音声を設定しました（3.0 秒）")
 	assert.Contains(t, chatfix.LastText(ws), "動画の長さは音声の長さ")
 	id := shotaudio.ID(shotSpec(f))
 	require.NotEmpty(t, id)

@@ -118,3 +118,4 @@
 | 1.111 | 2026-11-16 | §3.1 に「音声つきの Shot」を足した（`shot.shot_spec.audio` を持つ Shot は音声を取るモデルだけへ回り〔理由「音声を使えない」〕、Keyframe を参照画像として渡し、長さは音声の長さ。候補条件の入力の文言を更新）。§4 に `VideoCapabilities.AudioLength`・`audiolength.Apply`・`direct.Video` が音声の長さを読むこと・`modeladapter.Prepare` が `VideoJob.Audio` を渡す（`videocaps.CheckAudio`）ことを足し、音声の拡張子を `.wav`・`.mp3`・`.flac`・`.ogg`・`.m4a` に広げた。model-adapters-m3.md §13.1: 音声つきの Shot では Multi-model routing を使わない | Issue #1153 |
 | 1.112 | 2026-12-25 | Reference Pack の画像生成に `Options.Refs` を渡すことと、支給写真の扱いを追記 | Issue #1308 |
 | 1.113 | 2026-12-25 | §9.3 に、すべての生成プロンプトへ付ける文字と余白の制約を追記 | Issue #1310 |
+| 1.114 | 2026-12-25 | §3.1 の失敗の通知の Shot の表記を「Shot N」から「Scene X · Shot Y」にした | Issue #1314 |

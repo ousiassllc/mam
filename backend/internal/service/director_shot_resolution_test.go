@@ -66,7 +66,7 @@ func TestChat_ReplyToATakeCardIgnoresSceneShotNumbersInTheMessage(t *testing.T) 
 	}
 
 	ws := f.say(t, "Scene 1 の Shot 2 のカメラを固定して", shot1Card.ID)
-	assert.Contains(t, ws.Messages[1].Content, "Scene 1 / Shot 1", "the Take card being replied to wins over numbers in the message")
+	assert.Contains(t, ws.Messages[1].Content, "Scene 1 · Shot 1", "the Take card being replied to wins over numbers in the message")
 	locks1, err := f.svc.Director.Inspector(context.Background(), f.shotID)
 	require.NoError(t, err)
 	assert.True(t, locks1.Locks.Locked(domain.ParamCamera))
@@ -94,7 +94,7 @@ func TestChat_DirectorModeAsksWhenTheShotCannotBeResolved(t *testing.T) {
 		return `{"scene":1,"shot":2,"operations":[{"type":"set_lock","parameter":"camera","mode":"lock"}]}`
 	}
 	ws = f.say(t, "Scene 1 の Shot 2 のカメラを固定して", "")
-	assert.Contains(t, ws.Messages[1].Content, "Scene 1 / Shot 2", "the Shot named in words is used")
+	assert.Contains(t, ws.Messages[1].Content, "Scene 1 · Shot 2", "the Shot named in words is used")
 	assert.Equal(t, 1, f.lockRows(t))
 }
 
