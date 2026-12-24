@@ -33,6 +33,7 @@ const (
 )
 
 type director struct {
+	plan     string
 	mu       sync.Mutex
 	requests []llm.Request
 }
@@ -41,7 +42,7 @@ func (d *director) Complete(_ context.Context, _ llm.Agent, req llm.Request) (ll
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.requests = append(d.requests, req)
-	return llm.Response{Text: plan, Provider: llm.ProviderAnthropic, Model: "fake"}, nil
+	return llm.Response{Text: d.plan, Provider: llm.ProviderAnthropic, Model: "fake"}, nil
 }
 
 type images struct {
@@ -70,7 +71,7 @@ type chat struct{}
 func (chat) Announce(context.Context, string, domain.ChatMessage) error { return nil }
 
 // build makes the Reference Pack of the one Shot of a Project whose Brief holds one product photo.
-func build(t *testing.T, mode supplied.Mode) (*director, *images, []domain.Reference, domain.WorldContext) {
+func build(t *testing.T, mode supplied.Mode, answer string) (*director, *images, []domain.Reference, domain.WorldContext) {
 	t.Helper()
 	ctx := context.Background()
 	db := testdb.Open(t)
@@ -95,7 +96,7 @@ func build(t *testing.T, mode supplied.Mode) (*director, *images, []domain.Refer
 	store := suppliedrepo.New(db)
 	require.NoError(t, store.SetMode(ctx, projectID, mode))
 
-	art, image, queue := &director{}, &images{sent: map[string]modeladapter.ImageRequest{}}, &jobs{}
+	art, image, queue := &director{plan: answer}, &images{sent: map[string]modeladapter.ImageRequest{}}, &jobs{}
 	backends := modeladapter.Backends{Image: map[domain.ModelName]modeladapter.ImageBackend{}}
 	for _, m := range domain.ImageModels() {
 		backends.Image[m] = image
@@ -134,7 +135,7 @@ func data(req modeladapter.ImageRequest) []string {
 }
 
 func TestReferencePack_StrictModeUsesTheSuppliedPhotoAsTheProduct(t *testing.T) {
-	art, image, refs, world := build(t, supplied.ModeStrict)
+	art, image, refs, world := build(t, supplied.ModeStrict, plan)
 
 	require.Len(t, art.requests[0].Images, 1, "the Art Director sees the photo")
 	assert.Equal(t, photo, string(art.requests[0].Images[0].Data))
@@ -151,7 +152,7 @@ func TestReferencePack_StrictModeUsesTheSuppliedPhotoAsTheProduct(t *testing.T) 
 }
 
 func TestReferencePack_ArrangeModeGeneratesTheProductFromThePhoto(t *testing.T) {
-	_, image, refs, _ := build(t, supplied.ModeArrange)
+	_, image, refs, _ := build(t, supplied.ModeArrange, plan)
 
 	product := image.sent["A flat square pouch"]
 	assert.Equal(t, []string{photo}, data(product))

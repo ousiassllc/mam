@@ -93,7 +93,7 @@ templ TakeTracePanel(t domain.TakeTrace) {
 				<ul class="flex flex-col gap-1">
 					for _, r := range t.References {
 						<li class="flex flex-wrap items-center gap-2">
-							@atoms.Badge(atoms.BadgeNeutral, r.Kind.Label())
+							@atoms.Badge(atoms.BadgeNeutral, r.Label())
 							<span>{ r.Name }</span>
 							<span class="text-xs text-mute">{ string(r.Model) + r.Use.Suffix() }</span>
 						</li>

@@ -1,6 +1,7 @@
 package refslot
 
 import (
+	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -26,16 +27,16 @@ func composed(kind domain.ReferenceKind) bool {
 
 // Request is the request of one image. Refs describe the Inputs one to one: a local workflow with a reference mode uses only
 // described images. Every image is a whole-picture reference, the role every mode takes; an img2img model holds it more loosely
-// for the images with a composition of their own. wf is the workflow of the model when it is a local ComfyUI one, else nil. A
+// for the images with a composition of their own (a detail sheet is made from the shape sheet). wf is the workflow of the model when it is a local ComfyUI one, else nil. A
 // ControlNet that takes its control image as given (a pose or depth map) is not handed a photo: the images stay undescribed.
-func Request(kind domain.ReferenceKind, wf *localcfg.Workflow, prompt, ratio string, inputs []modeladapter.Input) modeladapter.ImageRequest {
-	req := modeladapter.ImageRequest{Prompt: prompt, AspectRatio: ratio, Inputs: inputs}
+func Request(p artdirector.Plan, wf *localcfg.Workflow, ratio string, inputs []modeladapter.Input) modeladapter.ImageRequest {
+	req := modeladapter.ImageRequest{Prompt: p.Prompt, AspectRatio: ratio, Inputs: inputs}
 	opt := localcfg.RefOption{Role: localcfg.RoleWhole}
 	if wf != nil {
 		if wf.ReferenceMode == localcfg.ModeControlNet && wf.ReferencePreprocess == "" {
 			return req
 		}
-		if wf.ReferenceMode == localcfg.ModeImg2Img && composed(kind) {
+		if wf.ReferenceMode == localcfg.ModeImg2Img && (composed(p.Kind) || p.Sheet == domain.SheetDetail) {
 			opt.Strength = looseStrength
 		}
 	}

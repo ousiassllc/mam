@@ -226,11 +226,16 @@ func (k ReferenceKind) Valid() bool {
 // ModelUse is the model a generation used, its route and why it was chosen (#1113).
 type ModelUse = modelreg.Use
 
+// SheetDetail marks the second image of a Product, its logo and text detail sheet. Reference.Sheet is "" for every other image,
+// the shape and scale sheet of a Product included (so a Pack made before the two sheets reads as it did).
+const SheetDetail = "detail"
+
 // Reference is one image of a Shot's Reference Pack (the "references" key of shot.shot_spec): its asset, the English prompt and the image model
 // that made it, and how that model was chosen (Use; nil before #1113). LibraryItem is the Library entry it was taken from: a rebuild keeps such a reference.
 type Reference struct {
 	Kind        ReferenceKind `json:"kind"`
 	Name        string        `json:"name,omitempty"` // e.g. the character or product name
+	Sheet       string        `json:"sheet,omitempty"`
 	AssetID     string        `json:"asset_id"`
 	Prompt      string        `json:"prompt"`
 	Model       ModelName     `json:"model"`
@@ -238,7 +243,8 @@ type Reference struct {
 	Use         *ModelUse     `json:"model_use,omitempty"`
 }
 
-// References returns the Reference Pack stored in the Shot, in priority order of kind.
+// References returns the Reference Pack stored in the Shot, in priority order of kind; the shape sheet of a Product comes before
+// its detail sheet, so that a model that takes fewer images keeps the shape.
 func (s Shot) References() []Reference {
 	var doc struct {
 		References []Reference `json:"references"`
@@ -249,9 +255,11 @@ func (s Shot) References() []Reference {
 	refs := doc.References
 	out := make([]Reference, 0, len(refs))
 	for _, k := range ReferenceKinds() {
-		for _, r := range refs {
-			if r.Kind == k {
-				out = append(out, r)
+		for _, sheet := range []string{"", SheetDetail} {
+			for _, r := range refs {
+				if r.Kind == k && r.Sheet == sheet {
+					out = append(out, r)
+				}
 			}
 		}
 	}

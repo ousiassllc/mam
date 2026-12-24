@@ -7,6 +7,7 @@ package artdirector
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
@@ -42,6 +43,9 @@ type Plan struct {
 	Kind   domain.ReferenceKind `json:"kind"`
 	Name   string               `json:"name"`
 	Prompt string               `json:"prompt"`
+	// Sheet tells the two images of a Product apart: "" (answered "shape") is the shape and scale sheet, domain.SheetDetail
+	// the logo and text detail sheet.
+	Sheet string `json:"sheet,omitempty"`
 	// UseUploaded means the uploaded images are the material of this reference: the image is made
 	// by editing / following them instead of from the prompt alone.
 	UseUploaded bool `json:"use_uploaded,omitempty"`
@@ -55,7 +59,8 @@ Design the Reference Pack of ONE shot: the still images that fix the look of the
 Return ONLY one JSON object:
 {"references": [
   {"kind": "character", "name": "name of the character", "prompt": "...", "use_uploaded": false},
-  {"kind": "product", "name": "name of the product", "prompt": "...", "use_uploaded": true},
+  {"kind": "product", "sheet": "shape", "name": "name of the product", "prompt": "...", "use_uploaded": true},
+  {"kind": "product", "sheet": "detail", "name": "name of the product", "prompt": "...", "use_uploaded": true},
   {"kind": "location", "name": "name of the place", "prompt": "...", "use_uploaded": false},
   {"kind": "style", "name": "", "prompt": "..."},
   {"kind": "lighting", "name": "", "prompt": "..."},
@@ -63,54 +68,74 @@ Return ONLY one JSON object:
 ]}
 
 Rules:
-- kind is one of character, product, location, style, lighting, keyframe. Use each kind at most once.
+- kind is one of character, product, location, style, lighting, keyframe. Use each kind at most once, except "product": it has two images of the same product, one with "sheet": "shape" and one with "sheet": "detail".
 - Include "character" only when a person or character appears, "product" only when a product appears, "location" when the shot has a setting. Always include "style", "lighting" and "keyframe".
 - Every prompt is an English image-generation prompt: subject, appearance, composition, lens, lighting, background, level of detail. One paragraph, no lists. Translate names into romaji or their English name.
-- character: a clean full-body or three-quarter view on a neutral background, showing face, hairstyle and wardrobe exactly as the world state and the previous references define them.
-- product: the product alone from the front, sharp label and logo text exactly as given, neutral background, accurate shape and material.
-- location: the empty setting, wide view, with time of day and weather.
+- character: a character sheet of one person: full-body front view, full-body back view and a row of head close-ups with different facial expressions, the same face, hairstyle and wardrobe in every view, exactly as the world state and the previous references define them.
+- product, sheet "shape": a shape and scale sheet: the product alone seen from the front, three-quarter, side, back and top, every view at the same scale on one baseline, accurate shape, proportions and material.
+- product, sheet "detail": a logo and text detail sheet of the same product: large, flat, sharp close-ups of the logo, the label and the printed text exactly as given.
+- Never mix a character or a product with a place: every character and product image has a plain seamless neutral background, with no room, scenery, furniture or other setting. The place belongs to "location".
+- location: the empty setting with no characters and no products, wide view, with time of day and weather.
 - style: the overall visual look (palette, grain, contrast) of the video as one representative frame.
 - lighting: the light of the shot (direction, softness, colour temperature) on a simple subject.
-- keyframe: the first frame of the shot: characters, product and setting together, framed as the shot's camera framing says.
+- keyframe: the first frame of the shot, one single picture (not a sheet or collage): characters, product and setting together, framed as the shot's camera framing says.
 - "use_uploaded" is true only when the uploaded images (if any are listed in the input) show that character, product or place, so the reference must reproduce them faithfully; otherwise false.
 - Do not invent facts about the product (effects, prices, awards). Do not add text to any image except a product label given in the input: captions, prices, calls to action and PR marks are added in editing.`
 
 // Design returns the images of the Reference Pack in the order kind priority. The Keyframe is always
-// included; at most one image per kind. An answer that breaks these rules is an error wrapping
+// included; at most one image per kind, and the two sheets of a Product (the shape one first). An answer that breaks these rules is an error wrapping
 // planning.ErrInvalidPlan.
 func (d *Director) Design(ctx context.Context, in Input) ([]Plan, error) {
 	ans, err := d.ask(ctx, in)
 	if err != nil {
 		return nil, fmt.Errorf("art director: %w", err)
 	}
-	seen := map[domain.ReferenceKind]bool{}
+	type place struct {
+		kind  domain.ReferenceKind
+		sheet string
+	}
+	seen := map[place]bool{}
 	var plans []Plan
 	for i, p := range ans.References {
 		p.Prompt, p.Name = textel.StripRequired(strings.TrimSpace(p.Prompt), in.Brief.RequiredTexts), strings.TrimSpace(p.Name)
+		if p.Kind != domain.RefProduct || p.Sheet == "shape" {
+			p.Sheet = ""
+		}
 		switch {
 		case !p.Kind.Valid():
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("reference %d has the unknown kind %q", i+1, p.Kind))
-		case seen[p.Kind]:
+		case p.Sheet != "" && p.Sheet != domain.SheetDetail:
+			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the product reference has the unknown sheet %q", p.Sheet))
+		case seen[place{p.Kind, p.Sheet}]:
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("kind %q appears twice", p.Kind))
 		case p.Prompt == "":
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the %s reference has no prompt", p.Kind))
 		case textel.HasCJK(p.Prompt):
 			return nil, fmt.Errorf("art director: %w", planning.Invalidf("the %s prompt is not English", p.Kind))
 		}
-		seen[p.Kind] = true
+		seen[place{p.Kind, p.Sheet}] = true
 		p.Prompt = withStandardConstraints(p)
 		plans = append(plans, p)
 	}
-	if !seen[domain.RefKeyframe] {
+	if seen[place{domain.RefProduct, domain.SheetDetail}] && !seen[place{kind: domain.RefProduct}] {
+		return nil, fmt.Errorf("art director: %w", planning.Invalidf("the product has a detail sheet but no shape sheet"))
+	}
+	if !seen[place{kind: domain.RefKeyframe}] {
 		return nil, fmt.Errorf("art director: %w", planning.Invalidf("the Reference Pack has no keyframe"))
 	}
 	ordered := make([]Plan, 0, len(plans))
 	for _, k := range domain.ReferenceKinds() {
-		for _, p := range plans {
-			if p.Kind == k {
-				ordered = append(ordered, p)
+		for _, sheet := range []string{"", domain.SheetDetail} {
+			for _, p := range plans {
+				if p.Kind == k && p.Sheet == sheet {
+					ordered = append(ordered, p)
+				}
 			}
 		}
+	}
+	// Both sheets show one product: the detail sheet takes the name of the shape sheet.
+	if i := slices.IndexFunc(ordered, func(p Plan) bool { return p.Sheet == domain.SheetDetail }); i > 0 {
+		ordered[i].Name = ordered[i-1].Name
 	}
 	return ordered, nil
 }

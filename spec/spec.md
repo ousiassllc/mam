@@ -631,6 +631,13 @@ KEYFRAME
 
 これらをShot Generation時に自動利用する。
 
+### Character / Product のシート
+
+- **Product は 2 枚**: 「形状・尺度シート」（正面・斜め・側面・背面・上面を同じ縮尺で並べる）と「ロゴ・文字ディテールシート」（ロゴ・ラベル・印字の拡大）。World State の `geometry_reference` / `label_reference` に対応し、それぞれに割り当てた画像は対応するシートとして生成せずに使う。ディテールシートは形状・尺度シートを入力にして作る（2 枚が別の商品にならないようにする）。Pack の中では `sheet` が `detail` の参照がディテールシートで、`sheet` の無い参照が形状・尺度シート（この区別より前の 1 枚の Pack はそのまま読め、作り直すまで変わらない）。
+- **Character は 1 枚のシート**: 1 人の全身の正面と背面、表情を変えた顔の寄り。`face_reference` の画像があればそれを Character 参照として使い、`face_reference` / `body_reference` はシート生成の入力にする。
+- **キャラクター・商品と背景は混ぜない**: Character / Product の参照は無地の背景で作り、場所は Location Reference だけに描く。Keyframe はこれまでどおり合成した 1 枚の画にする。
+- **動画モデルの参照枚数の上限**: 優先順は Character → Product の形状・尺度シート → Product のディテールシート → Location → Style → Lighting。上限が小さいモデルでは後ろから落とす（2 枚なら Character と形状・尺度シート、Character が無く 1 枚なら形状・尺度シート）。
+
 ## 10.1 Reference Library（M2）
 
 Reference Pack の素材を Shot・Scene をまたいで再利用するための、Project 単位の参照画像の保管庫。`asset.type=reference` の画像に、種別・名前・タグを付けて保持する。
@@ -646,8 +653,8 @@ Reference Pack の素材を Shot・Scene をまたいで再利用するための
 
 ### 再利用
 
-- **Shot への追加（ピン留め）**: ライブラリの画像を Shot の Reference Pack に加える。同じ種別・同じ名前の参照が Pack にあれば置き換える。ただし Pack には Style と Lighting が各 1 枚なので、この 2 種別は名前に関係なく種別だけで置き換える（Art Director の Style は名前を持たない）。ピン留めした参照は Reference Pack の再生成でも残り、再生成しない（Art Director が同じ種別・名前の参照（Style / Lighting は種別だけ）を計画しても新たに生成せず、ピン留めした画像を使う。コストは発生しない）
-- **World State への割り当て**: Character の `face_reference` / `body_reference`、Product の `geometry_reference` / `label_reference`、Location の `layout_reference` に、同じ種別のライブラリ画像を割り当てる。割り当てた画像は、同じ名前の Character / Product / Location の Reference Pack 生成で（`face` / `geometry` / `layout` を）新たに生成せずに使い、AI Video Judge の顔参照と画像生成の入力にも使う。対応する LOCK（後述）が掛かっている項目への割り当ては拒否する
+- **Shot への追加（ピン留め）**: ライブラリの画像を Shot の Reference Pack に加える。同じ種別・同じ名前の参照が Pack にあれば置き換える。Product は同じシート（形状・尺度／ロゴ・文字ディテール）だけを置き換える。ディテールシートは名前の末尾に「（ラベル）」を付けてライブラリに登録し、この名前の Product の画像はディテールシートとしてピン留めする。ただし Pack には Style と Lighting が各 1 枚なので、この 2 種別は名前に関係なく種別だけで置き換える（Art Director の Style は名前を持たない）。ピン留めした参照は Reference Pack の再生成でも残り、再生成しない（Art Director が同じ種別・名前の参照（Style / Lighting は種別だけ）を計画しても新たに生成せず、ピン留めした画像を使う。コストは発生しない）
+- **World State への割り当て**: Character の `face_reference` / `body_reference`、Product の `geometry_reference` / `label_reference`、Location の `layout_reference` に、同じ種別のライブラリ画像を割り当てる。割り当てた画像は、同じ名前の Character / Product / Location の Reference Pack 生成で（`face` / `geometry` / `label` / `layout` を）新たに生成せずに使い、AI Video Judge の顔参照と画像生成の入力にも使う。対応する LOCK（後述）が掛かっている項目への割り当ては拒否する
 - **削除**: ライブラリから外す。画像そのものと、すでに Shot に付いた参照は残る
 
 Series をまたぐ再利用は F-29 の範囲（本節は Project 内）。
@@ -662,8 +669,8 @@ Creative Brief に添付した画像（支給写真）は、商品の形・ラ�
 
 | モード | Product Reference の決まり方 |
 |--------|------------------------------|
-| **厳格**（`strict`。既定） | ピン留めしたライブラリ画像 → World State の `geometry_reference` → **支給写真そのもの**（生成しない）の順。使った支給写真は World State の同名の Product の `geometry_reference`（空で LOCK されていないときだけ）と Reference Library（`source=uploaded`）に登録する |
-| **アレンジ**（`arrange`） | ピン留め → World State の `geometry_reference`（支給写真でないもの） → 支給写真を入力にして生成し直す |
+| **厳格**（`strict`。既定） | 形状・尺度シートは、ピン留めしたライブラリ画像 → World State の `geometry_reference` → **支給写真そのもの**（生成しない）の順。使った支給写真は World State の同名の Product の `geometry_reference`（空で LOCK されていないときだけ）と Reference Library（`source=uploaded`）に登録する。ロゴ・文字ディテールシートは、支給写真が形状・尺度シートのときは描き直さない: ピン留め → `label_reference` → Art Director がロゴ・文字の寄りとして番号を指定した別の支給写真（`label_reference` と Library に登録する）の順で、どれも無ければディテールシートを持たない（支給写真自体が本物のラベルを写している） |
+| **アレンジ**（`arrange`） | ピン留め → World State の `geometry_reference`（ディテールシートは `label_reference`。支給写真でないもの） → 支給写真を入力にして 2 枚とも生成し直す |
 
 - どの写真を使うかは Art Director が決める。支給写真（最大 4 枚。World State の参照枠にある画像はその役割を添える）は画像として Art Director に渡し、計画の `use_uploaded` / `source_image` で指定する。画像を受け付けないモデルには、画像なしでもう一度依頼する
 - 支給写真を使うと計画されなかった参照には適用しない。指定の番号がなければ 1 枚目を使う

@@ -1,19 +1,13 @@
 package domain
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
-// Limits of a Reference Library entry (spec/spec.md §10.1).
-const (
-	MaxReferenceNameRunes = 100
-	MaxReferenceTags      = 10
-	MaxReferenceTagRunes  = 30
-)
+// MaxReferenceNameRunes limits the name of a Reference Library entry (spec/spec.md §10.1); reftag limits its tags.
+const MaxReferenceNameRunes = 100
 
 // ReferenceSource says where a Reference Library image came from.
 type ReferenceSource string
@@ -67,30 +61,8 @@ func (k ReferenceKind) Label() string {
 	return string(k)
 }
 
-// ParseTags splits the tag input of the form at commas, whitespace and 、, drops empty and repeated
-// tags (ignoring case) and checks the limits.
-func ParseTags(input string) ([]string, error) {
-	fields := strings.FieldsFunc(input, func(r rune) bool {
-		return r == ',' || r == '、' || r == '，' || r == ' ' || r == '\t' || r == '\n' || r == '　'
-	})
-	tags := []string{}
-	for _, f := range fields {
-		if slices.ContainsFunc(tags, func(t string) bool { return strings.EqualFold(t, f) }) {
-			continue
-		}
-		if utf8.RuneCountInString(f) > MaxReferenceTagRunes {
-			return nil, fmt.Errorf("tag %q is longer than %d characters", f, MaxReferenceTagRunes)
-		}
-		tags = append(tags, f)
-	}
-	if len(tags) > MaxReferenceTags {
-		return nil, fmt.Errorf("more than %d tags", MaxReferenceTags)
-	}
-	return tags, nil
-}
-
 // Matches reports whether the entry passes the Library search: query is a part of the name or of a
-// tag, tag is one whole tag. Both ignore case by Unicode simple folding (the rule ParseTags uses to
+// tag, tag is one whole tag. Both ignore case by Unicode simple folding (the rule reftag.Parse uses to
 // drop repeated tags), not only for ASCII. An empty query or tag matches everything.
 func (it ReferenceItem) Matches(query, tag string) bool {
 	if tag != "" && !slices.ContainsFunc(it.Tags, func(t string) bool { return strings.EqualFold(t, tag) }) {
@@ -111,12 +83,43 @@ func SameReferenceName(a, b string) bool {
 }
 
 // SameReference reports whether two references take the same place in a Reference Pack: the same
-// kind and, for Character / Product / Location, the same name. A Pack has one Style and one
+// kind, the same sheet and, for Character / Product / Location, the same name. A Pack has one Style and one
 // Lighting image, so those are the same by kind alone. Pinning from the Library and rebuilding
 // the Pack both use this rule (spec/spec.md §10.1).
 func SameReference(a, b Reference) bool {
-	if a.Kind != b.Kind {
+	if a.Kind != b.Kind || a.Sheet != b.Sheet {
 		return false
 	}
 	return a.Kind == RefStyle || a.Kind == RefLighting || SameReferenceName(a.Name, b.Name)
+}
+
+// DetailNameSuffix marks the Library name of a logo and text detail sheet (and of a label image a Series copies).
+const DetailNameSuffix = "（ラベル）"
+
+// Label is the kind of the reference as the user sees it, with the sheet that tells two images of a Product apart.
+func (r Reference) Label() string {
+	if r.Sheet == SheetDetail {
+		return r.Kind.Label() + "（ロゴ・文字）"
+	}
+	return r.Kind.Label()
+}
+
+// LibraryName is the name the reference gets in the Library: its name, with DetailNameSuffix for a detail sheet, at most
+// MaxReferenceNameRunes.
+func (r Reference) LibraryName() string {
+	name, suffix := []rune(strings.TrimSpace(r.Name)), ""
+	if r.Sheet == SheetDetail {
+		suffix = DetailNameSuffix
+	}
+	return string(name[:min(len(name), MaxReferenceNameRunes-len([]rune(suffix)))]) + suffix
+}
+
+// Reference is the entry as a reference of a Pack: the reverse of LibraryName, so that a detail sheet taken from the Library
+// takes the place of the detail sheet and not of the shape sheet.
+func (it ReferenceItem) Reference() Reference {
+	r := Reference{Kind: it.Kind, Name: it.Name, AssetID: it.AssetID, LibraryItem: it.ID}
+	if name, ok := strings.CutSuffix(it.Name, DetailNameSuffix); ok && it.Kind == RefProduct {
+		r.Name, r.Sheet = name, SheetDetail
+	}
+	return r
 }

@@ -72,7 +72,7 @@ templ ReferencePackSection(d Data) {
 			<ul class="flex flex-col gap-1 text-sm">
 				for _, r := range d.Pack {
 					<li class="flex items-center gap-2">
-						@atoms.Badge(atoms.BadgeNeutral, r.Kind.Label())
+						@atoms.Badge(atoms.BadgeNeutral, r.Label())
 						<span>{ r.Name }</span>
 						if r.LibraryItem != "" {
 							<span class="text-xs text-mute">（ライブラリから追加）</span>

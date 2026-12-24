@@ -24,6 +24,12 @@ func (o *Orchestrator) announceKeyframes(ctx context.Context, b *packBuild) {
 			continue
 		}
 		label := kindLabel[r.plan.Kind]
+		switch {
+		case r.plan.Sheet == domain.SheetDetail:
+			label += "・ロゴ/文字ディテールシート"
+		case r.plan.Kind == domain.RefProduct:
+			label += "・形状/尺度シート"
+		}
 		if r.plan.Name != "" {
 			label += "（" + r.plan.Name + "）"
 		}

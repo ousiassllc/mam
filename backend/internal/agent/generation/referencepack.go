@@ -53,17 +53,15 @@ func (o *Orchestrator) buildReferencePack(ctx context.Context, ref repository.Sh
 	if err != nil {
 		return Progress{}, err
 	}
+	plans, existing := set.Resolve(ctx, o.assets, ref.ProjectID, plans)
 	b := &packBuild{
 		ref: ref, plans: plans, supplied: set,
 		ratio:   aspectRatio(in.Brief),
 		results: make([]madeReference, len(plans)),
 	}
-	for i, p := range plans {
-		if p.Kind == domain.RefKeyframe {
-			continue
-		}
-		if r, asset, ok := set.Reuse(ctx, o.assets, ref.ProjectID, p); ok {
-			b.results[i] = madeReference{plan: p, asset: asset, reused: true, pinning: r}
+	for i, e := range existing {
+		if e.Asset.ID != "" {
+			b.results[i] = madeReference{plan: plans[i], asset: e.Asset, reused: true, pinning: e.Ref}
 		}
 	}
 
@@ -115,16 +113,18 @@ func (o *Orchestrator) designInput(ctx context.Context, ref repository.ShotRef) 
 }
 
 // generateImages makes the images that do not exist yet and returns the errors of those that
-// failed. References are made first, at the same time; then the Keyframe with them as input. An
-// image that exists already is not made again but still goes to the Keyframe.
+// failed. References are made first, at the same time; then the detail sheet of the Product from its shape sheet; then the
+// Keyframe with them as input. An image that exists already is not made again but still goes to the images made from it.
 func (o *Orchestrator) generateImages(ctx context.Context, b *packBuild) []error {
-	var first, keyframes, existing []int
+	var first, details, keyframes, existing []int
 	for i, p := range b.plans {
 		switch {
 		case p.Kind == domain.RefKeyframe:
 			keyframes = append(keyframes, i)
 		case b.results[i].reused:
 			existing = append(existing, i)
+		case p.Sheet == domain.SheetDetail:
+			details = append(details, i)
 		default:
 			first = append(first, i)
 		}
@@ -141,15 +141,20 @@ func (o *Orchestrator) generateImages(ctx context.Context, b *packBuild) []error
 	if len(failed) > 0 {
 		return failed
 	}
-	var inputs []modeladapter.Input
-	for _, i := range b.supplied.KeyframeOrder(b.plans, append(slices.Clone(existing), first...)) {
-		if k := b.plans[i].Kind; k == domain.RefCharacter || k == domain.RefProduct || k == domain.RefLocation {
-			if data, err := o.files.Read(b.results[i].asset); err == nil {
-				inputs = append(inputs, modeladapter.Input{Data: data, MimeType: b.results[i].asset.MimeType})
-			}
+	made := append(slices.Clone(existing), first...)
+	for _, i := range details {
+		shape := slices.DeleteFunc(slices.Clone(made), func(j int) bool { return b.plans[j].Kind != domain.RefProduct })
+		if err := o.generateOne(ctx, b, i, o.inputsOf(b, shape)); err != nil {
+			return []error{err}
 		}
+		made = append(made, i)
 	}
-	o.notify(Progress{ShotID: shotID, Action: ActionReferencePack, Stage: StageGenerating, Message: "Keyframe を生成しています", TakesDone: len(first), TakesTotal: len(b.plans)})
+	identity := slices.DeleteFunc(made, func(i int) bool {
+		k := b.plans[i].Kind
+		return k != domain.RefCharacter && k != domain.RefProduct && k != domain.RefLocation
+	})
+	inputs := o.inputsOf(b, b.supplied.KeyframeOrder(b.plans, identity))
+	o.notify(Progress{ShotID: shotID, Action: ActionReferencePack, Stage: StageGenerating, Message: "Keyframe を生成しています", TakesDone: len(first) + len(details), TakesTotal: len(b.plans)})
 	for _, i := range keyframes {
 		if err := o.generateOne(ctx, b, i, inputs); err != nil {
 			failed = append(failed, err)
@@ -158,8 +163,19 @@ func (o *Orchestrator) generateImages(ctx context.Context, b *packBuild) []error
 	return failed
 }
 
+// inputsOf reads the images of the plans at indexes as model inputs; an unreadable one is left out.
+func (o *Orchestrator) inputsOf(b *packBuild, indexes []int) []modeladapter.Input {
+	var out []modeladapter.Input
+	for _, i := range indexes {
+		if data, err := o.files.Read(b.results[i].asset); err == nil {
+			out = append(out, modeladapter.Input{Data: data, MimeType: b.results[i].asset.MimeType})
+		}
+	}
+	return out
+}
+
 // generateOne makes the image of plan i: reserves its estimate, generates it, puts it on the
-// ledger and stores the file. extra are further model inputs (the references of the Keyframe).
+// ledger and stores the file. extra are further model inputs (the images it is made from).
 func (o *Orchestrator) generateOne(ctx context.Context, b *packBuild, i int, extra []modeladapter.Input) error {
 	p := b.plans[i]
 	projectID, shotID := b.ref.ProjectID, b.ref.Shot.ID
@@ -181,7 +197,7 @@ func (o *Orchestrator) generateOne(ctx context.Context, b *packBuild, i int, ext
 	}
 	defer release()
 	local, _, _ := env.Config.LocalModel(pick.Route.Primary.Model) // no workflow for a cloud model
-	out, err := o.adapter.GenerateImageVia(ctx, pick.Route, purpose, refslot.Request(p.Kind, local.Workflow, p.Prompt, b.ratio, inputs))
+	out, err := o.adapter.GenerateImageVia(ctx, pick.Route, purpose, refslot.Request(p, local.Workflow, b.ratio, inputs))
 	if err != nil {
 		return fmt.Errorf("%s: %w", p.Kind, err)
 	}
@@ -216,7 +232,7 @@ func (b *packBuild) assemblePack() repository.NewReferencePack {
 			continue
 		}
 		pack.References = append(pack.References, domain.Reference{
-			Kind: r.plan.Kind, Name: r.plan.Name, AssetID: r.asset.ID, Prompt: r.plan.Prompt, Model: r.output.Model, Use: r.use,
+			Kind: r.plan.Kind, Name: r.plan.Name, Sheet: r.plan.Sheet, AssetID: r.asset.ID, Prompt: r.plan.Prompt, Model: r.output.Model, Use: r.use,
 		})
 		pack.Assets = append(pack.Assets, r.asset)
 	}
