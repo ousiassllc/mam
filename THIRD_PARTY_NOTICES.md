@@ -12763,6 +12763,14 @@ Nefos Video のローカルランタイム管理（Issue #918）は、利用者�
 - GPT-SoVITS のライセンス（MIT）とソースコード: <https://github.com/RVC-Boss/GPT-SoVITS/tree/20250606v2pro>（ライセンス文は <https://github.com/RVC-Boss/GPT-SoVITS/blob/20250606v2pro/LICENSE>。取得するパッケージは <https://huggingface.co/lj1995/GPT-SoVITS-windows-package> のファイルで、SHA-256 と大きさを Nefos Video のカタログに固定して検証します）。
 - 統合パッケージには、GPT-SoVITS のコードのほかに、Python の実行環境・PyTorch・その他の多数のパッケージと、**学習済みモデルの重み**が入っています。**カタログに固定した重み・依存ファイルのライセンスは、下の「GPT-SoVITS と MuseTalk の重み・依存ファイル」の節の表に載せ、モデルマネージャーの画面にも表示します。パッケージに入っているそれ以外のもの（v3・v4 の重み、BigVGAN、v2Pro・sv のモデル、Python のパッケージ）は、ライセンスと商用利用の可否を調べていません（未確認）**。取得したものを再配布するときや商用に使うときは、取得した `localai\gpt-sovits\env` の中の各ライセンスと、重みの配布元（<https://huggingface.co/lj1995/GPT-SoVITS>）の記載を確認してください。
 
+### macOS（Apple Silicon）向けの wheel（準備中。まだ配布していない）
+
+Nefos Video は macOS では GPT-SoVITS をまだ自動導入せず、ここに挙げるものを配布も取得もしていません。対応の準備として、PyPI にソース配布しか無い次の 3 つを、公式のソース配布（版と SHA-256 を固定）から無改変で wheel にする手順（`.github/workflows/gptsovits-macos-wheels.yml`）を置いています（Issue #1080）。ライセンスは 2026-12-24 にソース配布の中身とメタデータで確認しました。
+
+- `pyopenjtalk 0.4.1`（<https://pypi.org/project/pyopenjtalk/0.4.1/>）: MIT License（Copyright (c) 2018 Ryuichi Yamamoto）。Open JTalk・hts_engine API（名古屋工業大学ほか）と MeCab（工藤拓、日本電信電話）のコードを含み、BSD 形式のライセンスに従います。同梱の音声モデル `mei_normal.htsvoice`（HTS Voice "Mei"、MMDAgent Project Team）は CC BY 3.0 です。
+- `jieba_fast 0.53`（<https://pypi.org/project/jieba_fast/0.53/>）: MIT License（配布物のメタデータの表記。Copyright (c) 2013 Sun Junyi）。
+- `jieba 0.42.1`（<https://pypi.org/project/jieba/0.42.1/>）: MIT License（配布物のメタデータの表記。Copyright (c) 2013 Sun Junyi）。
+
 ## MuseTalk 1.5（利用者が取得する別プログラム）
 
 Nefos Video のローカルランタイム管理（Issue #921）は、利用者の操作で MuseTalk 1.5（既存の動画と音声から口元を合わせた動画を作る。コードは GitHub の `TMElyralab/MuseTalk` のコミット `0a89dec45a0192b824e3cf4daf96c239440c5ed8`）の実行環境を、Nefos Video の実行ファイルと同じ場所の `localai\musetalk` ディレクトリに組み立て、別のプロセス（Nefos Video が同梱する薄い HTTP ラッパー `mam_musetalk_server.py`、`127.0.0.1` だけで待ち受け）として起動します。MuseTalk のコードは MIT ライセンスで、README に「The code of MuseTalk is released under the MIT License. There is no limitation for both academic and commercial usage.」「The trained model are available for any purpose, even commercially.」とあります。**Nefos Video のインストーラー・ポータブル版・リリースには MuseTalk・Python・下の Python パッケージ・PyTorch のバイトを一切含めません**。MuseTalk は Windows 向けの配布物を出していないため、Nefos Video は公式の手順（Python 3.10・PyTorch 2.0.1 + CUDA 11.8・mmcv 2.0.1・mmdet 3.1.0・mmpose 1.1.0 ほか）と同じ版を、次の公式の配布先から固定の URL と SHA-256 で取得して組み立てます（`pip` も `setup.py` も実行しません）。対応するのは Windows の x64 と NVIDIA の GPU（RTX 40 シリーズまで）だけです。
