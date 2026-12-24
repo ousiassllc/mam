@@ -25,7 +25,7 @@ templ Body(roleField, label, url string) {
 	<div class="relative flex flex-col gap-2 pr-8">
 		<span class="flex items-center gap-2">
 			<span class="min-w-5 rounded-sm bg-accent px-2 text-center text-xs leading-5 text-bone" data-gt-badge></span>
-			<span class="min-w-0 truncate text-ink" title={ label }>{ label }</span>
+			<span class="min-w-0 truncate text-ink" data-tooltip={ label } data-tooltip-clip>{ label }</span>
 		</span>
 		if url != "" {
 			@Player(url)
@@ -36,7 +36,7 @@ templ Body(roleField, label, url string) {
 			data-ripple
 			data-gt-remove
 			aria-label={ "取り除く: " + label }
-			title="取り除く"
+			data-tooltip="取り除く"
 		>
 			@atoms.Icon(atoms.IconClose, "size-icon-sm")
 		</button>

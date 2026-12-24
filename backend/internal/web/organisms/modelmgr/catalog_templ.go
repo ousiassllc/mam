@@ -266,7 +266,7 @@ func modelBadges(m Model) []modelcard.Badge {
 		out = append(out, modelcard.Badge{Tone: atoms.BadgeError, Label: "空きが足りません", Attrs: templ.Attributes{"data-testid": "mm-low-disk"}})
 	}
 	if m.PartialNote != "" {
-		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "一部未導入（任意ファイル）", Attrs: templ.Attributes{"data-testid": "mm-partial-badge", "title": m.PartialNote}})
+		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "一部未導入（任意ファイル）", Attrs: templ.Attributes{"data-testid": "mm-partial-badge", "data-tooltip": m.PartialNote}})
 	}
 	if m.PlatformWarning != "" {
 		out = append(out, modelcard.Badge{Tone: atoms.BadgeMuted, Label: "この PC は対象外の見込み", Attrs: templ.Attributes{"data-testid": "mm-platform-warning"}})

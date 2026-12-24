@@ -189,7 +189,7 @@ templ row(r Row, pinned, oob bool) {
 templ chip(c Chip) {
 	if c.Label != "" {
 		<span class="mt-1 block w-fit">
-			@atoms.BadgeWith(atoms.BadgeMuted, c.Label, templ.Attributes{"title": c.Title, "data-testid": "llm-chip"})
+			@atoms.BadgeWith(atoms.BadgeMuted, c.Label, templ.Attributes{"data-tooltip": c.Title, "data-testid": "llm-chip"})
 			<span class="sr-only">：{ c.Title }</span>
 		</span>
 	}

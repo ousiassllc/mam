@@ -17,7 +17,7 @@ templ Bar(d Data) {
 				type="submit"
 				class={ atoms.SmallButtonClass(atoms.ToneNeutral) + " gap-2" }
 				aria-label="選んだ結果を ZIP で保存"
-				title="選んだ結果を ZIP で保存（カードをタップで選ぶ）"
+				data-tooltip="選んだ結果を ZIP で保存"
 				disabled
 				data-gt-export-submit
 				data-ripple
@@ -30,7 +30,7 @@ templ Bar(d Data) {
 				type="button"
 				class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-ink hover:bg-accent-soft focus-visible:focus-ring"
 				aria-label="選択を解除"
-				title="選択を解除"
+				data-tooltip="選択を解除"
 				hidden
 				data-gt-select-clear
 				data-ripple
@@ -38,6 +38,7 @@ templ Bar(d Data) {
 			>
 				@atoms.Icon(atoms.IconClose, "size-icon-sm")
 			</button>
+			<span class="text-xs text-mute" data-gt-select-hint data-testid="gt-select-hint">カードをタップで選ぶ</span>
 		</form>
 		<form method="get" action={ templ.SafeURL(d.URL) } class="flex items-center gap-2" data-testid="gt-export-latest" hx-get={ d.URL } hx-target={ "#" + StatusID } hx-swap="innerHTML" hx-sync="this:drop">
 			if d.Model != "" {
@@ -51,12 +52,12 @@ templ Bar(d Data) {
 			}
 			<input type="hidden" name="commercial" value={ d.Commercial } data-gt-export-commercial/>
 			<label class="sr-only" for="gt-export-latest">新しい順に書き出す件数</label>
-			@atoms.Input(atoms.FieldMd, "w-20", templ.Attributes{"id": "gt-export-latest", "type": "number", "name": "latest", "min": "1", "max": "500", "value": "40", "inputmode": "numeric", "title": "新しい順に書き出す件数"})
+			@atoms.Input(atoms.FieldMd, "w-20", templ.Attributes{"id": "gt-export-latest", "type": "number", "name": "latest", "min": "1", "max": "500", "value": "40", "inputmode": "numeric", "data-tooltip": "新しい順に書き出す件数"})
 			<button
 				type="submit"
 				class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-ink hover:bg-accent-soft focus-visible:focus-ring"
 				aria-label="この絞り込みの新しい順 N 件を ZIP で保存"
-				title="この絞り込みの新しい順 N 件を ZIP で保存"
+				data-tooltip="この絞り込みの新しい順 N 件を ZIP で保存"
 				data-testid="gt-export-latest-submit"
 				data-ripple
 			>

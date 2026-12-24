@@ -89,13 +89,13 @@ func (f Facts) Badges() []Badge {
 		out = append(out, Badge{Tone: atoms.BadgeError, Label: "成人向け", Attrs: templ.Attributes{"data-testid": TestIDAdult}})
 	}
 	if f.ParamsLabel != "" {
-		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: f.ParamsLabel, Attrs: templ.Attributes{"data-testid": TestIDParams, "title": "パラメータ数"}})
+		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: f.ParamsLabel, Attrs: templ.Attributes{"data-testid": TestIDParams, "data-tooltip": "パラメータ数"}})
 	}
 	for _, m := range f.VideoModes {
-		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: strings.ToUpper(string(m)), Attrs: templ.Attributes{"data-testid": TestIDVideoMode, "title": "動画の種類: " + m.Label()}})
+		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: strings.ToUpper(string(m)), Attrs: templ.Attributes{"data-testid": TestIDVideoMode, "data-tooltip": "動画の種類: " + m.Label()}})
 	}
 	if f.VRAMMinGB > 0 {
-		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: "VRAM " + strconv.Itoa(f.VRAMMinGB) + "GB〜", Attrs: templ.Attributes{"data-testid": TestIDVRAM, "title": "動かすのに要る VRAM（最小）"}})
+		out = append(out, Badge{Tone: atoms.BadgeNeutral, Label: "VRAM " + strconv.Itoa(f.VRAMMinGB) + "GB〜", Attrs: templ.Attributes{"data-testid": TestIDVRAM, "data-tooltip": "動かすのに要る VRAM（最小）"}})
 	}
 	if f.Installed {
 		out = append(out, Badge{Tone: atoms.BadgeOK, Label: "導入済み", Attrs: templ.Attributes{"data-testid": TestIDInstalled}})

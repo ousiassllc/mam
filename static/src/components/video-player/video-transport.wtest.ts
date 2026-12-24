@@ -23,12 +23,12 @@ describe('mam-video-player: transport buttons', () => {
 
     for (const action of ACTIONS) {
       const b = button(el, action);
-      expect(b.title).to.not.equal('');
-      expect(b.title).to.equal(b.getAttribute('aria-label'));
+      expect(b.dataset.tooltip).to.not.equal('');
+      expect(b.dataset.tooltip).to.equal(b.getAttribute('aria-label'));
     }
-    expect(button(el, 'play').title).to.equal('再生');
-    expect(button(el, 'prev-frame').title).to.equal('1 コマ戻る');
-    expect(button(el, 'next-frame').title).to.equal('1 コマ進む');
+    expect(button(el, 'play').dataset.tooltip).to.equal('再生');
+    expect(button(el, 'prev-frame').dataset.tooltip).to.equal('1 コマ戻る');
+    expect(button(el, 'next-frame').dataset.tooltip).to.equal('1 コマ進む');
   });
 
   it('keeps the tooltip of the play button in step with its label while playing', async () => {
@@ -37,7 +37,7 @@ describe('mam-video-player: transport buttons', () => {
     await waitUntil(() => video.readyState >= 1, 'video metadata did not load', { timeout: 5000 });
     video.loop = true;
     await video.play();
-    await waitUntil(() => button(el, 'play').title === '一時停止', 'the tooltip did not follow the state');
+    await waitUntil(() => button(el, 'play').dataset.tooltip === '一時停止', 'the tooltip did not follow the state');
 
     expect(button(el, 'play').getAttribute('aria-label')).to.equal('一時停止');
     const shapes = ACTIONS.map((a) => button(el, a).querySelector('svg')!.innerHTML);

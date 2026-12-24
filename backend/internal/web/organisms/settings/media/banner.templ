@@ -73,7 +73,7 @@ templ chip(c Chip) {
 }
 
 templ chipBadge(c Chip) {
-	@atoms.BadgeWith(atoms.BadgeMuted, c.Label, templ.Attributes{"title": c.Title, "data-testid": "model-chip"})
+	@atoms.BadgeWith(atoms.BadgeMuted, c.Label, templ.Attributes{"data-tooltip": c.Title, "data-testid": "model-chip"})
 	<span class="sr-only">：{ c.Title }</span>
 }
 
