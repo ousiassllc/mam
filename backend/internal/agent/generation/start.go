@@ -130,7 +130,7 @@ func (o *Orchestrator) start(ctx context.Context, shotID string, action Action, 
 	if action == ActionCandidates {
 		strategy.Takes = PlannedTakes(domain.ModeOf(policy.Quality), policy.Effective(), strategy)
 	}
-	o.warnLowDisk(ctx, ref, strategy)
+	o.warnBeforeStart(ctx, ref, strategy)
 	return job, nil
 }
 

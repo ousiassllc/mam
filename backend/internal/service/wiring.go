@@ -26,6 +26,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
+	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 )
@@ -150,7 +151,7 @@ func (w *wiring) wirePlan() {
 	w.gate = genstage.New(genstage.Deps{Projects: w.c.projects, Plans: w.c.plans, Gens: w.r.gens, Policies: w.r.policies, Jobs: w.c.jobs, Repo: w.c.genApprovals, Chat: w.chat, Logger: w.logger})
 	w.c.pipeline = orchestrator.New(orchestrator.Deps{
 		Projects: w.c.projects, Plans: w.c.plans, ChatRepo: w.c.chat, Chat: w.chat, Jobs: d.Jobs, Gate: w.gate,
-		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger,
+		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger, MaxClip: modelroute.MaxClip(d.Models, w.r.policies),
 	})
 	d.Jobs.Register(domain.JobPlan, w.c.pipeline.Handle, true)
 }
@@ -253,7 +254,7 @@ func (w *wiring) wireEditor() {
 	// Without a Reasoning LLM the Editor Judge runs its deterministic checks alone.
 	w.editors = &EditorService{
 		core: w.c, editors: repository.NewEditorRepository(d.DB), shots: w.r.gens, generation: w.generations, policies: w.r.policies, takes: w.r.takes, locks: w.r.locks, chatSvc: w.chat, tools: d.Media,
-		judge: editor.NewJudge(d.LLM), brands: w.r.brands, judges: w.r.judges,
+		judge: editor.NewJudge(d.LLM), guard: judgeguard.New(d.DB, w.r.policies, modelroute.MaxClip(d.Models, w.r.policies)), brands: w.r.brands, judges: w.r.judges,
 		voices: repository.NewVoiceRepository(d.DB), cloner: d.Audio.Cloner, voiceRef: w.voiceRef, prefs: d.AudioSettings,
 	}
 	w.editors.resume = bgwork.NewWorker(w.logger, "editor resume", w.editors.resumeAll)

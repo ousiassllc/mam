@@ -129,11 +129,15 @@ func (s *ChatService) RequestApproval(ctx context.Context, projectID string, cp 
 	if !project.ConfirmationLevel.RequiresApproval(cp, project.CustomCheckpoints) {
 		return false, nil
 	}
-	card := domain.ChatMessage{
+	return true, s.RequireApproval(ctx, projectID, cp, summary, refID)
+}
+
+// RequireApproval posts the Approval card at every Confirmation Level: a decision the AI cannot make.
+func (s *ChatService) RequireApproval(ctx context.Context, projectID string, cp domain.Checkpoint, summary, refID string) error {
+	return s.postBlocking(ctx, projectID, domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindApproval, Content: summary,
 		RefType: cp.RefType(), RefID: refID, ApprovalStatus: domain.ApprovalPending,
-	}
-	return true, s.postBlocking(ctx, projectID, card)
+	})
 }
 
 // Supersede settles a generation approval card of v0.1.34 that is still pending, now that AUTO starts without asking (spec/spec.md §4.3): the system posts

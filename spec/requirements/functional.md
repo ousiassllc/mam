@@ -245,6 +245,12 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 
 **Editor → Reshoot Loop（F-19）**: 素材不足の指摘は追加 Shot（`kind`・挿入位置・長さ・狙い）を伴い、Editor Judge の判定は `need_shot` になる。1 回の Editor Judge が求める追加 Shot は最大 3 件（`MaxShotNeeds`）で、同じ挿入位置・同じ `kind` には 1 件に絞る（超えた分は追加 Shot を伴わない指摘として残る）。追加 Shot の長さは 1〜8 秒（`MinNeedSeconds`〜`MaxNeedSeconds`）で、指定が無ければ 2 秒（`DefaultNeedSeconds`）、1 秒未満は 1 秒にし、8 秒を超える指定は追加 Shot の要求にしない（指摘のみ残る）。Edit Timeline がすでに 200 クリップ（`MaxClips`）あるときは追加 Shot を求めない。`POST /edit-timelines/:id/request-additional-shot`（AUTO では判定に続いて自動）が Director に追加 Shot を作らせ、Selected Take が揃うと元の Shot の後にクリップとして足して EDITING へ戻る。要求の回数は Retry Policy の Max retries（Repair / Retake Loop と共通）で制限し、上限に達したら Escalation カードでユーザーに判断を求める。Edit Timeline は Branch ごとに独立した版として保持する。
 
+**尺とモデルの最長尺**:
+- Director は、Quality Policy の動画モデル（主・代替の長い方）が 1 回に作れる最長尺を受け取り、超える Shot は等分して別の Shot にする（音声の長さに合わせるモデルなど、最長尺が分からないときは制限しない）。Editor Judge の追加 Shot の長さも同じ上限に丸める。
+- 企画尺がモデルの最長尺を超える Shot を生成するときは、生成する長さをチャットで知らせる。
+- Editor Judge には各クリップの素材尺と延ばせる残りを渡し、素材尺を超える延長は指示しない。素材を使い切っても Brief の尺に 15% 以上足りないときは、`re_edit` ではなく追加 Shot の `need_shot` にする（素材尺が分からないクリップがあるときを除く）。
+- 同じ箇所（同じクリップ、または全体）の指摘で PASS 以外の判定が 3 回続いたら、指摘を受け入れて音声制作に進むかを Rough Cut の承認カードで利用者に尋ねる（確認レベルによらず出る。承認は AUDIO、修正依頼は EDITING）。`need_shot` は Retry Policy が次のラウンドを許さなくなってから尋ねる。
+
 ### 3.8 M3 の Audio Director（F-20）の範囲
 
 - **入力**: 最新の Edit Timeline（Scene ごとのクリップ数・長さから編集テンポ `fast`/`medium`/`slow`）、Scene Emotion（Reasoning LLM が Scene の脚本・目的・Shot の目的から判定。LLM 未設定時は規則で設計）、Production Template と Brief
@@ -319,3 +325,4 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | 1.59 | 2026-11-10 | F-24 に、全体設定（API キー・プロバイダー・モデルの導入・割り当て・LoRA・書き出し・キャラクターの参照）をチャットから確認カード付きで操作できることを足した（#1140。詳細は `spec/components/chat-settings-operations.md`）。1.58 の時点で F-24 の行には足したが、履歴の行が無かった | PR #1141 のレビュー指摘（#1140 の履歴の行の抜け） |
 | 1.60 | 2026-11-12 | F-03 の確認ポイントを、MODE × 確認レベル × 確認ポイント（脚本・生成の開始・Rough Cut・Final）の仕様表として `spec/spec.md` §4.4 に書いた（生成の承認は、どの MODE・確認レベルでも新しく出さない。予算上限・キャンセル・二重起動の防止・使えないモデルの検出は AUTO でも効く）。表はドメインのテストで固定した | Issue #1111・#1108: #1115 で実装した自動開始を、受け入れ条件の「仕様表」の形で明示するため。なお #1108 の関連 Issue #85 は、コードの回帰ではなく、仕様（改訂 1.14）が「AUTO の自動実行範囲は Scene/Shot 計画まで」へ書き換えられて閉じていたため、本線の生成の段が元から無かったことが原因 |
 | 1.61 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.62 | 2026-12-24 | §3.7 に「尺とモデルの最長尺」（Director の分割、素材尺を超えない Editor Judge、同じ指摘が続くときの承認カード、生成時の通知）を足した | Issue #1313: モデルの最長尺を超える企画で素材が足りず、実行できない `re_edit` が続いて EDITING から進めなかった |

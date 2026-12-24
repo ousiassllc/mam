@@ -142,6 +142,8 @@ Production Template の評価軸（優先度順）が与えられます。上位
      "need_shot": {"kind": "insert または reaction", "after_clip": 5, "objective": "足りない Shot で見せること", "duration_seconds": 1.5}}
   ]
 }
+各クリップには素材尺（生成された映像の長さ）と延ばせる残りを書きます。素材尺を超える使用区間の指示（延長、素材に無い範囲の利用、同じ部分の繰り返し）はしないでください。
+素材の残りが足りずに尺や見せ方を直せない場合は、延長ではなく need_shot にしてください。
 問題が無ければ verdict は pass、findings は空配列にします。need_shot を含む finding が 1 つでもあれば verdict は need_shot、編集で直せる問題だけなら re_edit です。
 clip_index と after_clip は 1 始まりで、after_clip は新しい Shot を入れる直前のクリップです。clip_index が全体に関わる指摘は 0 にします。`
 
@@ -218,18 +220,8 @@ func ruleFindings(in JudgeInput) []domain.EditorFinding {
 			out = append(out, domain.EditorFinding{ClipIndex: i + 1, Issue: fmt.Sprintf("%s の Take のファイルが見つかりません（アーカイブ済みの可能性があります）", label), Action: "Take を選び直して Rough Cut を作り直す"})
 		}
 	}
-	if want, ok := briefSeconds(in); ok {
-		got := in.Timeline.Duration()
-		if math.Abs(got-want) > want*DurationTolerance {
-			verb := "短く"
-			if got < want {
-				verb = "長く"
-			}
-			out = append(out, domain.EditorFinding{
-				Issue:  fmt.Sprintf("尺が %.1f 秒で、Brief の %.1f 秒から %.0f%% 以上外れています", got, want, DurationTolerance*100),
-				Action: fmt.Sprintf("クリップの長さを調整して全体を %.1f 秒に近づける（%.1f 秒分%sする）", want, math.Abs(want-got), verb),
-			})
-		}
+	if f, ok := durationFinding(in); ok {
+		out = append(out, f)
 	}
 	return out
 }
@@ -250,6 +242,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
+		sb.WriteString(sourceText(c))
 		if c.Kind == domain.ClipInsert || c.Kind == domain.ClipReaction {
 			fmt.Fprintf(&sb, " / 種類: %s", c.Kind)
 		}
