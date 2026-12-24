@@ -195,7 +195,7 @@ func (b fluxBackend) GenerateImage(ctx context.Context, apiModel string, req Ima
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch strings.ToLower(st.Status) {
+		switch strings.ToLower(seen(ctx, st.Status)) {
 		case "ready":
 			sample = st.Result.Sample
 			return true, nil

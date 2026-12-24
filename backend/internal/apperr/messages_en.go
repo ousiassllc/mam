@@ -89,8 +89,12 @@ var messagesEn = map[string]string{ //nolint:gosec // texts of errors (they say 
 	"local_llm_unreachable.cause":  "Cannot connect to the local server. The local LLM server (Ollama, LM Studio, llama.cpp server, ...) did not answer.",
 	"local_llm_unreachable.remedy": "Check that the server is running and that the base URL under \"Connect to another server\" on the Local LLM page of the model manager is right (Ollama: http://localhost:11434, LM Studio: http://localhost:1234). LM Studio needs its local server started (Start Server).",
 
-	"generation_time_limit.cause":  "The generation ran past the time limit (Max generation time).",
-	"generation_time_limit.remedy": "Raise the time limit in Settings or review the Policy.",
+	"generation_time_limit.cause":  "The generation reached the ceiling of Max generation time.",
+	"generation_time_limit.remedy": "Raise the ceiling in Settings, or leave it empty (no ceiling).",
+	"provider_stalled.cause":       "Progress stopped: the job of the provider stayed in one state for {after}, so it was given up.",
+	"provider_stalled.remedy":      "Check the job in the provider's console, then run it again. The job may go on at the provider and be billed.",
+	"provider_unresponsive.cause":  "No response: the provider's API did not answer for {after}, so the generation was given up.",
+	"provider_unresponsive.remedy": "Check the network and the provider's status, then run it again. The job may go on at the provider and be billed.",
 
 	"media_timeout.cause":  "The video / audio processing (ffmpeg) ran past its time limit.",
 	"media_timeout.remedy": "Check that the source file is not broken or too large and run it again.",

@@ -91,8 +91,12 @@ var messagesJa = map[string]string{ //nolint:gosec // texts of errors (they ment
 	"local_llm_unreachable.cause":  "ローカルサーバーに接続できません。ローカルの LLM サーバー（Ollama・LM Studio・llama.cpp server など）が応答しませんでした。",
 	"local_llm_unreachable.remedy": "サーバーが起動しているか、モデルマネージャーの「ローカル LLM」の「別のサーバーにつなぐ」のベース URL（Ollama は http://localhost:11434、LM Studio は http://localhost:1234）が合っているかを確かめてください。LM Studio はローカルサーバーを起動（Start Server）する必要があります。",
 
-	"generation_time_limit.cause":  "生成が制限時間（Max generation time）を超えました。",
-	"generation_time_limit.remedy": "設定画面で制限時間を延ばすか、ポリシーを見直してください。",
+	"generation_time_limit.cause":  "生成が制限時間（Max generation time の上限）に達しました。",
+	"generation_time_limit.remedy": "設定画面で制限時間を延ばすか、空欄（上限なし）にしてください。",
+	"provider_stalled.cause":       "外部の生成が{after}のあいだ同じ状態のまま進まなかったため打ち切りました。",
+	"provider_stalled.remedy":      "ベンダーの管理画面でジョブの状態を確かめてから、もう一度実行してください。ベンダー側ではジョブが続き、課金されることがあります。",
+	"provider_unresponsive.cause":  "外部の API が{after}のあいだ応答しなかったため打ち切りました。",
+	"provider_unresponsive.remedy": "ネットワークとベンダーの障害情報を確かめてから、もう一度実行してください。ベンダー側ではジョブが続き、課金されることがあります。",
 
 	"media_timeout.cause":  "動画・音声の処理（ffmpeg）が制限時間を超えました。",
 	"media_timeout.remedy": "素材ファイルが壊れていないか、大きすぎないかを確かめて、もう一度実行してください。",

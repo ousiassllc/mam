@@ -233,6 +233,9 @@ func (s *Service) execute(ctx context.Context, rec RunRecord, dir string, saved 
 	defer cancel()
 	ctx = live.WithOwner(ctx, rec.ID)
 	ctx = progress.With(ctx, func(u progress.Update) {
+		if u.Status != "" {
+			return // the Shot's "still running" note; a workflow run shows its own elapsed time
+		}
 		s.runs.set(rec.ID, u)
 		work.Progress(u.Percent, u.Message)
 	})

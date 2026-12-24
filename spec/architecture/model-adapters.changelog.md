@@ -117,3 +117,4 @@
 | 1.110 | 2026-11-15 | §3.1 の候補の条件に、音声ファイルを必須とするワークフロー（Wan 2.2 S2V 14B）は自動で選ばないことを足し、§4 に `VideoRequest.Audio`・`VideoCapabilities.AudioInput`・`direct` の拒否・ComfyUI への送り方（`.wav` / `.mp3`）を足した（音声を渡せるのは単発生成だけ） | Issue #1153 |
 | 1.111 | 2026-11-16 | §3.1 に「音声つきの Shot」を足した（`shot.shot_spec.audio` を持つ Shot は音声を取るモデルだけへ回り〔理由「音声を使えない」〕、Keyframe を参照画像として渡し、長さは音声の長さ。候補条件の入力の文言を更新）。§4 に `VideoCapabilities.AudioLength`・`audiolength.Apply`・`direct.Video` が音声の長さを読むこと・`modeladapter.Prepare` が `VideoJob.Audio` を渡す（`videocaps.CheckAudio`）ことを足し、音声の拡張子を `.wav`・`.mp3`・`.flac`・`.ogg`・`.m4a` に広げた。model-adapters-m3.md §13.1: 音声つきの Shot では Multi-model routing を使わない | Issue #1153 |
 | 1.112 | 2026-12-24 | `model-adapters-m3.md` に §14.13（中継プロバイダー fal.ai・Replicate・OpenRouter 経由の ElevenLabs TTS。対象の決定・単価・出典、キーの流用、非対応）を足し、§14.1・§14.10 の表に反映した | Issue #1297 |
+| 1.113 | 2026-12-24 | §9.3 に、生成の打ち切りを経過時間ではなく応答・状態の変化で判断する規則と、ベンダーへ取り消しを送らない決定を追加 | Issue #1301 |

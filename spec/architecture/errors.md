@@ -101,7 +101,7 @@ templ Box(p Props)
 | `facefusion_unavailable` | `unavailable` | FaceFusion を使えません。見つからないか、設定したパスが使えません。 | `/model-manager/companion#mm-facefusion`（#1106 で、設定の「FaceFusion」から移った。直し方の文は「モデルマネージャーの「付随ソフト」」で、入れ方の手順がそこにあることを言う） |
 | `ffmpeg_missing` | `unavailable` | ffmpeg と ffprobe が見つかりません。 | `/model-manager/companion#mm-ffmpeg`（#1106 で、設定の「ffmpeg」から移った。直し方の文は「モデルマネージャーの「付随ソフト」」） |
 | `forbidden` | `forbidden` | Brand / Safety Constraint などの制約に違反しています。 |  |
-| `generation_time_limit` | `upstream` | 生成が制限時間（Max generation time）を超えました。 | /settings |
+| `generation_time_limit` | `upstream` | 生成が制限時間（Max generation time の上限）に達しました。 | /settings |
 | `image_unavailable` | `unavailable` | ChatGPT サブスクリプションでの画像生成に使える Codex のモデルが見つかりませんでした（OpenAI が ChatGPT ログインで使えるモデルを入れ替えた可能性があります）。 | /settings/chatgpt |
 | `image_model_pinned` | `unavailable` | 画像生成のために固定した Codex のモデル（`Options.Driver`）を、ChatGPT のアカウントが受け付けませんでした。固定したモデルだけを使う設定なので、ほかのモデルは試していません。 |  |
 | `input_missing` | `validation` | このモデルが必ず使う入力（）が渡されていません。 |  |
@@ -126,6 +126,8 @@ templ Box(p Props)
 | `node_missing` | `unavailable` | ワークフローが使うカスタムノードが、ComfyUI にありません。 | /model-manager |
 | `not_found` | `not_found` | 対象が見つかりません。 |  |
 | `not_writable` | `unavailable` | 保存先のフォルダに書き込めません。 | /model-manager |
+| `provider_stalled` | `upstream` | 外部の生成が長いあいだ同じ状態のまま進まなかったため打ち切りました。 |  |
+| `provider_unresponsive` | `upstream` | 外部の API が一定時間応答しなかったため打ち切りました。 |  |
 | `rate_limited` | `rate_limited` | 相手のサービスの利用回数の上限（レート制限、HTTP 429）に達しました。 |  |
 | `remote_not_found` | `upstream` | 接続先に、呼び出した URL かモデルがありません（HTTP 404）。 | /settings/local-models<br>/model-manager |
 | `request_rejected` | `upstream` | 相手がリクエストを拒否しました。コンテンツポリシーに当たったか、入力や設定がそのモデルに合っていません。 |  |

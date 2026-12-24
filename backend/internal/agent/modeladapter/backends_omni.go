@@ -140,7 +140,7 @@ func (b geminiOmniBackend) finished(ctx context.Context, auth map[string]string,
 		if _, ok := out.video(); ok {
 			return true, nil
 		}
-		switch out.Status {
+		switch seen(ctx, out.Status) {
 		case "failed", "cancelled", "incomplete":
 			return false, b.failed("the video job ended with status " + out.Status)
 		case "completed", "":
@@ -196,7 +196,7 @@ func (b geminiOmniBackend) fetchVideo(ctx context.Context, auth map[string]strin
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch st.State {
+		switch seen(ctx, st.State) {
 		case "ACTIVE":
 			return true, nil
 		case "FAILED":

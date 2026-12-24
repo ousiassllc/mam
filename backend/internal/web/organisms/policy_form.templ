@@ -32,10 +32,11 @@ templ PolicyForm(d PolicyFormData) {
 			}
 		</div>
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			@numberField(d, "max_retries", "Max retries（1 Shot あたり）", "0", "10", intValue(d.Policy.Limits.MaxRetries), d.Effective.MaxRetries)
-			@numberField(d, "max_generation_seconds", "Max generation time（秒 / Take）", "10", "3600", intValue(d.Policy.Limits.MaxGenerationSeconds), int(d.Effective.MaxGenerationTime.Seconds()))
-			@numberField(d, "min_acceptance_score", "合格スコア（総合 0〜100）", "0", "100", intValue(d.Policy.Limits.MinAcceptanceScore), d.Effective.MinAcceptanceScore)
-			@numberField(d, "min_axis_score", "軸ごとの最低スコア（0〜100）", "0", "100", intValue(d.Policy.Limits.MinAxisScore), d.Effective.MinAxisScore)
+			@numberField(d, "max_retries", "Max retries（1 Shot あたり）", "0", "10", intValue(d.Policy.Limits.MaxRetries), intValue(&d.Effective.MaxRetries), "")
+			@numberField(d, "max_generation_seconds", "Max generation time（全体の上限・秒 / Take）", "3600", "86400", intValue(d.Policy.Limits.MaxGenerationSeconds), "上限なし",
+				"進んでいる生成は打ち切りません（進みが止まった・外部 API が応答しないときだけ打ち切ります）。これは暴走を止めるための上限です。")
+			@numberField(d, "min_acceptance_score", "合格スコア（総合 0〜100）", "0", "100", intValue(d.Policy.Limits.MinAcceptanceScore), intValue(&d.Effective.MinAcceptanceScore), "")
+			@numberField(d, "min_axis_score", "軸ごとの最低スコア（0〜100）", "0", "100", intValue(d.Policy.Limits.MinAxisScore), intValue(&d.Effective.MinAxisScore), "")
 		</div>
 		<div class="flex items-center gap-3">
 			@atoms.Button(atoms.TonePrimary, "保存", templ.Attributes{
@@ -48,7 +49,7 @@ templ PolicyForm(d PolicyFormData) {
 	</form>
 }
 
-templ numberField(d PolicyFormData, name, label, lo, hi, stored string, effective int) {
+templ numberField(d PolicyFormData, name, label, lo, hi, stored, placeholder, help string) {
 	<div>
 		<label for={ "policy-" + name } class="mb-1 block text-xs text-mute">{ label }</label>
 		@atoms.Input(atoms.FieldLg, "w-full", templ.Attributes{
@@ -60,8 +61,11 @@ templ numberField(d PolicyFormData, name, label, lo, hi, stored string, effectiv
 			"max":         hi,
 			"step":        "1",
 			"value":       fieldValue(d.Typed, name, stored),
-			"placeholder": intValue(&effective),
+			"placeholder": placeholder,
 		})
+		if help != "" {
+			<p class="mt-1 text-sm text-ink">{ help }</p>
+		}
 		if msg := d.Errors[name]; msg != "" {
 			<p class="mt-1 text-sm text-danger" role="alert">{ msg }</p>
 		}

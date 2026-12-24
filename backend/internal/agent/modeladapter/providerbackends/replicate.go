@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/viaprovider"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
@@ -86,7 +87,7 @@ func (b replicate) GenerateVideo(ctx context.Context, _ string, req modeladapter
 		if err := fetch(ctx, b.API, b.BaseURL()+"/predictions/"+url.PathEscape(created.ID), auth, &st); err != nil {
 			return false, err
 		}
-		switch st.Status {
+		switch liveness.Seen(ctx, st.Status) {
 		case "succeeded":
 			if videoURL = st.outputURL(); videoURL == "" {
 				return false, b.Empty("video")
