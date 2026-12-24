@@ -2,6 +2,7 @@ package notelist_test
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -44,6 +45,16 @@ func TestGroups_OnlyTheNoteActedOnIsDrawn(t *testing.T) {
 	// Without the ids of the page nothing can be kept: every note is drawn.
 	unknown := renderHTML(t, notelist.Groups(notelist.Data{BasePath: "/projects/p1/notes", Notes: notes, Only: "b"}))
 	assert.NotContains(t, unknown, "hx-preserve")
+}
+
+// The pin stays in effect, so it is a switch (#1220), in the add form and on every card; off still sends "false" by the hidden field before it.
+func TestView_PinIsASwitch(t *testing.T) {
+	notes := []domain.NoteView{{Note: domain.Note{ID: "a", Category: domain.NoteCategoryTone, Pinned: true}}}
+	html := renderHTML(t, notelist.View(notelist.Data{BasePath: "/projects/p1/notes", Notes: notes}))
+
+	const input = `<input type="hidden" name="pinned" value="false">\s*<input type="checkbox" role="switch"`
+	assert.Len(t, regexp.MustCompile(input+`(?: checked)? name="pinned" value="true"`).FindAllString(html, -1), 2)
+	assert.Len(t, regexp.MustCompile(input+` checked name="pinned" value="true"`).FindAllString(html, -1), 1, "only the pinned note's is on")
 }
 
 // Every note carries its id in a field that the actions include, so the server learns what the page has.
