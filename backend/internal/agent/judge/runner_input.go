@@ -25,6 +25,9 @@ func (r *Runner) input(ctx context.Context, ref repository.TakeRef) (Input, erro
 		return Input{}, err
 	}
 	in := Input{VideoPath: path, Spec: spec}
+	if r.Sound != nil {
+		in.Sound = r.Sound(ctx, ref.ProjectID, ref.SpecSnapshot, path)
+	}
 	if r.Policies != nil {
 		policy, err := r.Policies.Get(ctx, ref.ProjectID)
 		if err != nil {

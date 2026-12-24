@@ -12,7 +12,7 @@ import (
 
 // request builds the model call: instructions, the spec, then reference images and frames.
 func (j *Judge) request(in Input, clip Clip, metrics domain.JudgeMetrics) llm.Request {
-	req := llm.Request{System: systemPrompt, User: userPrompt(in, clip, metrics)}
+	req := llm.Request{System: systemPrompt, User: userPrompt(in, clip, metrics) + in.Sound.Prompt(), Audio: in.Sound.Clips()}
 	refs := in.References
 	if n := j.cfg.Frames.MaxReferenceImages; len(refs) > n {
 		refs = refs[:n]

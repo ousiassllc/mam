@@ -14,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/previewcache"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
+	"github.com/ousiassllc/mam/backend/internal/service/judgefeatures"
 )
 
 // core is what ProjectService and ChatService share.
@@ -40,7 +41,8 @@ type core struct {
 	// continuer answers the replies to Continue cards; set by New.
 	continuer *ContinueService
 	// notes keeps the production notes and settles the promotion cards; set by New.
-	notes *NoteService
+	notes   *NoteService
+	replans *judgefeatures.Replanner // the replan proposals (#1306); nil without a Reasoning LLM
 	// branches are the Branches of the Project (F-17).
 	branches *repository.BranchRepository
 	// brandTemplates are the Brand Templates a new Project or Episode can start from (F-23, M3).
@@ -54,7 +56,7 @@ type core struct {
 	answering sync.Map
 	// genApprovals reads the records of the generation approval cards of v0.1.34 (read-only).
 	genApprovals *genapprovalrepo.Repository
-	// takeActions decides which Takes may be repaired (domain.CheckRepair) or judged (domain.CheckJudge); set by New.
+	// takeActions decides which Takes may be repaired (takeaction.CheckRepair) or judged (takeaction.CheckJudge); set by New.
 	takeActions takeActions
 }
 

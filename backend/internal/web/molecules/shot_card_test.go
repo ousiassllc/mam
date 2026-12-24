@@ -81,7 +81,7 @@ func TestShotCard_StartButtonsAreLeftOutWhileTheShotIsBusy(t *testing.T) {
 }
 
 // The Repair button of a Take is drawn only for a Take the server accepts a Repair of (#336): the
-// service marks them (domain.CheckRepair: judged, not accepted, Shot not busy), the card does not
+// service marks them (takeaction.CheckRepair: judged, not accepted, Shot not busy), the card does not
 // decide it by itself.
 func TestShotCard_RepairButtonIsDrawnOnlyForRepairableTakes(t *testing.T) {
 	takes := []domain.Take{
@@ -96,7 +96,7 @@ func TestShotCard_RepairButtonIsDrawnOnlyForRepairableTakes(t *testing.T) {
 }
 
 // The Judge button of a Take is drawn only for a Take the server accepts a Judge run of (#438): the
-// service marks them (domain.CheckJudge), the card does not decide it by itself.
+// service marks them (takeaction.CheckJudge), the card does not decide it by itself.
 func TestShotCard_JudgeButtonIsDrawnOnlyForJudgeableTakes(t *testing.T) {
 	takes := []domain.Take{
 		{ID: "t1", ShotID: "s1", ModelName: "m", FilePath: "a.mp4", Status: domain.TakeCandidate},

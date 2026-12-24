@@ -86,6 +86,8 @@ type Deps struct {
 	// Shadow, when set, is asked the same question as the Repair Agent whenever the Repair Agent
 	// chooses. Its answer is only recorded.
 	Shadow Shadow
+	// Memory gives the past repairs of a Project that has the repair memory on ("" otherwise). Optional.
+	Memory func(ctx context.Context, projectID string) string
 	// Splicer, when set and Available if it says so (it needs ffmpeg, which can be set up while mam runs), splices a Partial Regeneration into its Take; without it one by time range is not available.
 	Splicer Splicer
 	// Judge judges the spliced Take. Required with Splicer.

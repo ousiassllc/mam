@@ -31,12 +31,12 @@ type ShotView struct {
 	Storyboard *domain.ShotStoryboard // nil when the Shot has no storyboard frame
 	Takes      []domain.Take
 	Selected   bool
-	// Repairable holds the Takes (by ID) whose Repair is accepted now (domain.CheckRepair).
+	// Repairable holds the Takes (by ID) whose Repair is accepted now (takeaction.CheckRepair).
 	Repairable map[string]bool
 	// Candidates is whether the card's 生成 starts Prompt Candidate Generation (the Quality Policy calls
 	// for it, generation.Orchestrator.UsesCandidates) instead of a single generation.
 	Candidates bool
-	// Judgeable holds the unjudged Takes (by ID) whose Judge run is accepted now (domain.CheckJudge).
+	// Judgeable holds the unjudged Takes (by ID) whose Judge run is accepted now (takeaction.CheckJudge).
 	Judgeable map[string]bool
 	// WaitLabel is what the Shot waits for while it is PLANNING with no Take (mainline.Wait.ShotLabel); "" when it does not wait.
 	WaitLabel string

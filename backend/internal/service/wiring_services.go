@@ -26,6 +26,7 @@ func (w *wiring) services() *Services {
 		Director:    w.director,
 		Policy:      w.policyService(),
 		Supplied:    suppliedphotos.New(d.DB, w.policyService().announce),
+		Features:    w.features(),
 		Judge:       w.judges,
 		Repair:      w.repairs,
 		Continue:    w.continues,

@@ -1,4 +1,4 @@
-package llm_test
+package jsontest_test
 
 import (
 	"context"

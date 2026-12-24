@@ -200,6 +200,8 @@ type shotContext struct {
 	// notes are the production notes the Prompt Planner is given (spec/spec.md §9.4).
 	notes []domain.NoteView
 	brand domain.BrandConstraints
+	// memory is what past repairs of the Project came to.
+	memory string
 	// images reads the images of the Project's References once for the run (decide and the clips share it).
 	images *refimage.Reader
 }
@@ -234,8 +236,16 @@ func (o *Orchestrator) loadShotContext(ctx context.Context, ref repository.ShotR
 	}
 	return shotContext{
 		policy: policy, brief: brief, world: world, previous: previousSpec(shots, ref.Shot.ID), references: ref.Shot.References(),
-		notes: notes, brand: brand, images: o.newImages(ref.ProjectID),
+		notes: notes, brand: brand, images: o.newImages(ref.ProjectID), memory: o.repairMemory(ctx, ref.ProjectID),
 	}, nil
+}
+
+// repairMemory is what past repairs of the Project came to; "" when the Project has the memory off.
+func (o *Orchestrator) repairMemory(ctx context.Context, projectID string) string {
+	if o.memory == nil {
+		return ""
+	}
+	return o.memory(ctx, projectID)
 }
 
 // brandConstraints are the Safety / Brand Constraints of the Project (none without a repository).
@@ -265,7 +275,7 @@ func (o *Orchestrator) shotNotes(ctx context.Context, ref repository.ShotRef, in
 func (c shotContext) plannerInput(ref repository.ShotRef, instruction string) promptplanner.Input {
 	return promptplanner.Input{
 		Brief: c.brief, Template: c.policy.Template, Scene: ref.Scene, Shot: ref.Shot,
-		Instruction: instruction, World: c.world, Previous: c.previous, References: c.references, Notes: c.notes, Brand: c.brand,
+		Instruction: instruction, World: c.world, Previous: c.previous, References: c.references, Notes: c.notes, Brand: c.brand, Memory: c.memory,
 	}
 }
 

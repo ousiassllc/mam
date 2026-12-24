@@ -801,6 +801,34 @@ Judge の Face / Character Identity 評価を補うローカル計測。Shot 間
 - **実行**: ローカル実行。顔画像は外部へ送信しない。YuNet / SFace と ONNX Runtime（purego、CGO なしの Go 単一バイナリ）は M1 で検証済み（`spec/architecture/model-adapters.md` §10.1）。残る確認は SFace の学習データの権利関係（同 §8）。Windows のインストーラーは ONNX Runtime の DLL を同梱しており数値評価が動く。DLL かモデルが無いとき（ポータブル版・モデル未配置）は定性評価にフォールバックする（`spec/requirements/non-functional.md` §1、`spec/architecture/model-adapters.md` §10.1）
 - **単発生成の「画像から似せる」への利用**: 生成した画像の顔と参考の顔のコサイン類似度を、LLM の似てる度に重み付きで混ぜられる（設定 `models.json` の `gentest.match_face`。既定は混ぜない。顔が取れないときは LLM の点だけ。`spec/architecture/gentest/prompt-match.md`）。この用途の閾値は上の Character 別の較正とは別で、固定の写し方（`floor` / `ceil`）を使う
 
+
+## 12.6 拡張機能の切り替え（Project ごと）
+
+次の 3 つは Project の設定画面「Judge と Repair の拡張」と MCP `set_judge_features` で切り替える。**どれも既定はオフ**で、オフの項目は Judge・Repair・Prompt Planner・World State の更新が何も変わらない。変更はスレッドに記録する。
+
+| 項目 | 内容 |
+|------|------|
+| 音声の評価 | §12.8 |
+| 後続カットの修正案 | §12.7 |
+| 修正履歴の再利用 | §13.1 |
+
+## 12.7 後続カットの再計画（Replan）
+
+Shot の採用 Take（`shot.selected_take_id`）が決まる・変わると、Take のフレーム（最大 8 枚）と Judge の指摘を、生成元の Shot Spec と突き合わせ、後続の Shot の前提（服装・持ち物・位置・起きた出来事・所要時間）が崩れていれば修正案を作る（Agent は `video_judge` のモデル割り当てを使う）。
+
+- 直せるのは Scene の目的、Shot の目的・尺・絵コンテ（説明・アクション・台詞・構図）・Shot Spec（`shot_objective` / `character` / `product` / `location` / `acting` / `camera` / `lighting` / `style`）。
+- **LOCK と MANUAL の項目は提案に含めない**（Story（Project）は台詞・目的・説明、Prompt は Shot 全体、Editing は尺、Camera / Acting / Dialogue / Lighting / Character Identity / Product Geometry は対応する項目）。Brand の LOCK 制約に反する値と、尺に合わない Shot Spec も含めない。
+- 修正案はチャットの承認カードで出す。Project は止めない。**承認するまで後続の Shot は変わらない**。「修正を依頼」は却下。
+- 承認時にもう一度 LOCK・MANUAL を確かめ、提案後に値が変わった項目・生成や Repair の最中の Shot・採用 Take が替わった提案は反映しない（反映しなかった項目は返答に出す）。
+- 1 つの採用 Take につき 1 回だけ確認する。機能をオンにする前に採用した Take は対象外。同じ Shot に新しい提案ができると古いカードは閉じる。作れなかったときはチャットに知らせ、同じ Take では繰り返さない。
+- State Extractor（§9.3）の入力は変えない（World State は今までどおり Shot Spec から推定する）。
+
+## 12.8 映像と音声の統合評価
+
+音声の評価がオンの Take では、動画の音声トラックを 16kHz モノラルの WAV にして、フレーム・Shot Spec・絵コンテの台詞と一緒に Reasoning LLM に渡し、`audio_visual_match`（効果音・BGM・ナレーション・声が映像とタイミング・雰囲気で合うか）と `audio_content`（Shot が求める内容が聞こえるか）の軸を足す。`lip_sync` も聞こえた内容で評価する。Final QC（F-26）の決定的な検査はそのまま。
+
+`metrics.audio` に結果を残す: `status`（`evaluated` / `no_track` / `unreadable` / `not_heard`）、`has_track`、`seconds`、`loudness_lufs`、`transcript`。`not_heard` は音声を受け取れないモデル（現状、音声を送るのは Google のモデルだけ）か、モデルが聞けなかったと答えた場合。`evaluated` 以外では音声の 2 軸の指摘は捨てる。音声が読めなくても Judge は失敗しない。
+
 ---
 
 # 13. Repair / Retake Loop
@@ -829,6 +857,10 @@ Judge
       ↓
 PASS
 ```
+
+## 13.1 修正履歴の記憶と再利用
+
+修正履歴の再利用（§12.6）がオンの Project では、`repair_action` と、それが作った Take の最新の Judge 結果を組にして「指摘の種類 × 戦略」ごとに直った回数・直らなかった回数と修復指示をまとめ（重大度 medium 以上、直近 200 件、最大 12 行）、次の Shot の Prompt Planner（生成・Repair の Spec 改訂）と Repair Agent の戦略選びに渡す。Take がまだ Judge されていない Repair は数えない。新しい表は持たない。
 
 ### Retry Policy
 

@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/web/middleware"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/settingsbody"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
 )
 
@@ -43,12 +44,12 @@ func SettingsPage(svc *service.PolicyService, brands *service.BrandService) gin.
 			pageError(c, err)
 			return
 		}
-		data := organisms.SettingsBodyData{
+		data := settingsbody.Data{
 			Policy: policyFormData(view.PolicyView, nil, nil, false), Cost: view.Cost, Storage: storagePanelData(view.Storage),
 			Brand: brandListData(brand), Templates: brandTemplatePanelData(templates),
 		}
 		if isHTMX(c) {
-			render(c, http.StatusOK, organisms.SettingsBody(data))
+			render(c, http.StatusOK, settingsbody.Body(data))
 			return
 		}
 		render(c, http.StatusOK, pages.SettingsPage(middleware.CSRFToken(c), data))

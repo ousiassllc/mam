@@ -93,6 +93,8 @@ type Deps struct {
 	Adapter   *modeladapter.Adapter
 	AssetsDir string       // the root of stored files (config.AssetsDir)
 	Media     *media.Tools // reads the frame rate of every Take for its card; nil: the cards have none
+	// Memory gives the past repairs of a Project that has the repair memory on ("" otherwise). Optional.
+	Memory func(ctx context.Context, projectID string) string
 	// Judge, when set, judges every Take as soon as it is made (AI Video Judge, F-13).
 	Judge Judger
 	// FreeBytes reports the free disk space at a path; it defaults to fsutil.FreeBytes.
@@ -121,6 +123,7 @@ type Orchestrator struct {
 	extractor *stateextractor.Extractor
 	files     assetfile.Store
 	judge     Judger
+	memory    func(ctx context.Context, projectID string) string
 	freeDisk  func(path string) (uint64, error)
 	notify    func(Progress)
 	logger    *slog.Logger
@@ -132,7 +135,7 @@ func New(d Deps) *Orchestrator {
 	o := &Orchestrator{
 		gens: d.Generations, projects: d.Projects, policies: d.Policies, assets: d.Assets, supplied: d.Supplied, repairs: d.Repairs, brands: d.Brands, chat: d.Chat, jobs: d.Jobs, adapter: d.Adapter,
 		planner: promptplanner.New(d.LLM), art: artdirector.New(d.LLM),
-		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, notify: d.Notify, logger: d.Logger,
+		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, memory: d.Memory, notify: d.Notify, logger: d.Logger,
 	}
 	if o.freeDisk == nil {
 		o.freeDisk = fsutil.FreeBytes
