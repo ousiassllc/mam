@@ -1,5 +1,5 @@
 // Package formstate checks the form states and panels of the guide's §4 "UI 部品（基本）" that Issues #1258 and #1264-#1268 brought in line: the disabled look of a
-// field (.5; a button is .4), the rule under the head row of a table, the --bone of a panel inside a card, and the checkbox. It is a package of its own because
+// field (.5; a button is .4), the rule under the head row of a table, the --bone of a panel inside a card, the checkbox and the switch. It is a package of its own because
 // the directory of the a11y checks is full (linterly).
 package formstate_test
 
@@ -123,6 +123,16 @@ func TestDisabledChatOption_SupportingTextTakesTheInk(t *testing.T) {
 	src := read(t, "backend", "internal", "web", "organisms", "gentest", "chat", "thread.templ")
 	assert.Regexp(t, `text-mute-on-soft group-disabled:text-ink in-data-answered:text-ink">\{ o\.Detail \}`, src)
 	assert.Regexp(t, `class="group flex [^"]*disabled:opacity-60`, src)
+}
+
+// In forced colours the switch names the system's: its focus ring is Highlight, and a disabled one that is on (GrayText track, Canvas thumb) is not the enabled one.
+func TestSwitch_ForcedColoursShowFocusAndDisabledOn(t *testing.T) {
+	_, forced, found := strings.Cut(read(t, "static", "src", "css", "switch.css"), "@media (forced-colors: active)")
+	require.True(t, found)
+	const sw = `input\[type="checkbox"\]\[role="switch"\]`
+	assert.Regexp(t, sw+`:focus-visible \{\s*outline-color: Highlight;`, forced)
+	assert.Regexp(t, sw+`:checked:disabled \{\s*background-color: GrayText;`, forced)
+	assert.Regexp(t, sw+`:checked:disabled::before \{\s*background-color: Canvas;`, forced)
 }
 
 // The checkbox is the guide's (§4 "フォーム": 18px, --r-sm, an outer edge of --mute) from one stylesheet that the page loads, and a high-contrast mode keeps the system's.

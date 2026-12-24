@@ -76,4 +76,18 @@ input[type="checkbox"][role="switch"]:disabled {
   input[type="checkbox"][role="switch"]:disabled::before {
     background-color: GrayText;
   }
+
+  /* A disabled switch that is on keeps its fill, so that it does not look like the enabled one. */
+  input[type="checkbox"][role="switch"]:checked:disabled {
+    background-color: GrayText;
+  }
+
+  input[type="checkbox"][role="switch"]:checked:disabled::before {
+    background-color: Canvas;
+  }
+
+  /* forced-color-adjust: none keeps the ring's author colour, so name the system's. */
+  input[type="checkbox"][role="switch"]:focus-visible {
+    outline-color: Highlight;
+  }
 }

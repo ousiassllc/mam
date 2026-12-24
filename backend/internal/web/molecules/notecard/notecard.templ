@@ -70,10 +70,9 @@ templ Card(n domain.NoteView) {
 						}
 					}
 				</label>
-				<label class="flex items-center gap-1 text-sm">
+				<label class="flex items-center gap-2 text-sm">
 					<input type="hidden" name="pinned" value="false"/>
-					@atoms.Choice("", templ.Attributes{
-						"type":    "checkbox",
+					@atoms.Switch("", templ.Attributes{
 						"name":    "pinned",
 						"value":   "true",
 						"checked": n.Pinned,
