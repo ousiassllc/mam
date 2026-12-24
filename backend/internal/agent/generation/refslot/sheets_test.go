@@ -29,20 +29,23 @@ func TestReferencePack_DetailSheetIsDrawnFromTheShapeSheet(t *testing.T) {
 	assert.Len(t, detail.Options.Refs, 1)
 }
 
-func TestFresh_KeepsTheWorldStateImagesAndMakesTheEndFrameAgain(t *testing.T) {
+func TestFresh_KeepsTheWorldStateImagesAndTheUsersStartFrame(t *testing.T) {
 	face := artdirector.Plan{Kind: domain.RefCharacter, Name: "Mio"}
 	set := refslot.Set{
 		World:  domain.WorldContext{Characters: []domain.WorldCharacter{{Name: "Mio", FaceReferenceAssetID: "face"}}},
-		Pinned: []domain.Reference{{Kind: domain.RefEndFrame, AssetID: "end"}, {Kind: domain.RefStyle, AssetID: "style", LibraryItem: "item"}},
+		Pinned: []domain.Reference{{Kind: domain.RefKeyframe, AssetID: "start", LibraryItem: "item"}},
 	}
+	start := []artdirector.Plan{{Kind: domain.RefKeyframe}}
+	_, found := set.Resolve(context.Background(), anyAsset{}, "p", start)
+	assert.Empty(t, found[0].Asset.ID, "a plain rebuild makes the start frame anew")
 
 	set.Fresh()
 
 	_, asset, ok := set.Reuse(context.Background(), anyAsset{}, "p", face)
 	require.True(t, ok, "a rebuild does not redraw the face the user assigned")
 	assert.Equal(t, "face", asset.ID)
-	require.Len(t, set.Pinned, 1)
-	assert.Equal(t, "style", set.Pinned[0].AssetID)
+	_, found = set.Resolve(context.Background(), anyAsset{}, "p", start)
+	assert.Equal(t, "start", found[0].Asset.ID)
 }
 
 func TestResolve_ReusesTheGeometryAndLabelSlotsAndNeverRedrawsTheSuppliedPhoto(t *testing.T) {

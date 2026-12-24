@@ -115,6 +115,9 @@ func TestFrames_TheEndFrameIsTheNextShotsStartFrameAndCanBeRemoved(t *testing.T)
 	assert.Contains(t, rec.Body.String(), "終了フレームを外す")
 	assert.Equal(t, "key2", a.frame(0, frames.End))
 	assert.Equal(t, "key1", a.frame(0, frames.Start))
+	var chosen bool
+	require.NoError(t, a.db.Reader().QueryRow(`SELECT COUNT(*) FROM shot, json_each(shot.shot_spec, '$.references') r WHERE shot.id = ? AND r.value ->> 'chosen' = 1`, a.shots[0]).Scan(&chosen))
+	assert.True(t, chosen, "the user's pick: a reference rebuild keeps it")
 
 	rec = a.htmx(http.MethodDelete, end, nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

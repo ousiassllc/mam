@@ -9,13 +9,14 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refgate"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/frames"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
 // generateReviewed is generateOne under the quality gate (refgate): a rejected image is made again with a
 // correction and the supplied photo as input, and in the end the supplied photo takes its place.
 func (o *Orchestrator) generateReviewed(ctx context.Context, b *packbuild.Build, i int, extra []modeladapter.Input) error {
-	subject, photo, ok := refgate.SubjectOf(b.Supplied, b.Plans[i], decision.Scope{ProjectID: b.Ref.ProjectID, ShotID: b.Ref.Shot.ID})
+	subject, photo, ok := refgate.SubjectOf(b.ProductPhotos(i), b.Plans[i].Kind, decision.Scope{ProjectID: b.Ref.ProjectID, ShotID: b.Ref.Shot.ID})
 	if !ok {
 		return o.generateOne(ctx, b, i, extra)
 	}
@@ -48,10 +49,19 @@ func (o *Orchestrator) generateReviewed(ctx context.Context, b *packbuild.Build,
 	return nil
 }
 
-// rebuildReferences makes the Reference Pack of the Shot again (Repair "reference_rebuild") and reads the Shot anew.
+// rebuildReferences makes the Reference Pack of the Shot again (Repair "reference_rebuild") and reads the Shot anew. An
+// end frame the user did not choose is made again from the new start frame; the Pack holds the old one until then.
 func (o *Orchestrator) rebuildReferences(ctx context.Context, ref repository.ShotRef) (repository.ShotRef, error) {
+	end, had := frames.Find(ref.Shot.References(), frames.End)
 	if _, err := o.buildReferencePack(ctx, ref, true); err != nil {
 		return ref, err
+	}
+	next, err := o.gens.GetShot(ctx, ref.Shot.ID)
+	if err != nil || !had || end.Chosen || end.LibraryItem != "" {
+		return next, err
+	}
+	if _, err := o.buildFrame(ctx, next, frames.End); err != nil {
+		return next, err
 	}
 	return o.gens.GetShot(ctx, ref.Shot.ID)
 }

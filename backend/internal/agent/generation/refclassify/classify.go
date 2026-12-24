@@ -14,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refgate"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
+	"github.com/ousiassllc/mam/backend/internal/agent/imagematch"
 )
 
 // Classes of a supplied image.
@@ -53,7 +54,8 @@ func (c *Classifier) Apply(ctx context.Context, d refgate.Decider, logger *slog.
 			continue
 		}
 		asked = append(asked, p.AssetID)
-		req.Images = append(req.Images, decision.Image{MimeType: p.Input.MimeType, Data: p.Input.Data})
+		mime, data := imagematch.Fit(p.Input.MimeType, p.Input.Data)
+		req.Images = append(req.Images, decision.Image{MimeType: mime, Data: data})
 		n := strconv.Itoa(len(asked))
 		req.Questions["image_"+n] = decision.Question{Type: decision.TypeChoice, Instructions: "What is image number " + n + " (counting from 1)?", Criteria: criteria}
 	}

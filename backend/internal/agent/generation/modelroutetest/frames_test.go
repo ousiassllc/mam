@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute/routetest"
@@ -126,6 +127,24 @@ func TestFrames_AnEndFrameIsGivenAsLastFrameAndRecorded(t *testing.T) {
 	kept, ok := frames.Find(r.shot(t).Shot.References(), frames.End)
 	require.True(t, ok)
 	assert.Equal(t, end.AssetID, kept.AssetID)
+}
+
+// Repair's "reference_rebuild" keeps the Shot's end frame: the one the pipeline made is made again from the new start frame.
+func TestFrames_AReferenceRebuildMakesTheEndFrameAgain(t *testing.T) {
+	r := newFrameRig(t)
+	require.NoError(t, r.runPack(t))
+	r.makeFrame(t, frames.End)
+	require.NoError(t, r.runGenerate(t))
+	old, ok := frames.Find(r.shot(t).Shot.References(), frames.End)
+	require.True(t, ok)
+
+	_, err := r.orch.Regenerate(context.Background(), r.shot(t), generation.Regeneration{Action: domain.RepairReferenceRebuild})
+	require.NoError(t, err)
+
+	end, ok := frames.Find(r.shot(t).Shot.References(), frames.End)
+	require.True(t, ok)
+	assert.NotEqual(t, old.AssetID, end.AssetID)
+	assert.NotNil(t, r.log.requests[len(r.log.requests)-1].LastFrame)
 }
 
 func TestFrames_AFailOverToAModelWithoutALastFrameUsesTheFirstFrameOnly(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refimage"
+	"github.com/ousiassllc/mam/backend/internal/agent/imagematch"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -44,6 +45,7 @@ type Set struct {
 	// Pinned are the references of the Shot a rebuild keeps: the ones taken from the Reference Library, and its end frame.
 	Pinned []domain.Reference
 	World  domain.WorldContext
+	fresh  bool // Fresh
 }
 
 // Load reads the supplied photos of ids and their mode. A Project without supplied photos is not asked for a mode.
@@ -76,11 +78,9 @@ func Load(ctx context.Context, store Store, images *refimage.Reader, projectID s
 	return s, nil
 }
 
-// Fresh makes the set make again the end frame an earlier build made. What the client supplied, the user pinned from the
-// Library or assigned to the World State (a LOCKed identity, shape or label included) stays.
-func (s *Set) Fresh() {
-	s.Pinned = slices.DeleteFunc(s.Pinned, func(r domain.Reference) bool { return r.LibraryItem == "" })
-}
+// Fresh is a rebuild of the references themselves (Repair): a start frame the user took from the Library is not made anew
+// either. What the client supplied, the user pinned or assigned to the World State stays in every build.
+func (s *Set) Fresh() { s.fresh = true }
 
 // role names the World State slots that hold the asset.
 func role(id string, w domain.WorldContext) string {
@@ -112,20 +112,39 @@ func (s Set) Images() []llm.Image {
 		if p.Role != "" {
 			caption += " (" + p.Role + ")"
 		}
-		out = append(out, llm.Image{MimeType: p.Input.MimeType, Data: p.Input.Data, Caption: caption})
+		mime, data := imagematch.Fit(p.Input.MimeType, p.Input.Data)
+		out = append(out, llm.Image{MimeType: mime, Data: data, Caption: caption})
 	}
 	return out
 }
 
 // sourcePhoto is the index of the supplied photo the plan names (the first one when it names none), or -1 when there is none.
-func (s Set) sourcePhoto(p artdirector.Plan) int {
-	if !p.UseUploaded || len(s.Photos) == 0 {
+func (s Set) sourcePhoto(p artdirector.Plan) int { return s.sourceIndex(p.UseUploaded, p.SourceImage) }
+
+func (s Set) sourceIndex(useUploaded bool, sourceImage int) int {
+	if !useUploaded || len(s.Photos) == 0 {
 		return -1
 	}
-	if p.SourceImage >= 1 && p.SourceImage <= len(s.Photos) {
-		return p.SourceImage - 1
+	if sourceImage >= 1 && sourceImage <= len(s.Photos) {
+		return sourceImage - 1
 	}
 	return 0
+}
+
+// Source is the supplied photo a plan with these fields is made from; false when it is not made from one.
+func (s Set) Source(useUploaded bool, sourceImage int) (Photo, bool) {
+	if i := s.sourceIndex(useUploaded, sourceImage); i >= 0 {
+		return s.Photos[i], true
+	}
+	return Photo{}, false
+}
+
+// Photo is the supplied photo with the asset ID.
+func (s Set) Photo(assetID string) (Photo, bool) {
+	if i := slices.IndexFunc(s.Photos, func(p Photo) bool { return p.AssetID == assetID }); i >= 0 {
+		return s.Photos[i], true
+	}
+	return Photo{}, false
 }
 
 // Reuse is the image that already exists for the planned reference, so that it is not generated again. In order: the image pinned

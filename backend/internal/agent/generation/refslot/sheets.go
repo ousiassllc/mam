@@ -27,7 +27,7 @@ func (s Set) Resolve(ctx context.Context, assets refimage.Assets, projectID stri
 	)
 	for _, p := range plans {
 		var e Existing
-		if p.Kind != domain.RefKeyframe {
+		if p.Kind != domain.RefKeyframe || s.fresh {
 			if r, a, ok := s.Reuse(ctx, assets, projectID, p); ok {
 				e = Existing{Ref: r, Asset: a}
 			}

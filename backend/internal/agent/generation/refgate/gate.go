@@ -68,7 +68,7 @@ type verdict struct {
 
 func review(ctx context.Context, d Decider, s Subject, img decision.Image, logger *slog.Logger) verdict {
 	res, err := d.Decide(ctx, decision.RoleReferenceGate, decision.Request{
-		Scope: s.Scope, Images: append(slices.Clone(s.Photos), img), Questions: question(),
+		Scope: s.Scope, Images: append(slices.Clone(s.Photos), fitted(img.MimeType, img.Data)), Questions: question(),
 	})
 	if err != nil {
 		if !errors.Is(err, decision.ErrNotConfigured) {
