@@ -65,3 +65,16 @@ func TestCheck_ATimelineSavedBeforeTextElementsIsCheckedAsBefore(t *testing.T) {
 
 	assert.Empty(t, finalqc.Check(in))
 }
+
+func TestCheck_BrandTextsSplitAcrossLinesAreMatched(t *testing.T) {
+	in := screenInput(t, 1080, 1920, domain.EditClip{Texts: append([]textel.Element{
+		{Text: "絶対 \n痩せる"}, {Text: "no\nrisk"}, {Text: "効果には\n個人差があります"},
+	}, endTexts...)})
+	in.Brand = domain.BrandConstraints{
+		{Type: domain.BrandForbidden, Level: domain.EnforceLock, Text: "絶対痩せる"},
+		{Type: domain.BrandForbidden, Level: domain.EnforceLock, Text: "no risk"},
+		{Type: domain.BrandDisclaimer, Level: domain.EnforceLock, Text: "効果には個人差があります"},
+	}
+
+	assert.Equal(t, []string{"brand_forbidden", "brand_forbidden"}, checks(finalqc.Check(in)))
+}

@@ -139,6 +139,9 @@ func (e Env) Video(q domain.QualityPolicy, vn VideoNeed) (VideoPick, error) {
 	}
 	problems, usable := e.problems(pair)
 	if usable {
+		if vn.Shot && !e.check(route.Fallback.Model).Available { // no Shot is moved to an alternative that cannot be used (the Adapter could not fail over to it either)
+			pick.Route.Fallback = route.Primary
+		}
 		if len(blocked) > 0 { // the other model of the route alone
 			t := route.Primary
 			if t.Model != pair[0] {

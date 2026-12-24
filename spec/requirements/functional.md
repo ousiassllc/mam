@@ -246,7 +246,7 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 **Editor → Reshoot Loop（F-19）**: 素材不足の指摘は追加 Shot（`kind`・挿入位置・長さ・狙い）を伴い、Editor Judge の判定は `need_shot` になる。1 回の Editor Judge が求める追加 Shot は最大 3 件（`MaxShotNeeds`）で、同じ挿入位置・同じ `kind` には 1 件に絞る（超えた分は追加 Shot を伴わない指摘として残る）。追加 Shot の長さは 1〜8 秒（`MinNeedSeconds`〜`MaxNeedSeconds`）で、指定が無ければ 2 秒（`DefaultNeedSeconds`）、1 秒未満は 1 秒にし、8 秒を超える指定は追加 Shot の要求にしない（指摘のみ残る）。Edit Timeline がすでに 200 クリップ（`MaxClips`）あるときは追加 Shot を求めない。`POST /edit-timelines/:id/request-additional-shot`（AUTO では判定に続いて自動）が Director に追加 Shot を作らせ、Selected Take が揃うと元の Shot の後にクリップとして足して EDITING へ戻る。要求の回数は Retry Policy の Max retries（Repair / Retake Loop と共通）で制限し、上限に達したら Escalation カードでユーザーに判断を求める。Edit Timeline は Branch ごとに独立した版として保持する。
 
 **尺とモデルの最長尺**:
-- Director は、Quality Policy の動画モデル（主・代替の長い方）が 1 回に作れる最長尺を受け取り、超える Shot は等分して別の Shot にする（音声の長さに合わせるモデルなど、最長尺が分からないときは制限しない）。Editor Judge の追加 Shot の長さも同じ上限に丸める。
+- Director は、Quality Policy の動画モデル（主・代替の長い方。片方が今使えないときは使える方だけ）が 1 回に作れる最長尺を受け取り、超える Shot は等分して別の Shot にする（音声の長さに合わせるモデルなど、最長尺が分からないときは制限しない）。Editor Judge の追加 Shot の長さも同じ上限に丸める。
 - 企画尺がモデルの最長尺を超える Shot を生成するときは、生成する長さをチャットで知らせる。
 - Editor Judge には各クリップの素材尺と延ばせる残りを渡し、素材尺を超える延長は指示しない。素材を使い切っても Brief の尺に 15% 以上足りないときは、`re_edit` ではなく追加 Shot の `need_shot` にする（素材尺が分からないクリップがあるときを除く）。
 - 同じ箇所（同じクリップ、または全体）の指摘で PASS 以外の判定が 3 回続いたら、指摘を受け入れて音声制作に進むかを Rough Cut の承認カードで利用者に尋ねる（確認レベルによらず出る。承認は AUDIO、修正依頼は EDITING）。`need_shot` は Retry Policy が次のラウンドを許さなくなってから尋ねる。
@@ -256,7 +256,7 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 - **指定**: Brief の「必須テキスト」（1 行に `役割: 文言`、8 件まで、各 60 文字まで。役割は `PR表記`・`商品名`・`価格`・`CTA`・`テロップ`）。チャットの発言に同じ形の行があれば読み取る（テロップは追加、ほかの役割は新しい文言に置き換える）。商品パッケージに元から印刷されている文字は対象外で、支給写真・Product 参照のとおりに再現する。
 - **生成側**: Storyboard は文字を絵の説明に書かず、どの Shot で見せるかだけを `texts` に持つ（文言は Brief のものに限る）。Prompt Planner と Art Director は、回答に混ざった引用の日本語と必須の文言（必須の免責表記を含む）を取り除いてから英語の検査をする。すべての画像・動画の生成プロンプトに「文字を描かない（商品に印刷された文字は除く）」を付け、動画と Keyframe には「上下の端に被写体の要点を置かない」も付ける。
 - **編集側**: Rough Cut が、PR 表記を全クリップ、ほかは Storyboard が指定した Shot のクリップ（指定が無ければ最後のクリップ）の安全領域に重ねる。Editing が MANUAL / LOCK のクリップは変えない。
-- **Final QC**: 必須の文言が画面（字幕・テキスト要素）に無い（PR 表記は欠けるクリップがある）、テキスト要素が安全領域に収まらない、のいずれかは FAIL（EDITING へ戻す）。Brand の禁止表現・必須の免責表記は、字幕とテキスト要素も対象にする。
+- **Final QC**: 必須の文言が画面（字幕・テキスト要素）に無い（PR 表記は欠けるクリップがある）、テキスト要素が安全領域に収まらない、のいずれかは FAIL（EDITING へ戻す）。Brand の禁止表現・必須の免責表記は、字幕とテキスト要素も対象にする。改行のある文字は、改行を空白にした形と詰めた形の両方で照合する。
 
 ### 3.8 M3 の Audio Director（F-20）の範囲
 
@@ -335,3 +335,4 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | 1.62 | 2026-12-24 | §3.7 に「尺とモデルの最長尺」（Director の分割、素材尺を超えない Editor Judge、同じ指摘が続くときの承認カード、生成時の通知）を足した | Issue #1313: モデルの最長尺を超える企画で素材が足りず、実行できない `re_edit` が続いて EDITING から進めなかった |
 | 1.63 | 2026-12-24 | Caption にテキスト要素（位置・揃え・表示時間・役割・複数・改行）と Windows のフォントを追記 | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
 | 1.64 | 2026-12-25 | §3.7 に必須テキスト要素（指定・生成側の制約・Rough Cut の自動配置・Final QC）を追加 | Issue #1310 |
+| 1.65 | 2026-12-25 | §3.7: 改行のある画面の文字の Brand 照合と、使えない代替モデルを最長尺・入れ替えに数えないことを追記 | Issue #1310・#1313 のレビュー指摘 |

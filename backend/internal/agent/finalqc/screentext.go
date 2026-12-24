@@ -39,15 +39,26 @@ func screenFindings(in Input) []domain.QCFinding {
 	return out
 }
 
-// screenTexts are the captions and text elements of the clips.
+// screenTexts are the captions and text elements of the clips, for the Brand checks. A text with line breaks is given twice: as it
+// is (a break separates words, as in English) and with its lines joined (a break splits a word, as in Japanese).
 func screenTexts(tl domain.EditTimeline) []string {
 	var out []string
+	add := func(text string) {
+		out = append(out, text)
+		if strings.Contains(text, "\n") {
+			lines := strings.Split(text, "\n")
+			for i := range lines {
+				lines[i] = strings.TrimSpace(lines[i])
+			}
+			out = append(out, strings.Join(lines, ""))
+		}
+	}
 	for _, c := range tl.Clips {
 		if c.Caption != "" {
-			out = append(out, c.Caption)
+			add(c.Caption)
 		}
 		for _, e := range c.Texts {
-			out = append(out, e.Text)
+			add(e.Text)
 		}
 	}
 	return out
