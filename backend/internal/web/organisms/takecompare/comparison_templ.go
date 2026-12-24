@@ -2,7 +2,9 @@
 
 // templ: version: v0.3.1118
 
-package organisms
+// Package takecompare draws the Take comparison of a Shot (GET /shots/:id/takes).
+
+package takecompare
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
@@ -15,17 +17,17 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
-// TakeComparisonData is the Take comparison of a Shot (GET /shots/:id/takes).
-type TakeComparisonData struct {
+// Data is the Take comparison of a Shot (GET /shots/:id/takes).
+type Data struct {
 	Project domain.Project
 	Shot    shotref.Ref
 }
 
 func takesAPIURL(shotID string) string { return paths.APIShot(shotID, "takes") }
 
-// TakeComparison hosts mam-take-comparator: the score table of the Takes of the Shot and the
+// Comparison hosts mam-take-comparator: the score table of the Takes of the Shot and the
 // selection of the parts to join. The component loads the Takes from the JSON API.
-func TakeComparison(d TakeComparisonData) templ.Component {
+func Comparison(d Data) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -49,7 +51,7 @@ func TakeComparison(d TakeComparisonData) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(d.Shot.Label() + " の Take 比較")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/take_comparison.templ`, Line: 21, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/takecompare/comparison.templ`, Line: 22, Col: 73}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -62,13 +64,26 @@ func TakeComparison(d TakeComparisonData) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(takesAPIURL(d.Shot.Shot.ID)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/take_comparison.templ`, Line: 25, Col: 60}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/takecompare/comparison.templ`, Line: 26, Col: 60}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"></mam-take-comparator></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"></mam-take-comparator><div hx-get=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(paths.Shot(d.Shot.Shot.ID, "promotion")).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/takecompare/comparison.templ`, Line: 27, Col: 55}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" hx-trigger=\"load\" hx-target=\"this\" hx-swap=\"outerHTML\"></div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

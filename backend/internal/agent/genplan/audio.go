@@ -5,6 +5,7 @@ import (
 	"maps"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/draftplan"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -30,6 +31,7 @@ var errNoAudioRoute = errors.New("genplan: the plan cannot choose the model of a
 // sound is read when the generation starts, and a model of a sound has no price per length of its own that the plan could miss (a model on this PC is free).
 func (b Builder) strategy(cfg modeladapter.Config, policy domain.ProjectPolicy, shot domain.Shot, forced domain.ModelName) (generation.Strategy, error) {
 	if shotaudio.ID(shot.ShotSpec) == "" {
+		cfg, _ = draftplan.Apply(cfg, policy, forced)
 		return generation.DecideWithModel(cfg, policy.Quality, shot.Duration, repository.Budget{}, forced)
 	}
 	if b.Env == nil {
@@ -41,5 +43,6 @@ func (b Builder) strategy(cfg modeladapter.Config, policy domain.ProjectPolicy, 
 	}
 	cfg.Policies = maps.Clone(cfg.Policies)
 	cfg.Policies[policy.Quality] = pick.Route
+	cfg, _ = draftplan.Apply(cfg, policy, forced)
 	return generation.DecideWithModel(cfg, policy.Quality, shot.Duration, repository.Budget{}, forced)
 }

@@ -24,10 +24,10 @@ func (r *PolicyRepository) Get(ctx context.Context, projectID string) (domain.Pr
 		retries, seconds, acceptance, axisMin sql.NullInt64
 	)
 	err := r.db.Reader().QueryRowContext(ctx,
-		`SELECT p.production_template, p.quality_policy, p.project_budget_ceiling, p.shot_budget_ceiling,
+		`SELECT p.production_template, p.quality_policy, p.project_budget_ceiling, p.shot_budget_ceiling, p.draft_generation,
 		        pp.max_retries, pp.max_generation_seconds, pp.min_acceptance_score, pp.min_axis_score
 		 FROM project p LEFT JOIN project_policy pp ON pp.project_id = p.id WHERE p.id = ?`, projectID).
-		Scan(&p.Template, &p.Quality, &projectCap, &shotCap, &retries, &seconds, &acceptance, &axisMin)
+		Scan(&p.Template, &p.Quality, &projectCap, &shotCap, &p.Draft, &retries, &seconds, &acceptance, &axisMin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.ProjectPolicy{}, ErrNotFound
 	}

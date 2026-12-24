@@ -109,3 +109,4 @@
 | 1.102 | 2026-12-24 | `edit_timeline_version.timeline` のクリップに `texts`（テキスト要素と安全領域）を足した | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
 | 1.103 | 2026-12-25 | `project.supplied_photo_mode`（`20261224080000_supplied_photo_mode.sql`）を足した | Issue #1308 |
 | 1.104 | 2026-12-25 | `brief.content` に `required_texts`、`shot.shot_spec` の `storyboard` に `texts` を足した（マイグレーションなし） | Issue #1310 |
+| 1.105 | 2026-12-25 | `project.draft_generation`（`20261224050000_draft_generation.sql`）と、`take.model_parameters` の `stage`・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds` を足した | Issue #1305 |

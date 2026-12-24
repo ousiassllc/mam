@@ -241,3 +241,4 @@
 | 1.234 | 2026-12-24 | Edit Timeline のクリップにテキスト要素 `texts` を足し、`limits` に `max_texts`・`max_text_runes` を足した（`PUT /edit-timelines/:id`・`GET /api/v1/projects/:id/edit-timeline`・MCP の `get_edit_timeline` / `save_edit_timeline`） | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
 | 1.235 | 2026-12-25 | `GET` / `PUT /projects/:id/supplied-photos`（支給写真の扱い）を足した | Issue #1308 |
 | 1.236 | 2026-12-25 | `PUT /projects/:id/brief` に `required_texts`（画面に必ず載せる文字）を足した | Issue #1310 |
+| 1.237 | 2026-12-25 | `GET` / `PUT /projects/:id/draft-generation`・`GET` / `POST /shots/:id/promotion`（ドラフト生成と仕上げ）を足した | Issue #1305 |

@@ -68,6 +68,10 @@
 | `get_take_video_url` | プレビュー動画の URL（種別 `take_video`。4K は 1080p プロキシ。アーカイブ済みは `not_found`） | `take_id` | `take_id`, `url`, `expires_at`, `file_name` | はい |
 | `get_take_thumbnail_url` | 先頭フレームの JPEG の URL（種別 `take_thumbnail`。ffmpeg が無いと `unavailable`） | `take_id` | 同上 | はい |
 | `get_take_trace` | Generation Traceability（元の Shot Spec・Prompt・World State 版・モデルとパラメータ・Routing・Reference・出力・Judge・Repair）。音声つきの Shot の Take は、作った音声の `audio_asset_id` も返す | `take_id` | `project_id`, `take`, `model_parameters`, `routing`, `model_use`（使ったモデルの経路 `route_kind`・選んだ理由・費用の扱い。旧 Take は `null`）, `prompt_version`, `world_state_version`, `audio_asset_id`（音声つきの Take だけ。Issue #1153）, `references[]`, `output`, `judgements[]`, `repairs[]`, `produced_by` | はい |
+| `get_draft_generation` | ドラフト生成の設定と 5 秒 1 本の見積り（`spec.md` §11.9。`GET /projects/:id/draft-generation`） | `project_id` | `project_id`, `enabled`, `estimate`（`model`, `draft`, `full`: `available`・`resolution`・`cost`・`time`） | はい |
+| `set_draft_generation` | ドラフト生成を切り替える（既定はオフ） | `project_id`, `enabled` | `get_draft_generation` と同じ | いいえ（冪等） |
+| `list_take_promotions` | Shot の Take の段階（`draft` / `final`）・仕上げ元と、ドラフトごとの仕上げ方の可否・費用・時間の見積り（`GET /shots/:id/promotion`） | `shot_id` | `shot_id`, `enabled`, `has_drafts`, `takes[]` | はい |
+| `promote_take` | 選んだドラフト Take だけを仕上げる（`take_id` を省くと採用中のドラフト、無ければ Judge の最良のドラフト） | `shot_id`, `take_id`, `method`（`regenerate` / `upscale`）, `interpolate` | `job_id`（`get_job`。種別は `generate_shot` と同じ） | いいえ |
 
 `get_take_video_url` / `get_take_thumbnail_url` の URL は 15 分有効の GET（Range 可）で、動画は画面のプレイヤーと同じファイル（`TakeService.Video`）。
 
@@ -109,6 +113,10 @@
 | `GET /takes/:id/video` | `get_take_video_url` |
 | `GET /takes/:id/thumbnail` | `get_take_thumbnail_url` |
 | `GET /takes/:id/trace` | `get_take_trace` |
+| `GET /projects/:id/draft-generation` | `get_draft_generation` |
+| `PUT /projects/:id/draft-generation` | `set_draft_generation` |
+| `GET /shots/:id/promotion` | `list_take_promotions` |
+| `POST /shots/:id/promotion` | `promote_take` |
 | `GET /ws/shots/:id` | none: WebSocket の進捗の push。`get_job` が同じ状態（キュー・生成中・Judge 中・Repair 中・完了・失敗）を返す |
 
 他の担当: Shot へのピン留め（`POST /shots/:id/references`）・バージョンの復元（`POST /shots/:id/versions/:n/restore`）・Branch（`POST /shots/:id/branch`）は worldref、Take のアーカイブ（`POST /projects/:id/takes/:takeId/archive`）は policy、追加撮影（`POST /edit-timelines/:id/request-additional-shot`）は editorrev。
@@ -122,3 +130,4 @@
 | 1.2 | 2026-11-08 | `generate_shot` の失敗に「使えるモデルがない `conflict`」を、`get_take_trace` の出力に `model_use` を足した | Issue #1113 |
 | 1.3 | 2026-11-08 | `get_take_trace` の `model_use` の経路のフィールド名を `route` から実際の `route_kind` に直した。`set_project_mode` の説明を、予算上限が数えるのは単価が分かる呼び出しだけで、不明な分は止まらず、確実に止めるのは DIRECTOR であることに改めた | Issue #1115: 仕様の `route` は実装の `route_kind` と違っていた。予算上限は単価が不明の呼び出しを数えないのに、止める手段として単独で勧めていた |
 | 1.4 | 2026-11-16 | `get_shot_audio`・`set_shot_audio` を足した（Shot に Project の音声アセットを結び付ける・外す・読む。音声つきの Shot は音声を入力に取るモデル〔Wan 2.2 S2V など〕へ回り、動画の長さは音声の長さになる） | Issue #1153 |
+| 1.5 | 2026-12-25 | `get_draft_generation`・`set_draft_generation`・`list_take_promotions`・`promote_take` を足した | Issue #1305 |

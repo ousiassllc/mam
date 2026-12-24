@@ -27,6 +27,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager"
 	"github.com/ousiassllc/mam/backend/internal/service/modelnodes"
 	"github.com/ousiassllc/mam/backend/internal/service/ollamapull"
+	"github.com/ousiassllc/mam/backend/internal/service/promotion"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
 	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
@@ -77,6 +78,7 @@ type Services struct {
 	Director      *DirectorService
 	Policy        *PolicyService
 	Supplied      *suppliedphotos.Service // how supplied photos are treated (spec/spec.md §10.2)
+	Drafts        *promotion.Service      // draft generation and promotion (#1305)
 	Judge         *JudgeService
 	Repair        *RepairService
 	Continue      *ContinueService

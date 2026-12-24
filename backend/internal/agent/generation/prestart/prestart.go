@@ -36,12 +36,16 @@ type Run struct {
 	ClipSeconds float64 // length of each clip the model is asked for
 	Model       domain.ModelName
 	Caps        modeladapter.VideoCapabilities // of Model
+	Note        string                         // posted as it is when set (a draft generation and its estimate)
 }
 
 // Warn posts what applies to the run of the Shot.
 func (w Warner) Warn(ctx context.Context, ref repository.ShotRef, run Run) {
 	w.shortClip(ctx, ref, run)
 	w.lowDisk(ctx, ref, run)
+	if run.Note != "" {
+		w.post(ctx, ref, domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: ref.Label() + ": " + run.Note})
+	}
 }
 
 // shortClip warns that the clip is shorter than the Shot was planned, because the model cannot make it longer.

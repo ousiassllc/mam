@@ -29,6 +29,9 @@ templ SettingsBody(d SettingsBodyData) {
 		@molecules.SettingsSection("Quality Policy", "FAST は少ない Take と高速モデル、BALANCED は標準、MAX QUALITY は複数 Take と厳格な判定。空欄の項目は Policy の既定値を使います。") {
 			@PolicyForm(d.Policy)
 		}
+		@molecules.SettingsSection("ドラフト生成", "低解像度で候補を作り、選んだ Take だけを高解像度に仕上げます。既定はオフです。") {
+			<div hx-get={ paths.Project(d.Policy.Project.ID, "draft-generation") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
+		}
 		@molecules.SettingsSection("予算", "") {
 			@BudgetForm(d.Policy)
 		}

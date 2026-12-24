@@ -12,12 +12,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"github.com/ousiassllc/mam/backend/internal/web/layout"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/pagehead"
-	"github.com/ousiassllc/mam/backend/internal/web/organisms"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/sidenav"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/takecompare"
 )
 
 // TakeComparisonPage is GET /shots/:id/takes: the Take comparison in an auxiliary view.
-func TakeComparisonPage(csrfToken string, d organisms.TakeComparisonData) templ.Component {
+func TakeComparisonPage(csrfToken string, d takecompare.Data) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -62,7 +62,7 @@ func TakeComparisonPage(csrfToken string, d organisms.TakeComparisonData) templ.
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = organisms.TakeComparison(d).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = takecompare.Comparison(d).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

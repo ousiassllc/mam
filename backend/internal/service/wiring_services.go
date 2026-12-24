@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -8,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository/review"
 	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/promotion"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
 	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 )
@@ -26,6 +28,7 @@ func (w *wiring) services() *Services {
 		Director:    w.director,
 		Policy:      w.policyService(),
 		Supplied:    suppliedphotos.New(d.DB, w.policyService().announce),
+		Drafts:      w.drafts(),
 		Judge:       w.judges,
 		Repair:      w.repairs,
 		Continue:    w.continues,
@@ -44,4 +47,18 @@ func (w *wiring) services() *Services {
 		VoiceRef:    w.voiceRef,
 		ShotAudio:   shotaudiosvc.New(shotaudiosvc.Deps{DB: d.DB, Shots: w.r.gens, Assets: c.assets, AssetsDir: d.AssetsDir, Record: c.recordIntervention, MaxSeconds: shotaudiosvc.SecondsOf(d.Models)}),
 	}
+}
+
+// drafts wires draft generation and promotion (#1305). Without generation the setting is still kept, but nothing is promoted.
+func (w *wiring) drafts() *promotion.Service {
+	d := promotion.Deps{
+		DB: w.deps.DB, Takes: w.r.takes, Shots: w.r.gens, Policies: w.r.policies, CanProbe: w.deps.Media != nil,
+		Announce: func(ctx context.Context, projectID, content string) {
+			w.policyService().announce(ctx, projectID, content)
+		},
+	}
+	if w.generations.gen != nil {
+		d.Adapter, d.Starter = w.deps.Models, w.generations.gen
+	}
+	return promotion.New(d)
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/takecompare"
 )
 
 // The first Shot of each Scene has order 0: the screens that name a Shot say its Scene too, and the Branch of a Branch's Shot (#1314).
@@ -34,6 +35,6 @@ func TestShotsOfDifferentScenesAreNamedByTheirScene(t *testing.T) {
 		assert.Contains(t, cost, want)
 	}
 
-	comparison := render(organisms.TakeComparison(organisms.TakeComparisonData{Shot: shotref.Ref{Scene: domain.Scene{OrderIndex: 2}}}))
+	comparison := render(takecompare.Comparison(takecompare.Data{Shot: shotref.Ref{Scene: domain.Scene{OrderIndex: 2}}}))
 	assert.Contains(t, comparison, ">Scene 3 · Shot 1 の Take 比較<")
 }

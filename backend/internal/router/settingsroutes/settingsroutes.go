@@ -44,7 +44,9 @@ import (
 	companionhandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion"
 	ffmpeghandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion/ffmpeg"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/modelpicker"
+
 	onboardinghandler "github.com/ousiassllc/mam/backend/internal/web/handler/onboarding"
+	"github.com/ousiassllc/mam/backend/internal/web/handler/promotion"
 	audiohandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/audio"
 	credentialshandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/credentials"
 	llmhandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/llm"
@@ -148,6 +150,7 @@ func Register(engine *gin.Engine, services *service.Services, s *Services, logge
 	}
 	registerRestart(engine, s)
 	suppliedphotos.Register(engine, services.Supplied)
+	promotion.Register(engine, services.Drafts) // the setting and the panel of the Take comparison (#1305)
 	if s != nil && s.MCP != nil {
 		h := mcphandler.Handlers{Svc: s.MCP, Page: pages.Page(paths.SettingsMCP)}
 		engine.GET(paths.MCPBindEdit(), h.EditBind)

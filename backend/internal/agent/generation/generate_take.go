@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
 	"github.com/ousiassllc/mam/backend/internal/domain/shotaudio"
 	"github.com/ousiassllc/mam/backend/internal/media/gate"
@@ -82,6 +83,7 @@ type takeParameters struct {
 	Routing *domain.RoutingDecision `json:"routing,omitempty"`
 	// ModelUse is the model that made the Take, its route and why it was chosen (#1113).
 	ModelUse modelreg.Use `json:"model_use"`
+	draft.Mark
 }
 
 // makeTake generates one Take, stores its file, the Take row and cost, and posts its card, whose
@@ -104,6 +106,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	// Take waits for other generations to free one.
 	job.MaxTime = limit
 	lineage.AudioAssetID = shotaudio.ID(ref.Shot.ShotSpec) // the sound the clip is made from (empty without audio) is part of what makes the Take reproducible (F-27)
+	start := time.Now()
 	out, err := o.adapter.GenerateVideo(ctx, s.Primary, s.Fallback, job)
 	if err != nil {
 		if ctx.Err() == nil && errors.Is(err, modeladapter.ErrTimeLimit) {
@@ -119,6 +122,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 			o.recordPaid(ctx, ref.ProjectID, ref.Shot.ID, out.Model, out.EstimatedCost, out.ActualCost)
 		}
 	}()
+	mark := s.Mark.Took(start)
 	asset, err := o.files.Save(ref.ProjectID, domain.AssetVideo, out.MimeType, out.File)
 	if err != nil {
 		return "", err
@@ -127,7 +131,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	params, err := json.Marshal(takeParameters{
 		Policy: s.Policy, Resolution: out.Resolution, DurationSeconds: out.DurationSeconds,
 		AspectRatio: out.Request.AspectRatio, FellBack: out.FellBack, Prompt: out.Request.Prompt, Candidate: candidate, TakeLineage: lineage,
-		Routing: s.routing(), ModelUse: use,
+		Routing: s.routing(), ModelUse: use, Mark: mark,
 	})
 	if err != nil {
 		o.files.Remove(asset)
@@ -145,6 +149,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	if candidate != "" {
 		title += " · " + candidate.Label()
 	}
+	title = mark.Title(title)
 	card := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindTake, RefID: takeID,
 		Content: domain.EncodeTakeCardBody(domain.TakeCardBody{

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/candidatepick"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -37,75 +38,6 @@ func PlannedTakes(mode domain.GenerationMode, eff domain.EffectivePolicy, s Stra
 	return max(1, n)
 }
 
-// judged is a Take of Prompt Candidate Generation with the verdict of the Judge.
-type judged struct {
-	takeID   string
-	number   int // 1-based order of the Take within the job
-	strategy domain.CandidateStrategy
-	spec     domain.ShotSpec
-	// result is nil when the Take could not be judged.
-	result *domain.JudgeResult
-}
-
-// severe reports whether the verdict is a serious problem: the Take failed on a LOCK violation or an
-// Issue of high severity. Economy Mode retakes only after such a problem.
-func severe(r domain.JudgeResult) bool {
-	if r.Result != domain.JudgeFail {
-		return false
-	}
-	for _, is := range r.Issues {
-		if is.LockViolation || is.Severity == domain.SeverityHigh {
-			return true
-		}
-	}
-	return false
-}
-
-// better reports whether a is the better Take than b. It ranks like domain.PickTake, which the
-// Judge uses for the AI Pick and for the Take AUTO MODE selects: a Take that passed beats one that
-// failed, then the one with the higher mean of the four Take scores wins, then the earlier one. One
-// order for both keeps the Selected Take, the AI Pick and the adopted Spec on the same Take. A Take
-// that could not be judged is worse than any judged one.
-func better(a, b judged) bool {
-	switch {
-	case a.result == nil || b.result == nil:
-		return a.result != nil && b.result == nil
-	case (a.result.Result == domain.JudgePass) != (b.result.Result == domain.JudgePass):
-		return a.result.Result == domain.JudgePass
-	}
-	if sa, sb := domain.ScoreTake(a.result.Issues).Overall(), domain.ScoreTake(b.result.Issues).Overall(); sa != sb {
-		return sa > sb
-	}
-	return a.number < b.number
-}
-
-// bestTake returns the Best Take among the judged ones. ok is false when none could be judged.
-//
-// accepted tells whether the Retry Policy accepts a judged Take (a pass that reaches the Minimum
-// acceptance scores). Like TakeRepository.PickBest, which chooses the Take AUTO MODE selects, the Best
-// Take is the best of the accepted Takes when there are any; with none, it is the best of all. A nil
-// accepted counts every Take as accepted.
-func bestTake(all []judged, accepted func(domain.JudgeResult) bool) (best judged, ok bool) {
-	anyAccepted := false
-	if accepted != nil {
-		for _, j := range all {
-			if j.result != nil && accepted(*j.result) {
-				anyAccepted = true
-				break
-			}
-		}
-	}
-	for _, j := range all {
-		if j.result == nil || (anyAccepted && !accepted(*j.result)) {
-			continue
-		}
-		if !ok || better(j, best) {
-			best, ok = j, true
-		}
-	}
-	return best, ok
-}
-
 // candidateRun is one Prompt Candidate Generation job.
 type candidateRun struct {
 	o           *Orchestrator
@@ -123,7 +55,7 @@ type candidateRun struct {
 	repaired, earlier int
 
 	mu       sync.Mutex
-	outcomes []judged
+	outcomes []candidatepick.Judged
 	// stopped says why the run made fewer Takes than it could (shown to the user).
 	stopped string
 	// prepared are Candidate specs already checked before the job was queued, in CandidateStrategies order.
@@ -229,7 +161,7 @@ func (o *Orchestrator) generateCandidates(ctx context.Context, ref repository.Sh
 		o.logger.Warn("some candidates failed", "shot_id", ref.Shot.ID, "made", len(run.outcomes), "err", err)
 	}
 	pick := run.finish(ctx, mode)
-	o.updateWorldState(ctx, ref, pick.spec, pick.takeID)
+	o.updateWorldState(ctx, ref, pick.Spec, pick.TakeID)
 	return Progress{TakesDone: len(run.outcomes), TakesTotal: run.total}, nil
 }
 

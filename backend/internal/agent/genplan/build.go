@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/draftplan"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -57,7 +58,7 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 	}
 	cfg := b.Config()
 	pack, packModels, packUnpriced := packCost(cfg)
-	plan := Plan{Exists: map[string]bool{}, packUnpriced: packUnpriced, ProjectCeiling: budget.ProjectCeiling, ShotCeiling: budget.ShotCeiling, ProjectSpent: budget.ProjectSpent, ShotSpent: map[string]float64{}}
+	plan := Plan{Draft: policy.Draft, Exists: map[string]bool{}, packUnpriced: packUnpriced, ProjectCeiling: budget.ProjectCeiling, ShotCeiling: budget.ShotCeiling, ProjectSpent: budget.ProjectSpent, ShotSpent: map[string]float64{}}
 	scenes, err := b.Plans.ListScenes(ctx, projectID)
 	if err != nil {
 		return Plan{}, err
@@ -158,6 +159,10 @@ func (b Builder) video(ctx context.Context, cfg modeladapter.Config, policy doma
 	}
 	one := priced(cfg, strategy.Primary.Model, strategy.CostPerTake)
 	line.VideoCost = Cost{USD: one.USD * float64(line.Takes), Unknown: one.Unknown}
+	if policy.Draft {
+		full := draftplan.Full(cfg, policy.Quality, strategy.Primary.Model)
+		line.PromoteCost = priced(cfg, full.Model, cfg.VideoCost(full, strategy.DurationSeconds))
+	}
 	return candidates, nil
 }
 

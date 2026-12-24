@@ -10,6 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/assetfile"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/promote"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
@@ -47,6 +48,7 @@ const (
 	ActionGenerate      Action = "generate"       // Prompt Autopilot → Model Adapter → Takes
 	ActionCandidates    Action = "candidates"     // Prompt Candidate Generation → Takes → Judge → Best Take
 	ActionReferencePack Action = "reference_pack" // Art Director → image models → Reference Pack
+	ActionPromote       Action = "promote"        // a draft Take → full resolution or upscale
 )
 
 // Progress is one notification about a Shot.
@@ -95,6 +97,8 @@ type Deps struct {
 	Media     *media.Tools // reads the frame rate of every Take for its card; nil: the cards have none
 	// Judge, when set, judges every Take as soon as it is made (AI Video Judge, F-13).
 	Judge Judger
+	// Select makes a promoted Take the Selected Take of its Shot. Optional.
+	Select func(ctx context.Context, takeID string) error
 	// FreeBytes reports the free disk space at a path; it defaults to fsutil.FreeBytes.
 	FreeBytes func(path string) (uint64, error)
 	// Notify receives every progress notification. It MUST NOT block.
@@ -125,6 +129,8 @@ type Orchestrator struct {
 	notify    func(Progress)
 	logger    *slog.Logger
 	burst     failburst.Burst
+	// selectTake is Deps.Select.
+	selectTake func(ctx context.Context, takeID string) error
 }
 
 // New returns an Orchestrator.
@@ -134,6 +140,7 @@ func New(d Deps) *Orchestrator {
 		planner: promptplanner.New(d.LLM), art: artdirector.New(d.LLM),
 		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, notify: d.Notify, logger: d.Logger,
 	}
+	o.selectTake = d.Select
 	if o.freeDisk == nil {
 		o.freeDisk = fsutil.FreeBytes
 	}
@@ -154,6 +161,7 @@ type payload struct {
 	Instruction string `json:"instruction,omitempty"`
 	// Preserve are the parts of the Shot Spec the director asked to keep as they are.
 	Preserve []domain.SpecPart `json:"preserve,omitempty"`
+	Promote  *promote.Job      `json:"promote,omitempty"` // the promotion of ActionPromote
 	// Spec is a Canonical Shot Spec already checked against LOCK brand constraints, so the job
 	// does not plan a second one. Nil when the job keeps the Shot's spec or plans it itself.
 	Spec *domain.ShotSpec `json:"spec,omitempty"`
@@ -175,6 +183,8 @@ func progressText(a Action, shot, models string) string {
 
 func progressLine(a Action, shot string) string {
 	switch a {
+	case ActionPromote:
+		return fmt.Sprintf("%s の選んだドラフト Take を仕上げています", shot)
 	case ActionReferencePack:
 		return fmt.Sprintf("%s の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています", shot)
 	case ActionCandidates:
@@ -218,7 +228,7 @@ func (o *Orchestrator) release(ctx context.Context, shotID string) {
 // costs money, so an interrupted one is failed and the user starts it again.
 func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 	var p payload
-	if err := json.Unmarshal(job.Payload, &p); err != nil || p.ShotID == "" || (p.Action != ActionGenerate && p.Action != ActionReferencePack && p.Action != ActionCandidates) {
+	if err := json.Unmarshal(job.Payload, &p); err != nil || p.ShotID == "" || (p.Action != ActionGenerate && p.Action != ActionReferencePack && p.Action != ActionCandidates && (p.Action != ActionPromote || p.Promote == nil)) {
 		return fmt.Errorf("generate job %s: invalid payload", job.ID)
 	}
 	if p.ProjectID != "" {
@@ -245,6 +255,8 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 
 	var done Progress
 	switch p.Action {
+	case ActionPromote:
+		done, err = o.promote(ctx, ref, *p.Promote)
 	case ActionReferencePack:
 		done, err = o.buildReferencePack(ctx, ref)
 	case ActionCandidates:
