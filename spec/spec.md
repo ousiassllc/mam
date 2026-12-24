@@ -252,7 +252,7 @@ AUTO MODEでは、人間が確認する頻度を選択できる。
 2. Rough Cut
 3. Final
 
-生成の開始は確認しない（AUTO では Scene / Shot 計画の直後に自動で始まる。§4.3）。
+生成の開始は確認しない（AUTO では Scene / Shot 計画の直後に自動で始まる。§4.3。例外は複数案の合計見積もりの確認。§16.1）。
 
 > Main Visual / Character / Product の確認は、該当する成果物の完了を検知して承認を求める段が無いため標準ポイントに含めない。
 
@@ -950,6 +950,54 @@ Shot 12
 Branch作成時ではなく分岐点（Branch Point）のWorld StateをSnapshotとして保存し、Branch専用のWorld Stateの版として持つ。
 
 > Branch の生成の起動も、ユーザーが Branch を作る・選ぶ操作なので、§4.3 の AUTO の自動の開始とは別の経路で、確認もお知らせも要求しない。予算上限は従来どおり効く。
+
+## 16.1 複数案（Plan Variants）— 1 つの Brief から切り口の違うパターンを比べて提出する
+
+コンペ提出や広告の比較のために、1 つの Brief・素材・Brand / Safety Constraint（§26）から、**切り口・フック・構成が違う Concept / Script を N 案まとめて提案し、並べて比べ、生成して提出セットにする**（Issue #1302）。画面はプロジェクトの「複数案」（`/projects/:id/variants`）、MCP は `propose_variants` ほか（[`api/mcp-tools-variants.md`](api/mcp-tools-variants.md)）。
+
+### 設計の決定: 案ごとに Project を作る
+
+生成する案は、**元の Project とは別の Project（variant Project）**にする。案の提案と比較は元の Project の表（`variant_set` / `variant`、[`architecture/er.md`](architecture/er.md)）に持ち、生成しない案の Project は作らない。
+
+1 つの Project の中に案を持つ形（Branch の `branch_id` を使う形）を採らない理由: 企画の状態が Project 単位に固定されているため。`project.state`（§22）は 1 つ、Script は `(project_id, version_number)` の 1 本の履歴で、Orchestrator の計画の段・自動の生成開始（`generation_launch`）・確認カード・AI Editor の自動の Rough Cut → 音声 → Final QC・Export は、どれもトランク（`branch_id` が NULL）だけを見る。案を Project 内に置くには、これら全部を案ごとに分けることになる。Project を分ければ既存のパイプライン・予算上限・キャンセル・バンドルがそのまま使える。代わりに、素材・Brand 制約の**コピーは生成を選んだ時点のもの**で、あとの元 Project の変更は同期しない。
+
+variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・Brand 制約をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
+
+### 提案
+
+- 案の数は 2〜5（既定 3）。必要なのは Brief の Subject（か追加指示の題材）だけで、何も生成しない。
+- Producer が切り口（angle）・フック（hook）・構成意図（intent）・Concept を**まとめて**出し（互いに違わせるため）、Writer が案ごとに脚本を書く。どの呼び出しにも同じ Brief（素材の点数を含む）と Brand 制約を固定の条件として渡す。
+- 次の案は出さない: Brand の禁止表現（LOCK / Advisory とも）を含む、切り口かフックがほかの案と同じ、Brief の主人公と食い違う。足りない分は 1 回だけ追加で提案させ、それでも 2 案に届かなければ提案を失敗にする。
+- 案がある元の Project は、**まだ Scene が無ければ AUTO の自動の計画を進めない**（選ぶ前に元の Project が自分の動画を作らないように）。提案はチャットにも知らせる。すでに Scene がある Project はそのまま進む。
+
+### 生成: 選んだ案だけ / まとめて提出セット
+
+- **選んだ案だけ生成**: 選んだ案の variant Project を作って進める。ほかの案は何も作らない。
+- **全案を生成して書き出す（提出セット）**: 全案を同じように進め、各 Project が READY になったら Brief の既定の書き出し条件で自動で書き出す（書き出しの失敗は案に表示し、もう一度生成を選ぶと再試行する）。
+- **費用の確認**: variant Project は Scene / Shot の計画まで進み、生成の開始の前で止まる。**有料（単価不明を含む）の案は、確認を待つ全案の合計見積もり**（Reference Pack と全 Take の最大額。§4.3 の `genplan` と同じ計算。音声と LLM の費用は含まない）を示し、利用者が確認してから始める。全案の計画が終わるまで確認できず、確認の前に見積もりが変われば取り直す。**AUTO MODE の「選ぶことが同意」（§4.3）の例外**で、確認レベルが FULL AUTO でも確認する。
+- **ローカル（0 USD）の案は確認を求めない**。生成は GPU の直列キュー（`gpugate`、[`architecture/local-models.md`](architecture/local-models.md)）に順番に積まれ、案ごとに GPU とジョブの順番待ちの数を表示する。
+- **予算上限**: 合計見積もりは元の Project の Project 予算上限の残り（使用済みと、確認済みの案に割り当てた額を引いた値）と照合し、Shot ごとの最大額は Shot 予算上限と照合する。超えるときは始めない。確認した案の variant Project の予算上限は「その案の見積もり＋残りの均等割り」にするので、**全案の合計が元の上限を超えない**。
+
+### 確認レベルとの関係
+
+- 案を選ぶことが、その脚本の承認を兼ねる。variant Project では脚本の確認カードを出さない。
+- 合計見積もりの確認は確認レベルに関わらず行う（有料・単価不明のとき）。
+- Rough Cut と Final の確認は、各 variant Project で確認レベルの定義どおり出る（§4.4）。提出セットを人手なしで書き出すには FULL AUTO にする。
+
+### 比較と書き出し
+
+- 「複数案」の画面は、案を横に並べて切り口・フック・構成意図・Concept・構成・脚本を見せ、生成後は同じカードに状態・MP4・サムネイル（動画の最初のフレーム）を出す。
+- 提出セットの ZIP: 案ごとの `<A|B|…>/video.<ext>`・`<A|B|…>/thumbnail.jpg`・`<A|B|…>/memo.md`（切り口・フック・構成意図・Concept・構成・脚本）と、直下の `patterns.csv`（UTF-8 BOM つき。`label, angle, hook, intent, title, logline, video, thumbnail, memo`）。書き出し済みの動画が無い案は入らない。
+- バンドル（`GET /projects/:id/bundle`）に複数案の表は含めない（ほかの Project を指すため）。variant Project は通常の Project として書き出せる。
+
+### 既存の機能との違い
+
+| 機能 | 単位 | 何が違うか |
+|------|------|-----------|
+| 複数案（本節） | 動画全体の企画 | 企画（Concept / Script）の段階から別の案を作り、並べて比べる |
+| Branch（§16） | Scene / Shot / Frame より後ろ | 既存の映像の分岐点からの別展開。企画は共有し、並べる比較画面は無い |
+| Prompt Candidate Generation（§8） | 1 Shot | 同じ Shot の撮影戦略の違う Take を Judge が選ぶ |
+| Take 比較 | 1 Shot | 生成済みの Take を見比べて採用・部分採用する |
 
 ---
 
