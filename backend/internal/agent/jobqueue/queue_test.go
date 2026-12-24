@@ -187,3 +187,30 @@ func TestQueue_StopTreatsAnUnwrappedErrorOfAnInterruptedHandlerAsAnInterruption(
 		})
 	}
 }
+
+// A handler that the shutdown cuts short can tell: the cause of its context is ErrStopped, also when the app's context ends.
+func TestStop_TellsTheHandlerThatMamShutsDown(t *testing.T) {
+	for _, viaParent := range []bool{false, true} {
+		q := jobqueue.New(repository.NewJobRepository(testdb.Open(t)), jobqueue.Options{Workers: 1})
+		entered, cause := make(chan struct{}), make(chan error, 1)
+		q.Register(domain.JobGenerate, func(ctx context.Context, _ domain.Job) error {
+			close(entered)
+			<-ctx.Done()
+			cause <- context.Cause(ctx)
+			return ctx.Err()
+		}, false)
+		_, err := q.Enqueue(context.Background(), domain.JobGenerate, nil)
+		require.NoError(t, err)
+		parent, cancel := context.WithCancel(context.Background())
+		q.Start(parent)
+		<-entered
+		if viaParent {
+			cancel()
+		} else {
+			q.Stop()
+		}
+		assert.ErrorIs(t, <-cause, jobqueue.ErrStopped)
+		q.Stop()
+		cancel()
+	}
+}

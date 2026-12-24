@@ -162,7 +162,11 @@ func (q *Queue) Start(ctx context.Context) {
 		return
 	}
 	q.started = true
-	ctx, q.cancel = context.WithCancel(ctx)
+	// Stop and the end of the app's context both end the workers with ErrStopped, so that a handler can tell a shutdown apart.
+	parent := ctx
+	ctx, cancel := context.WithCancelCause(context.WithoutCancel(parent))
+	stopAfter := context.AfterFunc(parent, func() { cancel(ErrStopped) })
+	q.cancel = func() { stopAfter(); cancel(ErrStopped) }
 	q.mu.Unlock()
 
 	for range q.workers {

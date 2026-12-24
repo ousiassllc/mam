@@ -120,7 +120,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 		// The answer may have been lost with the job queued: cancel it by the ID chosen here, so that a
 		// repeated call does not run the workflow twice.
 		if ctx.Err() != nil || modeladapter.IsUnavailable(err) || unresponsive(err) {
-			promptqueue.Cancel(b.Client, promptID)
+			promptqueue.Cancel(ctx, b.Client, promptID)
 		}
 		return output{}, err
 	}
@@ -128,7 +128,7 @@ func (b *Backend) run(ctx context.Context, v values, stage bool) (_ output, err 
 	h, err := b.wait(ctx, id, track)
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, modeladapter.ErrTimeout) || unresponsive(err) { // the call ended, or the job stalled or the server went silent
-			promptqueue.Cancel(b.Client, id)
+			promptqueue.Cancel(ctx, b.Client, id)
 		}
 		return output{}, modeladapter.AfterSubmit(err)
 	}
