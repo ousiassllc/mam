@@ -173,7 +173,7 @@ func (s *ContinueService) Propose(ctx context.Context, shotID string) (domain.Pr
 	}
 	card := domain.ChatMessage{
 		ID: domain.NewID(), Role: domain.RoleAssistant, Kind: domain.KindQuestion, RefType: domain.RefContinue, RefID: shotID,
-		Content: domain.EncodeCardBody(cardBody(ref.Shot, proposal)),
+		Content: domain.EncodeCardBody(cardBody(ref.Label(), proposal)),
 	}
 	chat := &ChatService{s.core}
 	if err := chat.Announce(ctx, ref.ProjectID, card); err != nil {
@@ -240,7 +240,7 @@ func (s *ContinueService) confirm(ctx context.Context, shotID string, in Confirm
 	// card would stay open and a second answer would make a second Shot (and a paid generation)
 	done := context.WithoutCancel(ctx)
 	chat := &ChatService{s.core}
-	note := fmt.Sprintf("続きを追加しました: Scene %d「%s」 Shot %d: %s", scene.OrderIndex+1, scene.Title, shot.OrderIndex+1, shot.Objective)
+	note := fmt.Sprintf("続きを追加しました: %s（%s）: %s", repository.ShotRef{Shot: shot, Scene: scene, BranchName: ref.BranchName}.Label(), scene.Title, shot.Objective)
 	if err := chat.Announce(done, ref.ProjectID, assistantText(note)); err != nil {
 		s.logger.Error("record continuation in the thread failed", "project_id", ref.ProjectID, "err", err)
 	}

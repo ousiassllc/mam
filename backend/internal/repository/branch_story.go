@@ -3,10 +3,12 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 )
 
 // Scenes returns the Scenes of the Branch's own derived tree in order.
@@ -114,4 +116,70 @@ func (r *BranchRepository) LatestWorldVersion(ctx context.Context, branchID stri
 		return 0, fmt.Errorf("latest branch world version: %w", err)
 	}
 	return n, nil
+}
+
+// ShotRef is a Shot with the Project and Scene it belongs to.
+type ShotRef = shotref.Ref
+
+const shotRefSelect = `SELECT sh.id, sh.scene_id, sh.order_index, COALESCE(sh.objective, ''), COALESCE(sh.duration_seconds, 0),
+       sh.shot_spec, sh.state, COALESCE(sh.selected_take_id, ''), s.project_id, COALESCE((SELECT name FROM branch WHERE id = s.branch_id), ''), COALESCE(s.branch_id, ''), s.order_index, s.title, COALESCE(s.time, ''), COALESCE(s.objective, '')
+FROM shot sh JOIN scene s ON s.id = sh.scene_id`
+
+func scanShotRef(row rowScanner) (ShotRef, error) {
+	var (
+		r    ShotRef
+		spec string
+	)
+	sh := &r.Shot
+	if err := row.Scan(&sh.ID, &sh.SceneID, &sh.OrderIndex, &sh.Objective, &sh.Duration, &spec, &sh.State, &sh.SelectedTakeID,
+		&r.ProjectID, &r.BranchName, &r.Scene.BranchID, &r.Scene.OrderIndex, &r.Scene.Title, &r.Scene.Time, &r.Scene.Objective); err != nil {
+		return ShotRef{}, err
+	}
+	sh.ShotSpec = json.RawMessage(spec)
+	r.Scene.ID, r.Scene.ProjectID = sh.SceneID, r.ProjectID
+	return r, nil
+}
+
+// oneShot reads the Shot the condition on shotRefSelect picks, or ErrNotFound.
+func (r *GenerationRepository) oneShot(ctx context.Context, what, query string, args ...any) (ShotRef, error) {
+	ref, err := scanShotRef(r.db.Reader().QueryRowContext(ctx, query, args...))
+	if errors.Is(err, sql.ErrNoRows) {
+		return ShotRef{}, ErrNotFound
+	}
+	if err != nil {
+		return ShotRef{}, fmt.Errorf("%s: %w", what, err)
+	}
+	return ref, nil
+}
+
+// GetShot returns the Shot with its Project or ErrNotFound.
+func (r *GenerationRepository) GetShot(ctx context.Context, shotID string) (ShotRef, error) {
+	return r.oneShot(ctx, "get shot",
+		shotRefSelect+` WHERE sh.id = ?`, shotID)
+}
+
+// ListProjectShots returns every Shot of the trunk of the Project in story order (Scene, then
+// Shot). The Shots of a Branch are read with StoryShots.
+func (r *GenerationRepository) ListProjectShots(ctx context.Context, projectID string) ([]ShotRef, error) {
+	out, err := queryAll(ctx, r.db.Reader(), scanShotRef, shotRefSelect+` WHERE s.project_id = ? AND s.branch_id IS NULL ORDER BY s.order_index, sh.order_index`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("list project shots: %w", err)
+	}
+	return out, nil
+}
+
+// ShotOfKeyframe returns the Shot whose Reference Pack holds the image asset (the Shot a Keyframe
+// card is about), when the Shot is in the Project. An image that several Packs hold (a pinned one)
+// belongs to the first Shot in story order.
+func (r *GenerationRepository) ShotOfKeyframe(ctx context.Context, projectID, assetID string) (ShotRef, error) {
+	return r.oneShot(ctx, "get shot of keyframe",
+		shotRefSelect+` WHERE s.project_id = ? AND EXISTS (SELECT 1 FROM json_each(sh.shot_spec, '$.references') j WHERE json_extract(j.value, '$.asset_id') = ?)
+ORDER BY s.order_index, sh.order_index LIMIT 1`, projectID, assetID)
+}
+
+// ShotOfTake returns the Shot that the Take belongs to, when the Shot is in the Project
+// (ErrNotFound otherwise).
+func (r *GenerationRepository) ShotOfTake(ctx context.Context, projectID, takeID string) (ShotRef, error) {
+	return r.oneShot(ctx, "get shot of take",
+		shotRefSelect+` WHERE s.project_id = ? AND sh.id = (SELECT pv.shot_id FROM take t JOIN prompt_version pv ON pv.id = t.prompt_version_id WHERE t.id = ?)`, projectID, takeID)
 }

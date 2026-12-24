@@ -12,9 +12,9 @@ import (
 // the AI) follow them.
 const candidateLabels = "ABCDE"
 
-func cardBody(shot domain.Shot, p continuation.Proposal) domain.CardBody {
+func cardBody(shot string, p continuation.Proposal) domain.CardBody {
 	var text strings.Builder
-	fmt.Fprintf(&text, "Shot %d の続きを作れます。最終フレーム時点の状態:\n", shot.OrderIndex+1)
+	fmt.Fprintf(&text, "%s の続きを作れます。最終フレーム時点の状態:\n", shot)
 	for _, r := range p.Analysis.Rows() {
 		fmt.Fprintf(&text, "・%s: %s\n", r.Label, r.Value)
 	}

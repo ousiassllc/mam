@@ -30,7 +30,7 @@ func TestCreateBranch_SavesTheBranchPointAndListsItInTheTree(t *testing.T) {
 	assert.Equal(t, "もしも雨だったら", out.Branch.Name)
 	assert.Equal(t, "shot", out.Branch.PointType, "the default is after the Shot")
 	assert.Equal(t, p.ShotID, out.Branch.PointShotID)
-	assert.Equal(t, "Scene 1 / Shot 1 の後", out.Branch.PointText)
+	assert.Equal(t, "Scene 1 · Shot 1 の後", out.Branch.PointText)
 	assert.Nil(t, out.Job, "no Direction: nothing is generated")
 	assert.False(t, out.Started)
 

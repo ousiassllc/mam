@@ -130,7 +130,7 @@ func (s *TakeService) UsePartial(ctx context.Context, shotID string, in PartialI
 	}
 
 	if _, err := s.composeTake(ctx, ref, takes, segs, composeOptions{
-		Title: fmt.Sprintf("Shot %d · 部分採用 Take", ref.Shot.OrderIndex+1),
+		Title: ref.Label() + " · 部分採用 Take",
 	}); err != nil {
 		return ShotFragment{}, err
 	}
@@ -259,7 +259,7 @@ func (s *TakeService) SpliceRegenerated(ctx context.Context, shotID, baseTakeID,
 		return "", nil
 	}
 	return s.composeTake(ctx, ref, takes, segs, composeOptions{
-		Title:     fmt.Sprintf("Shot %d · 部分再生成 Take", ref.Shot.OrderIndex+1),
+		Title:     ref.Label() + " · 部分再生成 Take",
 		Candidate: true, Source: "partial_regeneration", RegeneratedTakeID: regeneratedTakeID,
 	})
 }

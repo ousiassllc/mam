@@ -219,9 +219,9 @@ func (s *DirectorService) setLock(ctx context.Context, projectID string, ref *re
 	}
 	if _, err := s.SetShotLock(ctx, ref.Shot.ID, op.Parameter, op.Mode, op.Value); err != nil {
 		if errors.Is(err, ErrLocked) {
-			return fmt.Sprintf("Shot %d の %s は LOCK 中の値を別の値に変えられません。先に AUTO か MANUAL に切り替えてください。", ref.Shot.OrderIndex+1, op.Parameter.Label()), nil
+			return fmt.Sprintf("%s の %s は LOCK 中の値を別の値に変えられません。先に AUTO か MANUAL に切り替えてください。", ref.Label(), op.Parameter.Label()), nil
 		}
 		return "", err
 	}
-	return fmt.Sprintf("Scene %d / Shot %d の %s を %s にしました。", ref.Scene.OrderIndex+1, ref.Shot.OrderIndex+1, op.Parameter.Label(), op.Mode.Label()), nil
+	return fmt.Sprintf("%s の %s を %s にしました。", ref.Label(), op.Parameter.Label(), op.Mode.Label()), nil
 }

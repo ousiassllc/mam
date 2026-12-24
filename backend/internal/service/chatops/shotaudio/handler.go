@@ -11,7 +11,8 @@ import (
 
 // Shot is a Shot of the Project as the operation needs it: its number as the thread says it, and its audio.
 type Shot struct {
-	Scene, Number int // 1-based
+	// Label names the Shot ("Scene 1 · Shot 2").
+	Label string
 	// HasAudio says the Shot is tied to an audio asset; Seconds is its length (0: unknown).
 	HasAudio bool
 	Seconds  float64
@@ -61,12 +62,12 @@ func (h *Handler) Apply(ctx context.Context, project domain.Project, op commandi
 	}
 	if a.Action == ActionClear {
 		if !before.HasAudio {
-			return chatops.Result{Text: where(before) + " には音声が付いていません。変更しませんでした。"}, nil
+			return chatops.Result{Text: before.Label + " には音声が付いていません。変更しませんでした。"}, nil
 		}
 		if _, err := h.deps.Set(ctx, project.ID, shotID, ""); err != nil {
 			return chatops.Result{}, err
 		}
-		return chatops.Result{Text: where(before) + " の音声を外しました。次の生成から、音声を使わない通常の動画モデルで作ります。できあがった Take は変わりません。"}, nil
+		return chatops.Result{Text: before.Label + " の音声を外しました。次の生成から、音声を使わない通常の動画モデルで作ります。できあがった Take は変わりません。"}, nil
 	}
 	asset, err := attachedAudio(ctx)
 	if err != nil {
@@ -76,7 +77,7 @@ func (h *Handler) Apply(ctx context.Context, project domain.Project, op commandi
 	if err != nil {
 		return chatops.Result{}, err
 	}
-	text := where(after) + " の音声を設定しました"
+	text := after.Label + " の音声を設定しました"
 	if after.Seconds > 0 {
 		text += fmt.Sprintf("（%.1f 秒）", after.Seconds)
 	}
@@ -86,9 +87,6 @@ func (h *Handler) Apply(ctx context.Context, project domain.Project, op commandi
 	}
 	return chatops.Result{Text: text}, nil
 }
-
-// where is "Scene 1 / Shot 2".
-func where(s Shot) string { return fmt.Sprintf("Scene %d / Shot %d", s.Scene, s.Number) }
 
 // attachedAudio is the one audio file of this message; a message without one, or with several, is refused.
 func attachedAudio(ctx context.Context) (domain.Asset, error) {

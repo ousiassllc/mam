@@ -101,7 +101,7 @@ func listTakes(svc *service.TakeService, policies *service.PolicyService) mcpkit
 			return ListTakesOutput{}, err
 		}
 		out := ListTakesOutput{
-			ShotID: cmp.Shot.ID, DurationSeconds: cmp.Shot.Duration, PartialUse: cmp.PartialUse, Takes: make([]Take, len(cmp.Takes)),
+			ShotID: cmp.Shot.Shot.ID, DurationSeconds: cmp.Shot.Shot.Duration, PartialUse: cmp.PartialUse, Takes: make([]Take, len(cmp.Takes)),
 			Limits: Limits{MaxSegments: domain.MaxTakeSegments, MinSegmentSeconds: domain.MinTakeSegmentSeconds, MinAxisScore: policy.Effective.MinAxisScore},
 		}
 		for i, t := range cmp.Takes {

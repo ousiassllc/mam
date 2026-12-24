@@ -47,7 +47,7 @@ func TestHandle_ShotsThatFailForTheSameCauseTogetherAreToldOnceAndTheRestAreName
 	assert.Contains(t, notices[0], "Shot 1 のReference Pack の作成に失敗しました")
 	assert.Contains(t, notices[0], "API キーを登録する", "the ways out are told once, with the cause")
 	assert.Contains(t, notices[1], "ほかにも失敗しました（2 件）")
-	assert.Contains(t, notices[1], "Shot 2 のReference Pack の作成、Shot 3 のReference Pack の作成")
+	assert.Contains(t, notices[1], "Shot 2 のReference Pack の作成、Scene 1 · Shot 3 のReference Pack の作成")
 	assert.Equal(t, 1, strings.Count(r.chat.text(), "使えるモデルがありません"), "the cause is not repeated for each Shot")
 	images, _ := r.log.snapshot()
 	assert.Empty(t, images, "the failure is not retried: nothing was generated")

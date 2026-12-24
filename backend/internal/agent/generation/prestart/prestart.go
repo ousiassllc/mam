@@ -52,8 +52,8 @@ func (w Warner) shortClip(ctx context.Context, ref repository.ShotRef, run Run) 
 	}
 	w.post(ctx, ref, domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindText,
-		Content: fmt.Sprintf("Shot %d の企画尺 %.1f 秒は %s の最長 %.1f 秒を超えるため、%.1f 秒で生成します。足りない分は Shot を分けるか追加して補ってください。",
-			ref.Shot.OrderIndex+1, ref.Shot.Duration, run.Model, run.Caps.Durations[n-1], run.ClipSeconds),
+		Content: fmt.Sprintf("%s の企画尺 %.1f 秒は %s の最長 %.1f 秒を超えるため、%.1f 秒で生成します。足りない分は Shot を分けるか追加して補ってください。",
+			ref.Label(), ref.Shot.Duration, run.Model, run.Caps.Durations[n-1], run.ClipSeconds),
 	})
 }
 
@@ -71,8 +71,8 @@ func (w Warner) lowDisk(ctx context.Context, ref repository.ShotRef, run Run) {
 	}
 	w.post(ctx, ref, domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindText, RefType: domain.RefSettings,
-		Content: fmt.Sprintf("ディスクの空き容量が少ない可能性があります（Shot %d の生成に約 %s 必要な見込みに対し、空きは %s）。"+
-			"不要な Take は設定画面からアーカイブできます。", ref.Shot.OrderIndex+1, domain.FormatBytes(need), domain.FormatBytes(free)),
+		Content: fmt.Sprintf("ディスクの空き容量が少ない可能性があります（%s の生成に約 %s 必要な見込みに対し、空きは %s）。"+
+			"不要な Take は設定画面からアーカイブできます。", ref.Label(), domain.FormatBytes(need), domain.FormatBytes(free)),
 	})
 }
 
