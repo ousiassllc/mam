@@ -297,6 +297,9 @@ func call[T any](ctx context.Context, a *Adapter, st *state, v Vendor, clock *li
 	out, err := resilience.Do(ctx, b, policy, hooks, func(ctx context.Context) (T, error) {
 		callCtx, watch := liveness.NewWatch(ctx, timeout) // timeout bounds the silence of the vendor, not a polled job
 		defer watch.Stop()
+		if localcfg.IsVendorKey(string(v)) {
+			watch.End() // a registered endpoint is not a cloud call: its backend records its own job (ComfyUI)
+		}
 		out, err := fn(callCtx)
 		if err != nil && ctx.Err() == nil && callCtx.Err() != nil {
 			return zero, localcfg.MarkTimeout(string(v), timeout, fmt.Errorf("%w after %s: %w: %w", ErrTimeout, timeout, context.Cause(callCtx), err))
