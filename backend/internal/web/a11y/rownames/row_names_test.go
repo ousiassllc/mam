@@ -1,6 +1,6 @@
 // Package a11y_test checks, over the presentation packages, what a screen reader announces. It lives
 // outside organisms because that directory is over the line limit.
-package a11y_test
+package rownames_test
 
 import (
 	"regexp"
