@@ -213,6 +213,8 @@ ComfyUI **v0.42.1** のリリースアセット 4 種（`ComfyUI_windows_portabl
 | `ltxv-13b-0.9.8-distilled` | `t2v`・`i2v` | T2V と I2V のワークフロー |
 | `wan22-vace-fun-14b` | `t2v`・`vace`・`r2v` | 文字だけ（`t2v`）と参照画像（`r2v`）の 2 ワークフロー。VACE の系統 |
 | `wan22-s2v-14b` | `s2v`・`r2v` | 参照画像 1 枚（必須。`r2v`）と音声ファイル（必須。`s2v`）から作る 1 ワークフロー。先頭フレームも文字だけも受けない（Issue #1153） |
+| `minimax-h3-16gb` | `t2v`・`i2v`・`flf2v` | MiniMax H3 の T2V・I2V・FL2VA の 3 ワークフロー（音声つき。#1307） |
+| `minimax-h3-ref2va-16gb` | `r2v` | 参照画像 1 枚（必須）だけのワークフロー。文字だけは受けない |
 
 ### 4.2 v1 のモデル
 
@@ -253,6 +255,8 @@ ComfyUI **v0.42.1** のリリースアセット 4 種（`ComfyUI_windows_portabl
 | `wan22-vace-fun-14b` | 動画 | 標準 | 約 41.7 GB（拡散モデルの高・低ノイズが各 17.3 GB の fp8。umt5・VAE は他の Wan と共有） | 16 GB・推奨 24 GB（推定。PAI にも ComfyUI にも VRAM の記述は無い。同じ Wan 2.2 14B fp8 の T2V より拡散モデルが約 3 GB 大きい。16 GB は重みの出し入れで遅くなる） | Apache-2.0（可） |
 | `ltxv-13b-0.9.8-distilled` | 動画 | 同意 | 約 20.6 GB（fp8 のチェックポイント 15.7 GB＋T5 fp8 の 4.9 GB。T5 は `ltx-video-2b` と共有） | 24 GB（推定。Lightricks は 13B fp8 を「4090・5090 のような消費者向け GPU 向け」と書くが、GB の数字は無い） | LTXV Open Weights License 0.X（年間売上 1,000 万 US ドル未満は商用を含めて無償、以上は有償）＋ T5 は Apache-2.0 |
 | `wan22-s2v-14b` | 動画 | 標準 | 約 24.0 GB（拡散モデル fp8 16.4 GB・umt5 6.7 GB・音声エンコーダー 0.63 GB・VAE 0.25 GB。umt5・`wan_2.1_vae` は他の Wan と共有） | 16 GB・推奨 24 GB（**推定**。公式のカードは単一 GPU で 80 GB〔`--offload_model True --convert_model_dtype`〕と書き、ComfyUI の文書に VRAM の記述は無い。拡散モデルの大きさが近い `wan22-vace-fun-14b` に合わせた。16 GB は重みの出し入れで遅くなる。mam の実機では未検証） | Apache-2.0（可） |
+| `minimax-h3-16gb` | 動画 | 同意 | 約 37.0 GB（pruned W6A8 16.0 GB・テキストエンコーダー NVFP4 15.7 GB・Turbo LoRA 2.0 GB・VAE 3.4 GB） | 16 GB（推定。実機は未検証） | MiniMax H3 Community License（米国・EU・英国・韓国では無効。年間売上 2,000 万米ドル以下は商用可） |
+| `minimax-h3-ref2va-16gb` | 動画 | 同意 | 約 35.1 GB（テキストエンコーダー・VAE は `minimax-h3-16gb` と共有。追加は拡散モデル 16.0 GB） | 16 GB（推定。実機は未検証） | 同上 |
 
 **標準（非検閲でない）の動画モデルをパラメータ数の段階で足した（Issue #1014。2026-11-03）**。`traits.uncensored = false`・`content_rating = general`。小（〜5B）・中（〜14B）・大（14B 超）の段階と、速さ・品質・VRAM・音声の有無で選び分ける。ファイルは `models/video/*.json`（行数の上限のためサブディレクトリ）、ワークフローのテンプレートは `localcfg/templates/video/standard/`（`templates.go` の `go:embed` と `templateFiles` に足した）。SHA-256・サイズは HF の LFS の oid・`x-linked-etag`・サイズ（HEAD で確認）、ライセンスはモデルカードの `license` と LICENSE の本文（2026-11-03 に確認）。実機（16 GB の GPU）での生成・時間・VRAM は**未確認**（`device_only`）。
 

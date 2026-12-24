@@ -70,7 +70,7 @@ type License struct {
 	CheckedAt string `json:"checked_at"`
 	// Components are the licenses of the parts of the model when they differ; Commercial is the strictest of them.
 	Components []LicenseComponent `json:"components,omitempty"`
-	// ExcludedRegions are the regions (EU, GB, KR) where the license does not apply: the model must not be
+	// ExcludedRegions are the regions (US, EU, GB, KR) where the license does not apply: the model must not be
 	// used there.
 	ExcludedRegions []string `json:"excluded_regions,omitempty"`
 	// Notice is the sentence the consent text ends with.

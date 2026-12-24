@@ -40,3 +40,4 @@
 | 1.31 | 2026-11-15 | §4 の割り当ての `param` に `audio`（動画のみ）を足し、§4.11 を新設した（音声ファイルの入力: `LoadAudio` の `audio`・音声必須・`VideoCapabilities.AudioInput`・`POST /upload/image` の拡張子・ルーティング・未確認の点）。Wan 2.2 S2V 14B の追加に伴う | Issue #1153 |
 | 1.32 | 2026-11-16 | §4.11: 音声の拡張子を `.wav`・`.mp3`・`.flac`・`.ogg`・`.m4a` に広げた（実機未確認）。`audio_chunks` を持つワークフロー（Wan 2.2 S2V）は動画の長さが音声の長さで決まり（`VideoCapabilities.AudioLength`）、`direct.Video` が音声の長さを `DurationSeconds` に入れる。ルーティングの文を、音声つきの Shot（`shot.shot_spec.audio`）は音声を取るモデルだけへ回る、保存・取り込みのワークフローの実行（`run_workflow`）は音声を受ける、に直した | Issue #1153 |
 | 1.33 | 2026-12-24 | §4.2 の表に `edit`（FLUX.3）の `flux3-image-klein-edit`（`edit-flux3-klein`）を足した。プロンプトの `<imageN>` は `<ref_image_N-1>` に直す | Issue #1296 |
+| 1.34 | 2026-12-24 | §4.12 を新設した: ローカルの MiniMax H3（16GB 向け。カタログ `minimax-h3-16gb`・`minimax-h3-ref2va-16gb` と T2V / I2V / FL2VA / Ref2VA のテンプレート。実機は未検証） | Issue #1307 |

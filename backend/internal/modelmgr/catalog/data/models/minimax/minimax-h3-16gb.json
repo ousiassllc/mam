@@ -1,0 +1,114 @@
+{
+ "id": "minimax-h3-16gb",
+ "name": "MiniMax H3 16GB 向け（W6A8・音声つき）",
+ "kind": "video",
+ "tier": "advanced",
+ "content_rating": "general",
+ "traits": {
+  "params_b": 33,
+  "params_label": "33B",
+  "uncensored": false,
+  "speed": "slow",
+  "video_modes": [
+   "t2v",
+   "i2v",
+   "flf2v"
+  ]
+ },
+ "description": "【大ティア・非検閲ではない標準モデル】MiniMax の動画モデル MiniMax H3（パラメーター 33B。推論で読むのは pruned の約 20B 分）のローカル版を、16GB の VRAM 向けに量子化した構成。拡散モデルは pruned W6A8（約 16.0 GB）、テキストエンコーダーは Qwen3-VL-32B の NVFP4（約 15.7 GB。Blackwell でない GPU でも使えると配布元は書く）、8 ステップの Turbo LoRA（約 2.0 GB）、VAE 2 つで、合計約 37.0 GB。テキストから・先頭フレームから・最初と最後のフレームから動画を作り、映像と同期した音声も 1 回の生成で作る。得意: 台詞・効果音・音楽つきの短い動画（学習の範囲は約 5〜15 秒）。注意: 生成は遅い。8 ステップでは音声が弱くなりやすい（ステップ数は上げられる）。ライセンス: MiniMax H3 Community License（米国・EU・英国・韓国では使えない。年間売上 2,000 万米ドル以下は商用可。画面への「MiniMax H3」の表示が条件）。16GB の GPU の実機では未検証（VRAM の使用量・生成時間・音声の品質を測っていない）。",
+ "files": [
+  {
+   "name": "minimax_h3_fl2va_pruned_w6a8.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_fl2va_pruned_w6a8.safetensors",
+   "sha256": "ac746a2e41628ab25afd44d2b22a7fab8d7e66cd07a01bf89ed9d74b0d3f0c35",
+   "size": 15983746636
+  },
+  {
+   "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+   "size": 15687142551
+  },
+  {
+   "name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+   "sha256": "2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e",
+   "size": 1956193000
+  },
+  {
+   "name": "minimax_h3_video_vae_int8_convrot.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+   "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+   "size": 2811065184
+  },
+  {
+   "name": "minimax_h3_audio_vae_fp32.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_audio_vae_fp32.safetensors",
+   "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+   "size": 605254808
+  }
+ ],
+ "vram": {
+  "min_gb": 16,
+  "source": "ComfyUI の公式の文書（docs.comfy.org の MiniMax H3。2026-12-24 に確認）は、pruned W6A8 の拡散モデル（約 16.0 GB）が最も小さく、VRAM に収まる最小のものを選ぶと書く。拡散モデルとテキストエンコーダー（NVFP4。約 15.7 GB）は ComfyUI が必要な分を順に載せる前提で、16 GB は Nefos Video の推定。システムのメモリ（RAM）も大きく使う。実機（16 GB）では未検証",
+  "estimate": true
+ },
+ "license": {
+  "id": "minimax-h3-community",
+  "version": "2026-08-02",
+  "name": "MiniMax H3 Community License Agreement",
+  "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+  "summary": "ローカルの重みの許諾地域は、米国・EU・英国・韓国を除く全世界（地域の外では、モデルも生成物も使えない）。地域内では、年間売上 2,000 万米ドル以下なら商用を含めて無償で使える（超える場合は MiniMax の事前の書面の許可が要る）。商用の製品・サービスは画面に「MiniMax H3」を目立つように表示する。モデルや生成物を他の AI モデルの改良に使うことと、軍事目的などの利用規定（Exhibit A）の用途は禁じられる。MiniMax は生成物の権利を主張しない。クラウド API（MiniMax H3）の規約とは別のライセンス。",
+  "commercial": "conditional",
+  "commercial_condition": "米国・EU・英国・韓国の外で使い、年間売上が 2,000 万米ドル以下の場合に限る（超える場合は MiniMax の事前の書面の許可）",
+  "checked_at": "2026-12-24",
+  "components": [
+   {
+    "part": "拡散モデル・VAE（MiniMax H3。Comfy-Org の量子化・再パッケージ）",
+    "name": "MiniMax H3 Community License Agreement",
+    "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+    "commercial": "conditional"
+   },
+   {
+    "part": "Turbo LoRA（lightx2v/Minimax-h3-Turbo）",
+    "name": "MiniMax H3 Community License Agreement",
+    "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/LICENSE",
+    "commercial": "conditional"
+   },
+   {
+    "part": "テキストエンコーダー（Qwen3-VL-32B の NVFP4 量子化）",
+    "name": "Apache License 2.0",
+    "url": "https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct",
+    "commercial": "yes"
+   }
+  ],
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
+  "notice": "米国・EU・英国・韓国ではこのライセンスは適用されません（モデルも生成物も使えません）。これらの地域では導入しないでください。生成物を公開するときは AI 生成であることを明示してください（利用規定）。"
+ },
+ "consent_required": true,
+ "requires_hf_token": false,
+ "workflows": [
+  {
+   "name": "minimax-h3-16gb-t2v",
+   "template": "txt2video-minimax-h3"
+  },
+  {
+   "name": "minimax-h3-16gb-i2v",
+   "template": "img2video-minimax-h3"
+  },
+  {
+   "name": "minimax-h3-16gb-flf2v",
+   "template": "flf2v-minimax-h3"
+  }
+ ]
+}

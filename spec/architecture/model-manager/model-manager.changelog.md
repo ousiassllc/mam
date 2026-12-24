@@ -111,3 +111,4 @@
 | 2.04 | 2026-12-22 | §4.2・§11: Civitai の原本から取得する成人向けの Krea 2 モデル `haruki-mix-kr2-v2-int8` をカタログに足した（[model-manager-civitai.md](model-manager-civitai.md) §7、[model-filter.md](model-filter.md)、[../model-license.md](../model-license.md) §3 も更新） | Issue #1283 |
 | 2.05 | 2026-12-23 | §4.2: 一般向けの画像モデル 6 件（`krea2-turbo-int8`・`z-image-turbo`・`anima-turbo`・`flux3-image-klein`・`moss-image-sft`・`ming-image-02-design`）とテンプレート 5 本を足した。§4.6: `krea2-turbo-int8` に macOS の欄。§11 に未確認を追記。[model-filter.md](model-filter.md)・[../model-license.md](../model-license.md) も更新 | Issue #1289〜#1294 |
 | 2.06 | 2026-12-24 | §4.2・§11: `flux3-image-klein` に参照画像（最大 10 枚）を使う編集のワークフロー `flux3-image-klein-edit`（テンプレート `edit-flux3-klein`）を足した | Issue #1296 |
+| 2.07 | 2026-12-24 | §4.2: ローカルの MiniMax H3（16GB 向け）2 件 `minimax-h3-16gb`・`minimax-h3-ref2va-16gb` を足した（[local-models.md](../local-models.md) §4.12。実機は未検証） | Issue #1307 |
