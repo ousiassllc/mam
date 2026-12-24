@@ -18,7 +18,7 @@ func issue(typ string, sev domain.IssueSeverity, timeRange string) domain.JudgeI
 func open() repair.Situation {
 	return repair.Situation{
 		Result:        domain.JudgeResult{Result: domain.JudgeFail, Issues: []domain.JudgeIssue{issue("camera_speed", domain.SeverityMedium, "")}},
-		HasReferences: true, OtherModel: true,
+		HasReferences: true, CanRebuild: true, OtherModel: true,
 	}
 }
 
@@ -41,8 +41,12 @@ func TestCandidates_OnlyStrategiesThatCanBeCarriedOutRemain(t *testing.T) {
 	assert.Equal(t, minusEdit(domain.RepairPrompt, domain.RepairPartialRegeneration), repair.Candidates(s), "LOCKed Prompt cannot be rewritten")
 
 	s = open()
-	s.HasReferences, s.OtherModel = false, false
-	assert.Equal(t, minusEdit(domain.RepairReferenceReinforce, domain.RepairDifferentModel), repair.Candidates(s))
+	s.HasReferences, s.CanRebuild, s.OtherModel = false, false, false
+	assert.Equal(t, minusEdit(domain.RepairReferenceReinforce, domain.RepairReferenceRebuild, domain.RepairDifferentModel), repair.Candidates(s))
+
+	s = open()
+	s.CanRebuild = false
+	assert.Equal(t, minusEdit(domain.RepairReferenceRebuild), repair.Candidates(s), "without a repair router the Reference Pack is not rebuilt")
 
 	s = open()
 	s.Result.Issues = []domain.JudgeIssue{issue("flicker", domain.SeverityLow, "1.0-1.5s")}

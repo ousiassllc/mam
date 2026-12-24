@@ -15,6 +15,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/audio"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/chatgpt"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/credentials"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/decision"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/licenses"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/llm"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/llmlocal"
@@ -127,7 +128,7 @@ func SettingsAPIKeysBody(keys credentials.Data, login *chatgpt.Data) templ.Compo
 }
 
 // SettingsLLMBody is "テキスト生成（LLM）": the table of the assignment and, under it, the card of the local LLM server (nil: the service is not there).
-func SettingsLLMBody(d llm.Data, local *llmlocal.Data) templ.Component {
+func SettingsLLMBody(d llm.Data, local *llmlocal.Data, decisions *decision.Data) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -160,8 +161,18 @@ func SettingsLLMBody(d llm.Data, local *llmlocal.Data) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+			if decisions != nil {
+				templ_7745c5c3_Err = decision.Section(*decisions).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, " ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 			if local != nil {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mt-6\" data-testid=\"llm-local-section\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mt-6\" data-testid=\"llm-local-section\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -169,7 +180,7 @@ func SettingsLLMBody(d llm.Data, local *llmlocal.Data) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

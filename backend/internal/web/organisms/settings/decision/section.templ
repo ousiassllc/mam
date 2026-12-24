@@ -1,0 +1,83 @@
+package decision
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// PanelID is the element a save replaces.
+const PanelID = "decision-models"
+
+const listID = "decision-model-names"
+
+// Section is the form of the decision models. A role left at "使わない" behaves as it did without decision models.
+templ Section(d Data) {
+	<section id={ PanelID } class="mt-6 flex flex-col gap-3" aria-labelledby="decision-models-title">
+		<h3 id="decision-models-title" class="text-base">判断モデル</h3>
+		<p class="text-sm text-ink">
+			支給写真との照合などを行うモデルをロールごとに選びます。「使わない」のロールはこれまでどおり（審査・仕分けなし、Repair は Repair Agent の LLM が選択）です。API キーは「API キーとログイン」で設定します。
+		</p>
+		if d.Problem != "" {
+			<p role="alert" class="text-sm text-alert" data-testid="decision-problem">{ d.Problem }</p>
+		}
+		if d.Error != "" {
+			<p role="alert" class="text-sm text-alert" data-testid="decision-error">{ d.Error }</p>
+		}
+		if d.Notice != "" {
+			<p role="status" class="text-sm text-ink" data-testid="decision-notice">{ d.Notice }</p>
+		}
+		<form
+			class="flex flex-col gap-4"
+			method="post"
+			hx-put={ paths.DecisionModels() }
+			hx-target={ "#" + PanelID }
+			hx-swap="outerHTML"
+			hx-sync="this:drop"
+			hx-disabled-elt="find button[type=submit]"
+			autocomplete="off"
+		>
+			for _, r := range d.Rows {
+				<fieldset class="flex min-w-0 flex-col gap-2 rounded-lg bg-panel p-3">
+					<legend class="text-sm">{ r.Label }</legend>
+					<p class="text-sm text-mute-on-soft">{ r.Note }</p>
+					@slot(d, r.Name+".primary", r.Label+"のプライマリ", "プライマリ", r.Primary)
+					@slot(d, r.Name+".fallback", r.Label+"の代替", "代替（任意）", r.Fallback)
+				</fieldset>
+			}
+			<label class="flex flex-col gap-1 text-sm">
+				<span>Cloudflare のアカウント ID（Cloudflare を選ぶとき）</span>
+				@atoms.Input(atoms.FieldMd, "min-w-0", templ.Attributes{"name": "cloudflare_account_id", "type": "text", "value": d.CloudflareAccountID, "spellcheck": "false"})
+			</label>
+			<label class="flex flex-col gap-1 text-sm">
+				<span>ローカル判断サーバーのアドレス（System One 互換。/v1 は付けない）</span>
+				@atoms.Input(atoms.FieldMd, "min-w-0", templ.Attributes{"name": "local_base_url", "type": "text", "value": d.LocalBaseURL, "spellcheck": "false"})
+			</label>
+			<datalist id={ listID }>
+				for _, m := range d.Suggestions {
+					<option value={ m }></option>
+				}
+			</datalist>
+			<div>
+				@atoms.Button(atoms.TonePrimary, "判断モデルを保存", templ.Attributes{"type": "submit"})
+			</div>
+		</form>
+	</section>
+}
+
+templ slot(d Data, name, subject, label string, t Target) {
+	<div class="flex min-w-0 flex-wrap items-end gap-2">
+		<label class="flex min-w-0 flex-col gap-1 text-xs text-mute-on-soft">
+			<span>{ label }のプロバイダー</span>
+			@atoms.Select(atoms.FieldMd, "min-w-0", templ.Attributes{"name": name + ".provider", "aria-label": subject + "プロバイダー"}) {
+				<option value="">使わない</option>
+				for _, c := range d.Providers {
+					<option value={ c.Value } selected?={ c.Value == t.Provider }>{ c.Label }</option>
+				}
+			}
+		</label>
+		<label class="flex min-w-0 flex-1 flex-col gap-1 text-xs text-mute-on-soft">
+			<span>モデル名</span>
+			@atoms.Input(atoms.FieldMd, "w-full min-w-0", templ.Attributes{"name": name + ".model", "type": "text", "value": t.Model, "list": listID, "aria-label": subject + "モデル名", "spellcheck": "false"})
+		</label>
+	</div>
+}

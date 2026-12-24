@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
+	"github.com/ousiassllc/mam/backend/internal/domain/refreview"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
@@ -242,6 +243,8 @@ type Reference struct {
 	Model       ModelName     `json:"model"`
 	LibraryItem string        `json:"library_item,omitempty"`
 	Use         *ModelUse     `json:"model_use,omitempty"`
+	// Review is what the quality gate found (nil: not reviewed).
+	Review *refreview.Review `json:"review,omitempty"`
 }
 
 // References returns the Reference Pack stored in the Shot, in priority order of kind; the shape sheet of a Product comes before

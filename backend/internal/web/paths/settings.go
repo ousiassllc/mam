@@ -34,6 +34,9 @@ func SettingsCategory(slug string) string {
 // entry loads when it is opened; spec/components/settings-screen-licenses.md). id is what licenses.Section.ID holds.
 func LicenseText(id string) string { return join(SettingsCategory(SettingsLicenses), id) }
 
+// DecisionModels is "/settings/decision-models": PUT saves the decision model of each role.
+func DecisionModels() string { return join(Settings(), "decision-models") }
+
 // CredentialEdit is "/settings/credentials/<provider>/edit": GET answers the body of the modal that sets the API key of
 // the provider.
 func CredentialEdit(provider string) string { return join(Settings(), "credentials", provider, "edit") }

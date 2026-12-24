@@ -112,12 +112,13 @@ func (a *Agent) chooseStrategy(ctx context.Context, st *step) (choice, bool, err
 	situation := Situation{
 		Result: st.res, Tried: domain.TriedActions(st.history), HasReferences: len(st.shot.Shot.References()) > 0,
 		PromptLocked: locks.Locked(domain.ParamPrompt), OtherModel: otherErr == nil,
+		CanRebuild: len(st.shot.Shot.References()) > 0 && a.Router.Configured(),
 	}
 	if a.Memory != nil {
 		situation.Memory = a.Memory(ctx, st.shot.ProjectID)
 	}
 	candidates := Candidates(situation)
-	action, reason, decider, extra := a.decide(ctx, situation, candidates)
+	action, reason, decider, extra := a.decide(ctx, st.shot, situation, candidates)
 
 	st.regen.Action = action
 	st.regen.Issues, st.regen.Preserve = st.res.Issues, st.res.Preserve
@@ -191,10 +192,13 @@ func (a *Agent) adoptForEdit(ctx context.Context, shot repository.ShotRef, takeI
 	return true, nil
 }
 
-// decide chooses the strategy: the deterministic rules first, then the Repair Agent (LLM) among the
-// candidates, then the fallback when it cannot answer. It returns the strategy, why, who decided
+// decide chooses the strategy: the repair router when one is assigned and confident, the deterministic
+// rules, then the Repair Agent (LLM) among the candidates, then the fallback when it cannot answer. It returns the strategy, why, who decided
 // and the extra instructions of the Repair Agent.
-func (a *Agent) decide(ctx context.Context, s Situation, candidates []domain.RepairAction) (domain.RepairAction, string, domain.RepairDecider, []string) {
+func (a *Agent) decide(ctx context.Context, shot repository.ShotRef, s Situation, candidates []domain.RepairAction) (domain.RepairAction, string, domain.RepairDecider, []string) {
+	if action, reason, ok := a.Router.Choose(ctx, shot, s.Result.Issues, candidates); ok {
+		return action, reason, domain.DecidedByRouter, nil
+	}
 	if action, reason, ok := Rule(s, candidates); ok {
 		return action, reason, domain.DecidedByRule, nil
 	}

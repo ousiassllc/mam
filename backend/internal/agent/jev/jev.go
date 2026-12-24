@@ -125,6 +125,18 @@ type Choice struct {
 	CostUSD      float64
 }
 
+// Structured is what is sent of the Issues: schema values only.
+func Structured(issues []domain.JudgeIssue) []Issue {
+	out := make([]Issue, 0, len(issues))
+	for _, is := range issues {
+		out = append(out, Issue{Type: is.Type, Severity: string(is.Severity), Dimension: string(is.Dimension), TimeRange: is.TimeRange})
+	}
+	return out
+}
+
+// Rubric describes the strategy, in English.
+func Rubric(a domain.RepairAction) string { return rubric[a] }
+
 // rubric describes the strategies to Jev, in English.
 var rubric = map[domain.RepairAction]string{
 	domain.RepairPrompt:              "Revise the text prompt so that the described flaws are avoided",
@@ -132,6 +144,7 @@ var rubric = map[domain.RepairAction]string{
 	domain.RepairFullRetake:          "Generate the shot again from the same prompt",
 	domain.RepairDifferentModel:      "Generate the shot again with a different video model",
 	domain.RepairReferenceReinforce:  "Generate the shot again with stronger reference images of the character or product",
+	domain.RepairReferenceRebuild:    "Make the reference images and the keyframe again because they show a different product or character, then generate the shot",
 	domain.RepairEditLevel:           "Keep the take and fix the flaws in editing (trim or cut away)",
 }
 
@@ -202,10 +215,7 @@ func (c *Client) Choose(ctx context.Context, in Input) (Choice, error) {
 		return Choice{}, err
 	}
 
-	st := state{Issues: make([]Issue, 0, len(in.Issues))}
-	for _, is := range in.Issues {
-		st.Issues = append(st.Issues, Issue{Type: is.Type, Severity: string(is.Severity), Dimension: string(is.Dimension), TimeRange: is.TimeRange})
-	}
+	st := state{Issues: Structured(in.Issues)}
 	criteria := make(map[string]string, len(in.Candidates))
 	for _, a := range in.Candidates {
 		criteria[string(a)] = rubric[a]

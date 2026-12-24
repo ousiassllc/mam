@@ -17,6 +17,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/apprestart"
 	"github.com/ousiassllc/mam/backend/internal/service/appupdate"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
+	"github.com/ousiassllc/mam/backend/internal/service/decisionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/facefusionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/ffmpegsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest"
@@ -45,6 +46,7 @@ import (
 	companionhandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion"
 	ffmpeghandler "github.com/ousiassllc/mam/backend/internal/web/handler/modelmgr/companion/ffmpeg"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/modelpicker"
+	decisionhandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/decision"
 
 	onboardinghandler "github.com/ousiassllc/mam/backend/internal/web/handler/onboarding"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/promotion"
@@ -63,6 +65,8 @@ import (
 // Services are the services of the sections of the settings screen.
 type Services struct {
 	LLM *llmassign.Service
+	// Decisions are the decision models of the roles (decision.json); nil leaves their section and route out.
+	Decisions *decisionsettings.Service
 	// LLMModels are the models the LLM pull-downs offer for each provider (the API's list, else the candidates of mam). New
 	// builds one that knows no key and no sign-in (the candidates only); the app replaces it.
 	LLMModels *llmmodels.Service
@@ -145,7 +149,7 @@ func registerRestart(engine *gin.Engine, s *Services) {
 func Register(engine *gin.Engine, services *service.Services, s *Services, logger *slog.Logger) {
 	pages := pageServices(services, s)
 	update := pages.Update
-	credentialshandler.Register(engine, credentialshandler.Keys{Svc: services.Credentials, Tester: pages.Tester, Models: pages.Models}, pages.Page(paths.SettingsAPIKeys))
+	credentialshandler.Register(engine, credentialshandler.Keys{Svc: services.Credentials, Tester: pages.Tester, Models: pages.Models, Decisions: pages.Decisions}, pages.Page(paths.SettingsAPIKeys))
 	if update != nil {
 		engine.POST(paths.UpdateCheck(), updatehandler.Check(update))
 	}
@@ -180,6 +184,9 @@ func Register(engine *gin.Engine, services *service.Services, s *Services, logge
 	if s != nil {
 		llmhandler.Register(engine, s.LLM, s.LLMModels, pages.Page(paths.SettingsLLM))
 		mediahandler.Register(engine, s.Models, mediahandler.Cards{Gentest: s.Gentest}, pages.Page(paths.SettingsModels))
+		if s.Decisions != nil {
+			decisionhandler.Register(engine, s.Decisions)
+		}
 		modelpicker.Register(engine, modelpicker.Services{Gentest: s.Gentest, Settings: s.Models, LLM: s.LLMModels, ModelManager: s.ModelManager})
 	}
 	if s != nil && s.Audio != nil {
@@ -251,7 +258,7 @@ func pageServices(services *service.Services, s *Services) settingspage.Services
 			p.Tester = probe.NewTester(s.Keys)
 		}
 		p.ChatGPT, p.LLM, p.LLMModels, p.Models, p.LocalModels, p.MCP, p.Update, p.FFmpeg = s.ChatGPT, s.LLM, s.LLMModels, s.Models, s.LocalModels, s.MCP, s.Update, s.FFmpeg
-		p.Audio, p.LLMLocal = s.Audio, s.LLMLocal
+		p.Audio, p.LLMLocal, p.Decisions = s.Audio, s.LLMLocal, s.Decisions
 		p.Restart = s.Restart
 		p.FaceFusion = s.FaceFusion
 		p.Guide = s.Onboarding != nil

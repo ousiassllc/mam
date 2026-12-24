@@ -22,6 +22,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/apprestart"
 	"github.com/ousiassllc/mam/backend/internal/service/appupdate"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
+	"github.com/ousiassllc/mam/backend/internal/service/decisionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/facefusionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/llmassign"
 	"github.com/ousiassllc/mam/backend/internal/service/llmlocal"
@@ -34,6 +35,8 @@ import (
 // have (Update in the headless server); its tools answer "unavailable".
 type Settings struct {
 	LLM *llmassign.Service
+	// Decisions are the decision models of the roles (get_decision_models, set_decision_models). Nil: those tools are "unavailable".
+	Decisions *decisionsettings.Service
 	// LLMModels lists the models of a provider (list_llm_models) and tells set_llm_assignment which names are unknown. Nil:
 	// no list tool, and no warning.
 	LLMModels *llmmodels.Service

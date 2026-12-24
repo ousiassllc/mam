@@ -71,6 +71,15 @@
 | `get_production_metrics` | MVP Success Metrics（`spec/spec.md` §28）。`project_id` なしは全 Project の合計 | `project_id?` | `project_id`, `project_name`, `metrics`（`projects`, `started`, `completed`, `exported`, `shots`, `override_events`, 各指標は `{numerator, denominator, defined, value}`: `first_pass_shot_acceptance`, `final_shot_acceptance`, `character_continuity_fail`, `product_accuracy_fail`, `prompt_adherence`, `auto_completion`, `user_override`, `export_completion`, `north_star`, `average_retakes_per_shot`, `interventions_per_finished`, `cost_per_accepted_second`, `time_to_first_rough_cut`, `time_to_final_video`）。`defined` が false は測る対象がまだない（画面の「—」） | はい |
 | `get_health` | 本体とデータベースが使えるか。使えなくてもエラーにせず `ok: false`。`boot_id` は実行（起動）ごとの ID で、`restart_app` のあとに変わる | なし | `ok`, `database`（`ok` / `unavailable`）, `boot_id`, `started_at`, `restart_pending[]`（保存したが再起動で反映される設定。無ければ空）, `restart_waiting`（`restart_app` が作業の終わりを待っている） | はい |
 
+## 判断モデル（Issue #1309）
+
+設定画面「テキスト生成（LLM）」の「判断モデル」と同じ割り当て（`decision.json`。設計は [model-adapters.md](../architecture/model-adapters.md) §4.6）。実装は `backend/internal/mcp/tools/decisionmodels`。API キーは入力にも応答にも含めない。
+
+| ツール | 種別 | 入力 | 応答 |
+|---|---|---|---|
+| `get_decision_models` | 読み取り | なし | `roles`（`reference_gate`・`asset_classifier`・`repair_router` の 3 件。`role`・`primary`・`fallback`。`primary` が空のロールは使わない）・`cloudflare_account_id`・`local_base_url` |
+| `set_decision_models` | 書き込み（冪等） | `roles`（変えるロールだけ。`primary` を空にすると使わないに戻る）・`cloudflare_account_id`・`local_base_url`（省略は変えない） | 保存後の `get_decision_models` と同じ。呼べない割り当て（固定版でない Jev、アカウント ID の無い Cloudflare など）は `validation` で、何も書かない |
+
 ## ルートとツールの対応
 
 | ルート | ツール |
@@ -141,3 +150,4 @@
 | 1.18 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.19 | 2026-12-25 | `set_supplied_photo_mode` と `get_project_settings` の `supplied_photo_mode` を足した | Issue #1308 |
 | 1.20 | 2026-12-25 | `set_judge_features` と `get_project_settings` の `judge_features` を足した | Issue #1306 |
+| 1.21 | 2026-12-25 | 判断モデルの `get_decision_models`・`set_decision_models` を足した | Issue #1309 |

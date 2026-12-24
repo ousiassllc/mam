@@ -136,12 +136,19 @@ func (o *Orchestrator) regenerationStrategy(ctx context.Context, ref repository.
 //     range of it into the repaired Take is the caller's job (repair.Agent, with Splicer).
 //   - Full Retake: the same Shot Spec, a new generation.
 //   - Different Model: the same Shot Spec for the other video model of the Quality Policy.
+//   - Reference Rebuild: the Reference Pack is made again first, then the same Shot Spec is generated from it.
 //   - Reference Reinforcement: the constraints that protect what the References show are added to the
 //     Shot Spec, the References of the failed kind go first, and a model that takes free references
 //     uses them instead of the Keyframe as its first frame.
 func (o *Orchestrator) Regenerate(ctx context.Context, ref repository.ShotRef, r Regeneration) (string, error) {
 	if !r.Action.Regenerates() {
 		return "", fmt.Errorf("generation: %q does not regenerate", r.Action)
+	}
+	if r.Action == domain.RepairReferenceRebuild {
+		var err error
+		if ref, err = o.rebuildReferences(ctx, ref); err != nil {
+			return "", err
+		}
 	}
 	shot := ref.Shot
 	current, ok := shot.CanonicalSpec()

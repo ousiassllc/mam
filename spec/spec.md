@@ -685,6 +685,8 @@ Creative Brief に添付した画像（支給写真）は、商品の形・ラ�
 
 - どの写真を使うかは Art Director が決める。支給写真（最大 4 枚。World State の参照枠にある画像はその役割を添える）は画像として Art Director に渡し、計画の `use_uploaded` / `source_image` で指定する。画像を受け付けないモデルには、画像なしでもう一度依頼する
 - 支給写真を使うと計画されなかった参照には適用しない。指定の番号がなければ 1 枚目を使う
+- **仕分け**（判断モデル `asset_classifier` に割り当てがあるとき。Issue #1309）: 支給画像を正面／生活シーン／ロゴ／その他に分ける。分類は Art Director に渡す写真のキャプションに添え、正面の写真を先頭にする（指定の番号がないときの商品参照と、品質ゲートの差し替え元になる）。結果は起動中だけ覚える
+- **品質ゲート**（`reference_gate` に割り当てがあり支給写真があるとき）: 生成した Product Reference（2 シートそれぞれ）・Keyframe・開始/終了フレームを支給写真と照合する（同じ商品か、形・色・ロゴ・ラベル）。不合格は不一致の項目を書き添え、支給写真を入力に加えて**最大 2 回**作り直す。それでも不合格（作り直しが失敗した場合を含む）なら支給写真をその参照にする。Keyframe とフレームは商品が写らないカットを不合格にしない。confidence が 0.6 未満は通して「確信度が低い」と記録し、モデルを呼べないときは審査せず通して記録する。結果はチャットの画像カードと Generation Trace の References に出す。作り直した画像の費用はすべてコスト台帳に載る
 - AI Video Judge には、生成した参照に加えて支給写真（最大 4 枚）を渡し、`product_geometry`・`product_accuracy`・`logo_text_accuracy` は支給写真を基準に採点させる
 - 画像モデルへの参照画像は、1 枚ごとに役割（全体の参照）を付けて渡す。ローカルの `img2img` のワークフローで Style・Lighting・Keyframe を作るときは強度 0.5（構図を写し取らない）、前処理のない `controlnet`（ポーズ画・深度などの制御画像を取る）には写真を渡さない
 - 支給写真の無い Project の生成は、モードに関係なく変わらない
@@ -828,6 +830,7 @@ Judge の Face / Character Identity 評価を補うローカル計測。Shot 間
 - **閾値**: 警告 / FAIL は、その Character の参照画像同士の類似度分布から決める（ソースコードの固定値では決めない）。顔が取れた参照が 2 枚以上あり、参照同士の平均コサイン類似度がキャリブレーション下限（Judge 設定 `min_calibration_similarity`）以上のとき、警告閾値は平均 × `calibration_warn_scale`、FAIL 閾値は平均 × `calibration_fail_scale` とする（スケールは Judge 設定で、閾値そのものは分布から出る）。参照が 1 枚、または分布が使えない（参照が 2 枚未満、または平均が下限未満）ときは数値の警告 / FAIL を出さない（`calibrated = false`、`evaluated = false`）。類似度は記録し、合否は定性評価に任せる
 - **LOCK 連動**: Character Identity が LOCK のとき、FAIL 閾値を割った Take は総合スコアに関係なく FAIL とする（§13）
 - **Repair**: `face_identity_drift` は Reference Reinforcement を優先候補とする
+- **Reference Rebuild（参照の作り直し。Issue #1309）**: 参照そのものが別物のとき、判断モデル `repair_router` に割り当てがあれば選べる（`spec/architecture/model-adapters.md` §11）
 - **Series**: Episode をまたいでも Series 正本の `face_reference` を基準に計測する（F-29）
 - **実行**: ローカル実行。顔画像は外部へ送信しない。YuNet / SFace と ONNX Runtime（purego、CGO なしの Go 単一バイナリ）は M1 で検証済み（`spec/architecture/model-adapters.md` §10.1）。残る確認は SFace の学習データの権利関係（同 §8）。Windows のインストーラーは ONNX Runtime の DLL を同梱しており数値評価が動く。DLL かモデルが無いとき（ポータブル版・モデル未配置）は定性評価にフォールバックする（`spec/requirements/non-functional.md` §1、`spec/architecture/model-adapters.md` §10.1）
 - **単発生成の「画像から似せる」への利用**: 生成した画像の顔と参考の顔のコサイン類似度を、LLM の似てる度に重み付きで混ぜられる（設定 `models.json` の `gentest.match_face`。既定は混ぜない。顔が取れないときは LLM の点だけ。`spec/architecture/gentest/prompt-match.md`）。この用途の閾値は上の Character 別の較正とは別で、固定の写し方（`floor` / `ceil`）を使う

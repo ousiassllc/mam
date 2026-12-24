@@ -18,6 +18,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/jev"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/repair/escalation"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/router"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/keylock"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -86,6 +87,8 @@ type Deps struct {
 	// Shadow, when set, is asked the same question as the Repair Agent whenever the Repair Agent
 	// chooses. Its answer is only recorded.
 	Shadow Shadow
+	// Router, when a repair_router model is assigned, chooses the strategy before the rules and the Repair Agent.
+	Router *router.Front
 	// Memory gives the past repairs of a Project that has the repair memory on ("" otherwise). Optional.
 	Memory func(ctx context.Context, projectID string) string
 	// Splicer, when set and Available if it says so (it needs ffmpeg, which can be set up while mam runs), splices a Partial Regeneration into its Take; without it one by time range is not available.

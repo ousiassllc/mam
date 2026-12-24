@@ -12,6 +12,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/progresscard"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/promote"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refclassify"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refgate"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
@@ -85,6 +87,8 @@ type Deps struct {
 	// Brands gives the Safety / Brand Constraints the Prompt Planner follows (F-23). Optional.
 	Brands   *repository.BrandRepository
 	Supplied refslot.Store // how supplied photos are treated (spec/spec.md §10.2)
+	// Decisions are the decision models: the quality gate and the classification of supplied images. Nil: neither.
+	Decisions refgate.Decider
 	// World holds the World State the State Extractor updates after each Shot.
 	World *repository.WorldRepository
 	// Notes are the production notes of the Project; the Prompt Planner is given the relevant ones.
@@ -136,6 +140,8 @@ type Orchestrator struct {
 	burst     failburst.Burst
 	// selectTake is Deps.Select.
 	selectTake func(ctx context.Context, takeID string) error
+	decisions  refgate.Decider
+	classifier refclassify.Classifier
 }
 
 // New returns an Orchestrator.
@@ -145,7 +151,7 @@ func New(d Deps) *Orchestrator {
 		planner: promptplanner.New(d.LLM), art: artdirector.New(d.LLM),
 		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, memory: d.Memory, notify: d.Notify, logger: d.Logger,
 	}
-	o.selectTake = d.Select
+	o.selectTake, o.decisions = d.Select, d.Decisions
 	if o.freeDisk == nil {
 		o.freeDisk = fsutil.FreeBytes
 	}
@@ -252,7 +258,7 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 			done, err = o.buildFrame(ctx, ref, p.Frame)
 			break
 		}
-		done, err = o.buildReferencePack(ctx, ref)
+		done, err = o.buildReferencePack(ctx, ref, false)
 	case ActionCandidates:
 		done, err = o.generateCandidates(ctx, ref, p.Instruction, p.Preserve, p.CandidateSpecs)
 	default:

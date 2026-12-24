@@ -58,7 +58,7 @@ ffmpeg・FaceFusion の実行ファイルの場所と MCP のトークンはチ�
 
 ### プロバイダー ID（`provider`）
 
-`anthropic`・`openai`・`google`・`flux`・`kling`・`kling4`・`seedance`・`runway`・`minimax`・`alibaba`・`luma`・`openrouter`・`fal`・`replicate`・`topaz`・`elevenlabs`・`synclabs`・`typesafe`（画面の「API キー」と同じ 18 個。`openrouter`・`fal`・`replicate` は動画モデルの API プロバイダーのキー〔#1136〕。`list_credentials` が返す一覧が正）。未対応の値は `validation`。
+`anthropic`・`openai`・`google`・`flux`・`kling`・`kling4`・`seedance`・`runway`・`minimax`・`alibaba`・`luma`・`openrouter`・`fal`・`replicate`・`topaz`・`elevenlabs`・`synclabs`・`typesafe`・`cloudflare`（画面の「API キー」と同じ 19 個。`openrouter`・`fal`・`replicate` は動画モデルの API プロバイダーのキー〔#1136〕。`list_credentials` が返す一覧が正）。未対応の値は `validation`。
 
 ### アップロードの用途（`purpose`）
 

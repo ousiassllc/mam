@@ -20,6 +20,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/apprestart"
 	"github.com/ousiassllc/mam/backend/internal/service/appupdate"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
+	"github.com/ousiassllc/mam/backend/internal/service/decisionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/facefusionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/ffmpegsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/llmassign"
@@ -32,6 +33,7 @@ import (
 	chatgpthandler "github.com/ousiassllc/mam/backend/internal/web/handler/chatgptsettings"
 	audiohandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/audio"
 	credentialshandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/credentials"
+	decisionhandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/decision"
 	licenseshandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/licenses"
 	llmhandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/llm"
 	llmlocalhandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/llmlocal"
@@ -42,6 +44,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/handler/settings/settingshttp"
 	"github.com/ousiassllc/mam/backend/internal/web/middleware"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/settingsui"
+	decisionview "github.com/ousiassllc/mam/backend/internal/web/organisms/settings/decision"
 	llmlocalview "github.com/ousiassllc/mam/backend/internal/web/organisms/settings/llmlocal"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
@@ -62,6 +65,8 @@ type Services struct {
 	// LLMLocal is the card of the local LLM server in the LLM category; nil leaves the card out.
 	LLMLocal    *llmlocal.Service
 	LocalModels *localmodels.Service
+	// Decisions are the decision models of the roles, a section of the LLM category; nil leaves it out.
+	Decisions *decisionsettings.Service
 	// Audio is the choice of the voice and lip-sync providers (the "音声・口パク" category).
 	Audio  *audiosettings.Service
 	MCP    *mcpsettings.Service
@@ -94,6 +99,15 @@ func (s Services) localLLM() *llmlocalview.Data {
 	return &d
 }
 
+// decisions is the section of the decision models, nil without its service.
+func (s Services) decisions() *decisionview.Data {
+	if s.Decisions == nil {
+		return nil
+	}
+	d := decisionhandler.SectionData(s.Decisions)
+	return &d
+}
+
 // category is one entry of the navigation: where it is, what it is called and what it needs.
 type category struct {
 	slug  string
@@ -115,7 +129,7 @@ func init() {
 		{paths.SettingsOverview, "概要", always, overviewBody},
 		{paths.SettingsAPIKeys, "API キーとログイン", always, apiKeysBody},
 		{paths.SettingsLLM, "テキスト生成（LLM）", func(s Services) bool { return s.LLM != nil }, func(_ *gin.Context, s Services) templ.Component {
-			return pages.SettingsLLMBody(llmhandler.SectionData(s.LLM, s.LLMModels), s.localLLM())
+			return pages.SettingsLLMBody(llmhandler.SectionData(s.LLM, s.LLMModels), s.localLLM(), s.decisions())
 		}},
 		{paths.SettingsModels, "画像・動画モデル", func(s Services) bool { return s.Models != nil }, func(_ *gin.Context, s Services) templ.Component {
 			return pages.SettingsModelsBody(mediahandler.SectionData(s.Models))
@@ -139,7 +153,7 @@ func init() {
 }
 
 func apiKeysBody(c *gin.Context, s Services) templ.Component {
-	keys := credentialshandler.Data(c, credentialshandler.Keys{Svc: s.Keys, Tester: s.Tester, Models: s.Models})
+	keys := credentialshandler.Data(c, credentialshandler.Keys{Svc: s.Keys, Tester: s.Tester, Models: s.Models, Decisions: s.Decisions})
 	if s.ChatGPT == nil {
 		return pages.SettingsAPIKeysBody(keys, nil)
 	}
