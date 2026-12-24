@@ -56,3 +56,18 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 	}
 	return notes
 }
+
+// MarkInserted puts the PR mark on the clips an Editor → Reshoot round put into the cut (those of the Shots of reqs),
+// so that the disclosure stays on every clip. It changes clips in place.
+func MarkInserted(clips []domain.EditClip, reqs []domain.ReshootRequest, required []textel.Required) {
+	for i, c := range clips {
+		if !slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID }) {
+			continue
+		}
+		for _, r := range required {
+			if r.Role == textel.RolePR && !textel.Shown(r, c.Caption, c.Texts) && len(c.Texts) < textel.MaxElements {
+				clips[i].Texts = append(slices.Clip(clips[i].Texts), textel.Element{Role: r.Role, Text: r.Text})
+			}
+		}
+	}
+}

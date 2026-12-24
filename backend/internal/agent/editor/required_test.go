@@ -41,3 +41,12 @@ func TestAdvance_LaysTheRequiredTextsOverTheCut(t *testing.T) {
 	again, _ := editor.Advance(in)
 	assert.Equal(t, tl, again, "texts already shown are not added twice")
 }
+
+func TestMarkInserted_OnlyTheAddedClipsGetThePRMark(t *testing.T) {
+	clips := []domain.EditClip{{ShotID: "old"}, {ShotID: "new"}}
+
+	editor.MarkInserted(clips, []domain.ReshootRequest{{ShotID: "new"}}, []textel.Required{{Role: textel.RolePR, Text: "PR"}, {Role: textel.RolePrice, Text: "1,980円"}})
+
+	assert.Empty(t, clips[0].Texts)
+	assert.Equal(t, []textel.Element{{Role: textel.RolePR, Text: "PR"}}, clips[1].Texts)
+}

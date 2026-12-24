@@ -137,12 +137,5 @@ func (s *EditorService) brandInput(ctx context.Context, projectID string, in *fi
 	if err != nil {
 		return err
 	}
-	specOf := func(shotID string) (domain.ShotSpec, bool) {
-		r, ok := idx.byID[shotID]
-		if !ok {
-			return domain.ShotSpec{}, false
-		}
-		return r.Shot.CanonicalSpec()
-	}
-	return qcinput.Brand(ctx, in, brand, scenes, specOf, s.judges)
+	return qcinput.Brand(ctx, in, brand, scenes, idx.byID, s.judges)
 }

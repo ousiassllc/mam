@@ -20,7 +20,7 @@ type Judges interface {
 // Brand gives in the Brand / Safety Constraints, the lines the deliverable speaks, the texts of the Shot Specs of its
 // clips and the Brand Issues the AI Video Judge found in their Takes. Issues of a constraint that was deleted since are
 // not counted.
-func Brand(ctx context.Context, in *finalqc.Input, brand domain.BrandConstraints, scenes []audiodirector.Scene, specOf func(shotID string) (domain.ShotSpec, bool), judges Judges) error {
+func Brand(ctx context.Context, in *finalqc.Input, brand domain.BrandConstraints, scenes []audiodirector.Scene, shots map[string]repository.ShotRef, judges Judges) error {
 	in.Brand = brand
 	for _, sc := range scenes {
 		for _, line := range sc.Lines {
@@ -30,7 +30,7 @@ func Brand(ctx context.Context, in *finalqc.Input, brand domain.BrandConstraints
 		}
 	}
 	for i, c := range in.Edit.Timeline.Clips {
-		if spec, ok := specOf(c.ShotID); ok {
+		if spec, ok := shots[c.ShotID].Shot.CanonicalSpec(); ok {
 			in.ShotTexts = append(in.ShotTexts, spec.BrandText())
 		}
 		res, err := judges.Latest(ctx, c.TakeID)
