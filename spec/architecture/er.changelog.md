@@ -114,3 +114,4 @@
 | 1.107 | 2026-12-25 | `project_judge_feature`・`replan_proposal`（`20261224060000_judge_features_replan.sql`）と `judge_result.metrics.audio` を足した | Issue #1306 |
 | 1.108 | 2026-12-25 | `project.draft_generation`（`20261224050000_draft_generation.sql`）と、`take.model_parameters` の `stage`・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds` を足した | Issue #1305 |
 | 1.109 | 2026-12-25 | `repair_action.action_type` に `reference_rebuild`、`decided_by` に `router` を足し、判断モデルの呼び出しを `cost_ledger_entry` に記録することを書いた。テーブルの追加はない | Issue #1309 |
+| 1.110 | 2026-12-25 | `edit_timeline_version.timeline` に `motion`、`texts[].animation` / `animation_seconds`、Transition の種類の追加（JSON のため migration なし。項目の無い既存データはそのまま読める） | Issue #1326・#1327・#1330 |

@@ -8,6 +8,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
@@ -163,6 +164,13 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	}
 	clips := insertRound(latest.Timeline.Clips, reqs, sources)
 	editor.MarkInserted(clips, reqs, brief.RequiredTexts)
+	project, err := s.getProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	editor.DefaultMotion(clips, project.ProductionTemplate, func(c domain.EditClip) bool {
+		return slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
+	})
 	tl, err := domain.EditTimeline{Clips: clips}.Normalize()
 	if err != nil {
 		return nil, fmt.Errorf("additional shots do not fit the timeline: %w", err)
@@ -174,10 +182,6 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	// The state goes first, as in Rough Cut and SaveTimeline: a Project that cannot be edited (READY /
 	// EXPORTED were judged, mixed and checked for the version they have; AWAITING_APPROVAL waits for the
 	// user) keeps its Edit Timeline, and the round waits for the Project to be edited again.
-	project, err := s.getProject(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
 	if err := s.toEditing(ctx, project); err != nil {
 		if errors.Is(err, ErrConflict) {
 			return nil, nil
@@ -246,7 +250,7 @@ func insertRound(clips []domain.EditClip, reqs []domain.ReshootRequest, sources 
 		}
 		clip := domain.EditClip{
 			ShotID: r.ShotID, TakeID: sources[i].takeID, Kind: r.Kind, SourceSeconds: sources[i].seconds, Out: out,
-			Transition: domain.Transition{Type: domain.TransitionCut},
+			Transition: domain.Transition{Type: editfx.TransitionCut},
 		}
 		at := editplace.Insertion(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
 		clips = slices.Insert(clips, at, clip)

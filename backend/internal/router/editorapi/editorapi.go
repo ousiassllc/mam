@@ -10,14 +10,21 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
 type transitionBody struct {
-	Type    string  `json:"type" enum:"cut,fade,fade_black,dissolve"`
+	Type    string  `json:"type" enum:"cut,fade,fade_black,dissolve,slide_left,slide_right,slide_up,smooth_left,smooth_right,fade_white,zoom_in,hblur,cover_left"`
 	Seconds float64 `json:"seconds"`
+}
+
+type motionBody struct {
+	Type   string  `json:"type" enum:"push_in,pull_out,pan_left,pan_right"`
+	Amount float64 `json:"amount" doc:"Share the picture is enlarged by (0.1 is 10 %)"`
+	Easing string  `json:"easing" enum:"smooth,linear"`
 }
 
 type editClipBody struct {
@@ -33,6 +40,7 @@ type editClipBody struct {
 	OutPoint      float64          `json:"out_point"`
 	Start         float64          `json:"start" doc:"Second the clip begins at in the video"`
 	Transition    transitionBody   `json:"transition" doc:"How the clip follows the one before it"`
+	Motion        *motionBody      `json:"motion,omitempty" doc:"Slow camera move of the picture; absent for none"`
 	VideoURL      string           `json:"video_url,omitempty"`
 	ThumbnailURL  string           `json:"thumbnail_url,omitempty"`
 }
@@ -70,7 +78,7 @@ func newEditTimelineBody(v service.TimelineView) editTimelineBody {
 			MaxTexts: textel.MaxElements, MaxTextRunes: textel.MaxTextRunes},
 		Readonly: !v.Editable,
 	}
-	for _, t := range domain.TransitionTypes() {
+	for _, t := range editfx.TransitionTypes() {
 		b.Transitions = append(b.Transitions, string(t))
 	}
 	for i, c := range v.Clips {
@@ -78,6 +86,9 @@ func newEditTimelineBody(v service.TimelineView) editTimelineBody {
 			ShotID: c.ShotID, TakeID: c.TakeID, Kind: clipKind(c.Kind), Caption: c.Caption, Texts: c.Texts, Label: c.Label, Objective: c.Objective, SourceSeconds: c.SourceSeconds,
 			InPoint: c.In, OutPoint: c.Out, Start: c.Start, Transition: transitionBody{Type: string(c.Transition.Type), Seconds: c.Transition.Seconds},
 			VideoURL: c.VideoURL, ThumbnailURL: c.ThumbnailURL,
+		}
+		if m := c.Motion; m.Type != "" {
+			b.Clips[i].Motion = &motionBody{Type: string(m.Type), Amount: m.Amount, Easing: string(m.Easing)}
 		}
 	}
 	return b

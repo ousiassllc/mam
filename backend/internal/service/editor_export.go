@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -9,7 +10,9 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/media"
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
 
@@ -19,7 +22,8 @@ func (s *EditorService) rough(ctx context.Context, ver domain.EditTimelineVersio
 	if !s.tools.Available() {
 		return "", ErrUnavailable
 	}
-	dst := s.previews.Path("edit-" + ver.ID + ".mp4")
+	// r2: the look of a render changed (blurred background, text styles); a preview cached before is not reused.
+	dst := s.previews.Path("edit-" + ver.ID + "-r2.mp4")
 	if dst == "" {
 		return "", ErrNotFound
 	}
@@ -28,7 +32,11 @@ func (s *EditorService) rough(ctx context.Context, ver domain.EditTimelineVersio
 		if err != nil {
 			return err
 		}
-		if _, err := s.tools.Render(ctx, cuts, media.RenderOptions{Draft: true}, dst); err != nil {
+		shape, err := s.deliveryShape(ctx, ver.ProjectID)
+		if err != nil {
+			return err
+		}
+		if _, err := s.tools.Render(ctx, cuts, media.RenderOptions{Draft: true, Shape: shape}, dst); err != nil {
 			return mediaError(s.logger, "what.rough_cut", err)
 		}
 		return nil
@@ -49,9 +57,18 @@ func (s *EditorService) roughInfo(ctx context.Context, ver domain.EditTimelineVe
 	return dst, info, err
 }
 
-// transitionNames maps the Edit Timeline transitions to ffmpeg's.
-var transitionNames = map[domain.TransitionType]string{
-	domain.TransitionCut: "cut", domain.TransitionFade: "fade", domain.TransitionFadeBlack: "fadeblack", domain.TransitionDissolve: "dissolve",
+// deliveryShape is the picture the Project exports by default (the Brief's aspect ratio), zero when
+// it has no Brief.
+func (s *EditorService) deliveryShape(ctx context.Context, projectID string) ([2]int, error) {
+	_, opts, err := s.briefOptions(ctx, projectID)
+	if errors.Is(err, ErrNotFound) {
+		return [2]int{}, nil
+	}
+	if err != nil {
+		return [2]int{}, err
+	}
+	w, h, err := opts.Size()
+	return [2]int{w, h}, err
 }
 
 // cuts turns the Edit Timeline into what Render takes. A clip whose Take file is gone fails the
@@ -67,7 +84,11 @@ func (s *EditorService) cuts(ctx context.Context, tl domain.EditTimeline, lipSyn
 		if !ok {
 			return nil, conflict("クリップ %d の Take のファイルが見つかりません。編集し直してください", i+1)
 		}
-		cut := media.Cut{Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: transitionNames[c.Transition.Type], Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts}
+		cut := media.Cut{
+			Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: c.Transition.Type.XFade(), Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts,
+			// The picture kinds are the domain's Motion types; the zero Motion is none.
+			Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
+		}
 		if j := slices.IndexFunc(lipSync, func(l domain.LipSyncClip) bool { return l.ClipIndex == i+1 && l.TakeID == c.TakeID }); j >= 0 {
 			if !s.fileExists(lipSync[j].Path) {
 				return nil, conflict("クリップ %d の Lip Sync の映像ファイルが見つかりません。音声を作り直してください", i+1)

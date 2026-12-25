@@ -8,11 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
 func timelineOf(out float64) domain.EditTimeline {
-	return domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "sh1", TakeID: "t1", Out: out, Transition: domain.Transition{Type: domain.TransitionCut}}}}
+	return domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "sh1", TakeID: "t1", Out: out, Transition: domain.Transition{Type: editfx.TransitionCut}}}}
 }
 
 func TestEditorRepository_TimelinesAreAppendedAndAStaleBaseIsRefused(t *testing.T) {

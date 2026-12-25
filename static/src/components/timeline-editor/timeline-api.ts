@@ -1,4 +1,5 @@
-import type { EditClip, EditLimits, TransitionType } from '../lib/edit-model';
+import type { TransitionType } from '../lib/edit/transition';
+import type { EditClip, EditLimits } from '../lib/edit-model';
 
 /** GET /api/v1/projects/:id/edit-timeline. The URLs are the server's: the component builds none. */
 export interface EditTimelineBody {

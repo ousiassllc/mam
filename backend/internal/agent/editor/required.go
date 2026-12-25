@@ -29,7 +29,7 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 		if textel.Shown(r, c.Caption, c.Texts) || len(c.Texts) >= textel.MaxElements {
 			return false
 		}
-		c.Texts = append(slices.Clip(c.Texts), textel.Element{Role: r.Role, Text: r.Text})
+		c.Texts = append(slices.Clip(c.Texts), textel.Element{Role: r.Role, Text: r.Text, Animation: defaultAnimation(r.Role)})
 		return true
 	}
 	for _, r := range required {
