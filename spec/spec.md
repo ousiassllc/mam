@@ -209,7 +209,7 @@ Final QC
 Delivery
 ```
 
-> **実装の範囲**: Orchestrator が自動で進めるのは Brief → Producer → Writer → Director → Storyboard（Scene / Shot Planning、Project は PLANNING → VISUAL_DESIGN）と、その直後の**生成の自動開始**、Art Director 以降（Reference Pack・Keyframe・Image / Video Generation）の本線である。AUTO MODE では、Scene / Shot 計画のあとに、**承認カードを出さずに** Reference Pack → Shot 生成を本線で自動進行する（AUTO を選ぶことが生成を始める同意。#1115 が #1108 の「生成の承認」を置き換えた。#1111）。起動した Shot では AI Video Judge → Repair / Retake → AI Pick が AUTO MODE で連鎖する。AUTO MODE では、トランクの全 Shot にファイル付き Selected Take が揃うと Rough Cut の作成と Editor Judge が自動で始まる。確認ポイントを通過したあと（承認カードの回答後、または確認不要の設定で AUDIO に入ったあと）は Audio と Final QC まで自動で進む。承認カードが未応答のとき、Editor Judge が Re-edit のとき、Final QC が FAIL のときはそこで止まる（Editor Judge が `need_shot` のときは、AUTO MODE では追加 Shot の要求が自動で始まり、Retry Policy の範囲で繰り返し、上限に達したら Escalation で止まる。MANUAL ではユーザーが要求する）。Export は READY の動画に対するユーザーの操作である。AUTO では Shot を順に自動で始めるが、起動のたびに予算上限が効き、**1 回の操作で Project 全体を一括で生成する段は持たない**（Shot と段階（Reference Pack・生成）ごとに起動し、重複しない）。単発生成（`/generation-test`）は試用の経路で、その結果はプロジェクトの Shot の Take にならず、画面にもそう書く。
+> **実装の範囲**: Orchestrator が自動で進めるのは Brief → Producer → Writer → Director → Storyboard（Scene / Shot Planning、Project は PLANNING → VISUAL_DESIGN）と、その直後の**生成の自動開始**、Art Director 以降（Reference Pack・Keyframe・Image / Video Generation）の本線である。AUTO MODE では、Scene / Shot 計画のあとに、**承認カードを出さずに** Reference Pack → Shot 生成を本線で自動進行する（AUTO を選ぶことが生成を始める同意。#1115 が #1108 の「生成の承認」を置き換えた。#1111）。起動した Shot では AI Video Judge → Repair / Retake → AI Pick が AUTO MODE で連鎖する。AUTO MODE では、トランクの全 Shot にファイル付き Selected Take が揃うと Rough Cut の作成と Editor Judge が自動で始まる。確認ポイントを通過したあと（承認カードの回答後、または確認不要の設定で AUDIO に入ったあと）は Audio と Final QC まで自動で進む。承認カードが未応答のとき、Editor Judge の Re-edit を自動の再編集（2 回まで）で解消できないとき、Final QC が FAIL のときはそこで止まる（Editor Judge が `need_shot` のときは、AUTO MODE では追加 Shot の要求が自動で始まり、Retry Policy の範囲で繰り返し、上限に達したら Escalation で止まる。MANUAL ではユーザーが要求する）。Export は READY の動画に対するユーザーの操作である（例外: AUTO で Final の承認カードをいま承認したときは、そのまま書き出しを始める）。AUTO では Shot を順に自動で始めるが、起動のたびに予算上限が効き、**1 回の操作で Project 全体を一括で生成する段は持たない**（Shot と段階（Reference Pack・生成）ごとに起動し、重複しない）。単発生成（`/generation-test`）は試用の経路で、その結果はプロジェクトの Shot の Take にならず、画面にもそう書く。
 >
 > **AUTO の生成開始（`generation`。#1115 で #1108 の「生成の承認」を置き換えた）**: **AUTO MODE を選ぶことが、有料の生成を始める同意である**。Scene / Shot 計画が終わった直後から、Orchestrator が Reference Pack → Keyframe → Shot 生成を**承認カードを出さずに**自動で始めて進め続ける。確認レベルは生成の開始に影響しない（FULL AUTO の「Finalまで原則確認しない」と矛盾しない。KEY CHECK・CUSTOM CHECK でも AUTO の意図を優先して、生成の開始は確認しない）。脚本・Rough Cut・Final の確認は各レベルの定義どおりで、この変更で増えも減りもしない。確認ポイント `generation`（生成の承認）は廃止した（`domain.Checkpoint` に旧カードを読むための定義だけを残し、`RequiresApproval` は常に偽）。
 >
@@ -1372,7 +1372,7 @@ EXPORTED
 
 ## 23.1 Chat Workspace（標準画面）
 
-標準画面は1プロジェクト＝1本のチャットスレッドとする。ユーザーの操作は原則すべて、このスレッドへの発言とスレッド内カードへのボタン操作で完結する。Scene/Shot/Take の階層、Inspector、Take比較、タイムライン、Branch は補助ビュー（§23.3）であり、使わなくても制作を進められる。ただし書き出し（Export）は補助ビュー「編集 / 書き出し」から行う（ヘッダーに Export ボタンはない）。
+標準画面は1プロジェクト＝1本のチャットスレッドとする。ユーザーの操作は原則すべて、このスレッドへの発言とスレッド内カードへのボタン操作で完結する。Scene/Shot/Take の階層、Inspector、Take比較、タイムライン、Branch は補助ビュー（§23.3）であり、使わなくても制作を進められる。ただし書き出し（Export）は補助ビュー「編集 / 書き出し」から行う（ヘッダーに Export ボタンはない）。例外として、AUTO MODE では Final の承認カードを承認すると、Brief の既定の書き出し条件で書き出しが自動で始まる（`export_video` と同じ経路。失敗は自動では再試行せず、チャットに理由を投稿する）。承認カードを出さない確認レベルと DIRECTOR / MANUAL では自動で書き出さない。
 
 ```text
 ┌────────────────────────────────────────────────────┐
@@ -1420,7 +1420,7 @@ EXPORTED
 | Keyframe | Keyframe / Reference Pack 画像 | 拡大、返信で修正指示 |
 | Take | 動画プレーヤー（Judge の Issue を時間軸のマーカーで表示）と生成の要約（モデル・解像度・秒数）。スレッドは追記のみなので、Judge が結果を保存するとサーバーはその Take のカードの更新（`card.updated`）を通知して、ライブ中のスレッドでもマーカーを描き直す。Judge 要約と Take 状態（AI Pick / 採用 / 除外）はカードには載せず、Judge が結果を保存するたびに別の発言として投稿する（「Scene X · Shot Y · Take N の Judge 結果: PASS/FAIL（信頼度）」と、AI Pick が変わったときの「AI Pick: Take X を採用/おすすめ」）。Take ごとの最新の状態は Take 比較で確認する | 再生、返信で指示、Take比較を開く |
 | Progress | 生成・Repair の進捗（Judge の進捗は Shot カード側、結果は発言で通知） | なし（自動更新） |
-| Escalation | Retry Policy 上限到達などで AI が判断を求める内容。回答（選択肢ボタン / 自由入力）は記録されるだけで自動実行されない。回答後は（Project がこの回答待ちで AWAITING_APPROVAL にいたとき）REPAIRING に戻り、AI は「この判断は自動では実行されません」と返すので、ユーザーが設定の変更・Take の採用・Shot の指示の修正を画面から行う。ボタンが操作を持つ Escalation（`option_actions`）は、押すとその操作を実行して「判断を受け付けて、実行しました。」と答える。操作が実行できないとき（対象がもう無い・検査で断られるなど）は、実行した旨を答えずエラー（422）で理由を返し、**カードは開いたまま・Project の状態も変えず・この発言も記録しない**（もう一度答えられる）。同じカードへの返信は 1 件ずつ処理し、処理中に同じカードへ届いた 2 件目は 409（`ErrConflict`。操作を二重に実行しないため） | 選択肢ボタン / 自由入力 |
+| Escalation | Retry Policy 上限到達などで AI が判断を求める内容。回答（選択肢ボタン / 自由入力）は記録されるだけで自動実行されない（下の操作を持つボタンと、Repair の Escalation の「最も良い Take をそのまま採用する」を除く）。「最も良い Take をそのまま採用する」は、ボタンでも返信の文（「一番良いテイクを採用してください」など、その選択だけを述べる文）でも、その Shot の AI Pick の Take を採用（`select_take` と同じ）して次工程へ進み、「判断を受け付けて、実行しました。」と答える。AI Pick が無く、採用中の Take も無いときは、理由をエラーで返し、カードは未回答のままになる。回答後は（Project がこの回答待ちで AWAITING_APPROVAL にいたとき）REPAIRING に戻り、AI は「この判断は自動では実行されません」と返すので、ユーザーが設定の変更・Take の採用・Shot の指示の修正を画面から行う。ボタンが操作を持つ Escalation（`option_actions`）は、押すとその操作を実行して「判断を受け付けて、実行しました。」と答える。操作が実行できないとき（対象がもう無い・検査で断られるなど）は、実行した旨を答えずエラー（422）で理由を返し、**カードは開いたまま・Project の状態も変えず・この発言も記録しない**（もう一度答えられる）。同じカードへの返信は 1 件ずつ処理し、処理中に同じカードへ届いた 2 件目は 409（`ErrConflict`。操作を二重に実行しないため） | 選択肢ボタン / 自由入力 |
 
 チャットの発言・カードが Shot を指すときは、Editor・Inspector と同じ「Scene X · Shot Y」で書く（Branch の Shot は前に Branch 名が付く。#1314）。過去に保存された「Shot N」の発言・Take カードのタイトルは書き換えない。
 

@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/approvalack"
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
+	"github.com/ousiassllc/mam/backend/internal/service/directorreply"
 )
 
 // execute carries out the operations of a Command: an operation that asks for confirmation (set_budget) becomes a confirmation card and is carried out by the
@@ -27,8 +28,8 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 			return out, nil
 		}
 	}
-	// Without a Shot (nothing says which one is meant) the operations on a Shot wait for the answer to askWhichShot; the others of the same Command (a budget card, a setting,
-	// a note) are carried out, not dropped with them.
+	// Without a Shot (nothing says which one is meant) the operations on a Shot wait for the answer to directorreply.AskWhichShot; the others of the same Command (a budget
+	// card, a setting, a note) are carried out, not dropped with them.
 	askShot := false
 	if ref == nil {
 		before := len(cmd.Operations)
@@ -89,7 +90,7 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 				return out, err
 			}
 		case commandinterpreter.OpUnsupported:
-			out.lines = append(out.lines, unsupportedReply(message, op.Reason))
+			out.lines = append(out.lines, directorreply.Unsupported(message, op.Reason))
 		}
 	}
 	if err := s.confirmAndRemember(ctx, project, cmd, &out); err != nil {
@@ -97,7 +98,7 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 	}
 	err := s.switchMode(ctx, project, cmd, &out)
 	if askShot && err == nil {
-		out.lines = append(out.lines, askWhichShot)
+		out.lines = append(out.lines, directorreply.AskWhichShot)
 	}
 	return out, err
 }
@@ -171,40 +172,10 @@ func (s *DirectorService) switchMode(ctx context.Context, project domain.Project
 // lockedRegeneration returns ErrLocked when a regeneration of ops changes a parameter that is
 // LOCKed once the ops' own settings are applied.
 func lockedRegeneration(locks domain.ParameterLocks, ops []commandinterpreter.Operation) error {
-	effective := domain.ParameterLocks{}
-	for p, v := range locks {
-		effective[p] = v
-	}
-	for _, op := range ops {
-		if op.Type == commandinterpreter.OpSetLock && op.Parameter.ValidForShot() {
-			effective[op.Parameter] = domain.LockSetting{Mode: op.Mode}
-		}
-	}
-	var hit []domain.LockParameter
-	for _, op := range ops {
-		if op.Regenerates() {
-			hit = append(hit, lockedParameters(effective, op)...)
-		}
-	}
-	if len(hit) > 0 {
+	if hit := commandinterpreter.LockedByAll(locks, ops); len(hit) > 0 {
 		return &LockedError{Parameters: hit}
 	}
 	return nil
-}
-
-// lockedParameters lists the LOCKed parameters that the regeneration changes: the parameter of
-// each changed part, and Prompt, which covers the whole spec.
-func lockedParameters(locks domain.ParameterLocks, op commandinterpreter.Operation) []domain.LockParameter {
-	var hit []domain.LockParameter
-	for _, part := range op.Changes {
-		if p, ok := part.Parameter(); ok && locks.Locked(p) {
-			hit = append(hit, p)
-		}
-	}
-	if locks.Locked(domain.ParamPrompt) && !slices.Contains(hit, domain.ParamPrompt) {
-		hit = append(hit, domain.ParamPrompt)
-	}
-	return hit
 }
 
 func (s *DirectorService) setLock(ctx context.Context, projectID string, ref *repository.ShotRef, op commandinterpreter.Operation) (string, error) {

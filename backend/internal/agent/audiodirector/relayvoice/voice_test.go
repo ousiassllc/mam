@@ -73,7 +73,7 @@ func TestSynthesize_FalQueuesPollsAndDownloadsWithoutSendingTheKeyToTheFile(t *t
 	polls := 0
 	srv := newServer(t, func(s *server, w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/fal-ai/elevenlabs/tts/multilingual-v2":
+		case "/fal-ai/elevenlabs/tts/turbo-v2.5":
 			_, _ = w.Write([]byte(`{"request_id":"r1"}`))
 		case "/fal-ai/elevenlabs/requests/r1/status":
 			polls++
@@ -91,10 +91,48 @@ func TestSynthesize_FalQueuesPollsAndDownloadsWithoutSendingTheKeyToTheFile(t *t
 
 	require.NoError(t, err)
 	assert.Equal(t, audiodirector.Speech{Data: []byte("mp3-bytes"), Ext: "mp3"}, got)
-	assert.Equal(t, call{http.MethodPost, "/fal-ai/elevenlabs/tts/multilingual-v2", "Key secret", map[string]any{"text": "こんにちは", "voice": "Rachel"}}, srv.calls[0])
+	assert.Equal(t, call{http.MethodPost, "/fal-ai/elevenlabs/tts/turbo-v2.5", "Key secret", map[string]any{"text": "こんにちは", "voice": "Rachel", "language_code": "ja"}}, srv.calls[0])
 	last := srv.calls[len(srv.calls)-1]
 	assert.Equal(t, "/file.mp3", last.Path)
 	assert.Empty(t, last.Auth, "the key does not go to the file")
+}
+
+// fal.ai's Multilingual v2 cannot be told the language and reads Japanese as Chinese: a line with kana goes to Turbo v2.5 with
+// language_code "ja" at its own price, any other line stays on Multilingual v2 with no language (Issue #1322).
+func TestSynthesize_FalChoosesTheModelByTheLanguageOfTheLine(t *testing.T) {
+	for name, tc := range map[string]struct {
+		text, path string
+		body       map[string]any
+		usdPer1000 float64
+	}{
+		"hiragana":          {"新しい朝です。", "/fal-ai/elevenlabs/tts/turbo-v2.5", map[string]any{"text": "新しい朝です。", "voice": "Adam", "language_code": "ja"}, 0.05},
+		"katakana":          {"NEMUVA、デビュー。ヨル用。", "/fal-ai/elevenlabs/tts/turbo-v2.5", map[string]any{"text": "NEMUVA、デビュー。ヨル用。", "voice": "Adam", "language_code": "ja"}, 0.05},
+		"not Japanese text": {"Good night.", "/fal-ai/elevenlabs/tts/multilingual-v2", map[string]any{"text": "Good night.", "voice": "Adam"}, 0.10},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := newServer(t, func(s *server, w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case tc.path:
+					_, _ = w.Write([]byte(`{"request_id":"r1"}`))
+				case "/fal-ai/elevenlabs/requests/r1/status":
+					_, _ = w.Write([]byte(`{"status":"COMPLETED"}`))
+				case "/fal-ai/elevenlabs/requests/r1":
+					_, _ = w.Write([]byte(`{"audio":{"url":"` + s.URL + `/file.mp3"}}`))
+				case "/file.mp3":
+					_, _ = w.Write([]byte("mp3-bytes"))
+				default:
+					w.WriteHeader(http.StatusNotFound)
+				}
+			})
+			v := voice(t, localvoice.Fal, srv, true)
+
+			_, err := v.Synthesize(context.Background(), line(domain.VoiceDialogue, tc.text))
+
+			require.NoError(t, err)
+			assert.Equal(t, call{http.MethodPost, tc.path, "Key secret", tc.body}, srv.calls[0])
+			assert.InDelta(t, float64(len([]rune(tc.text)))/1000*tc.usdPer1000, v.Price(tc.text), 1e-12)
+		})
+	}
 }
 
 // The result of a COMPLETED job is paid: a passing failure of its GET is asked again, but a job that keeps answering 5xx has failed.
@@ -112,7 +150,7 @@ func TestSynthesize_FalAsksForThePaidResultAgain(t *testing.T) {
 			asked := 0
 			srv := newServer(t, func(s *server, w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/fal-ai/elevenlabs/tts/multilingual-v2":
+				case "/fal-ai/elevenlabs/tts/turbo-v2.5":
 					_, _ = w.Write([]byte(`{"request_id":"r1"}`))
 				case "/fal-ai/elevenlabs/requests/r1/status":
 					_, _ = w.Write([]byte(`{"status":"COMPLETED"}`))

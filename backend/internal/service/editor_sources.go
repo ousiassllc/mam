@@ -45,15 +45,6 @@ func (s *EditorService) loadSources(ctx context.Context, takeIDs []string) (*tak
 	return &takeSources{s: s, takes: takes, probed: map[string]probeResult{}}, nil
 }
 
-// clipTakeIDs are the Takes the clips play.
-func clipTakeIDs(clips []domain.EditClip) []string {
-	ids := make([]string, len(clips))
-	for i, c := range clips {
-		ids[i] = c.TakeID
-	}
-	return ids
-}
-
 // selectedTakeIDs are the Selected Takes of the Shots.
 func selectedTakeIDs(shots []repository.ShotRef) []string {
 	ids := make([]string, len(shots))
@@ -94,6 +85,12 @@ func (ts *takeSources) take(ctx context.Context, takeID string) (cutSource, bool
 // or its file is gone.
 func (ts *takeSources) selected(ctx context.Context, sh domain.Shot) (cutSource, bool) {
 	return ts.take(ctx, sh.SelectedTakeID)
+}
+
+// selectedCut is selected as editplace asks for it.
+func (ts *takeSources) selectedCut(ctx context.Context, sh domain.Shot) (string, float64, bool) {
+	src, ok := ts.selected(ctx, sh)
+	return src.takeID, src.seconds, ok
 }
 
 // shotOf is the Shot the Take belongs to ("" for an unknown Take).

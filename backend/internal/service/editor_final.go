@@ -69,7 +69,7 @@ func (s *EditorService) finalQCInput(ctx context.Context, projectID string) (fin
 		return finalqc.Input{}, err
 	}
 	in := finalqc.Input{Edit: edit, Audio: audio, MixFileExists: s.fileExists(audio.Timeline.MixPath)}
-	sources, err := s.loadSources(ctx, clipTakeIDs(edit.Timeline.Clips))
+	sources, err := s.loadSources(ctx, edit.Timeline.TakeIDs())
 	if err != nil {
 		return finalqc.Input{}, err
 	}

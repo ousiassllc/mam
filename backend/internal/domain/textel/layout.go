@@ -178,26 +178,3 @@ func inside(blocks []Block, top, floor int) bool {
 	}
 	return true
 }
-
-// Wrap breaks text into lines of at most width characters (a wide character counts as one), at a
-// space when there is one in the last half of the line.
-func Wrap(text string, width int) string {
-	rs := []rune(text)
-	var lines []string
-	for len(rs) > 0 {
-		if len(rs) <= width {
-			lines, rs = append(lines, string(rs)), nil
-			break
-		}
-		cut := width
-		for j := width; j > width/2; j-- {
-			if rs[j] == ' ' {
-				cut = j
-				break
-			}
-		}
-		lines = append(lines, strings.TrimSpace(string(rs[:cut])))
-		rs = []rune(strings.TrimSpace(string(rs[cut:])))
-	}
-	return strings.Join(lines, "\n")
-}

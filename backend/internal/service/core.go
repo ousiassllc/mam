@@ -36,6 +36,10 @@ type core struct {
 	pipeline *orchestrator.Orchestrator
 	// afterAnswer lets the AUTO editing chain go on after the user changed something (see kick).
 	afterAnswer func(projectID string)
+	// approvedFinals: project ID -> Final card an AUTO Project approved in this process, not exported yet; only that starts an export.
+	approvedFinals sync.Map
+	// adoptAIPick carries out the "adopt the best Take" choice of a Repair Escalation (TakeService.AdoptAIPick).
+	adoptAIPick func(ctx context.Context, shotID string) (string, error)
 	plans       *repository.PlanRepository
 	// references is the Reference Library (F-11).
 	references *repository.ReferenceRepository

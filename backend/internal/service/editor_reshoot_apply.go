@@ -8,7 +8,6 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
-	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
@@ -125,14 +124,14 @@ func (s *EditorService) applyPendingRounds(ctx context.Context, projectID string
 
 // autoJudgeReshot has the Editor Judge look at the trunk version that holds the additional Shots
 // when the Project is AUTO, as it did for the Rough Cut: PASS goes on to AUDIO, NEED_SHOT asks the
-// next round within the Retry Policy (and escalates at its limit), Re-edit stops for the user. A
+// next round within the Retry Policy (and escalates at its limit), Re-edit is re-edited (judgeAuto). A
 // DIRECTOR Project waits for the user to run the Judge.
 func (s *EditorService) autoJudgeReshot(ctx context.Context, projectID string, ver domain.EditTimelineVersion) error {
 	project, err := s.getProject(ctx, projectID)
 	if err != nil || project.Mode != domain.ModeAuto || project.State != domain.StateEditing {
 		return err
 	}
-	if _, err := s.JudgeTimeline(ctx, ver.ID); err != nil {
+	if err := s.judgeAuto(ctx, projectID, ver.ID); err != nil {
 		if errors.Is(err, ErrStageBusy) || errors.Is(err, ErrNotFound) || ctx.Err() != nil {
 			return nil
 		}
@@ -162,7 +161,7 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	if err != nil {
 		return nil, err
 	}
-	clips := insertRound(latest.Timeline.Clips, reqs, sources)
+	clips := editplace.InsertRound(latest.Timeline.Clips, reqs, func(i int) (string, float64) { return sources[i].takeID, sources[i].seconds })
 	editor.MarkInserted(clips, reqs, brief.RequiredTexts)
 	project, err := s.getProject(ctx, projectID)
 	if err != nil {
@@ -233,28 +232,4 @@ func (s *EditorService) roundSources(ctx context.Context, projectID, branchID st
 		sources[i] = src
 	}
 	return sources, nil
-}
-
-// insertRound puts the clips of the round into a copy of clips, each after the Shot it follows. A
-// Shot a Rough Cut made since already has is skipped.
-func insertRound(clips []domain.EditClip, reqs []domain.ReshootRequest, sources []cutSource) []domain.EditClip {
-	clips = slices.Clone(clips)
-	placed := map[string]bool{}
-	for i, r := range reqs {
-		if slices.ContainsFunc(clips, func(c domain.EditClip) bool { return c.ShotID == r.ShotID }) {
-			continue
-		}
-		out := r.DurationSeconds
-		if sources[i].seconds > 0 {
-			out = min(out, sources[i].seconds)
-		}
-		clip := domain.EditClip{
-			ShotID: r.ShotID, TakeID: sources[i].takeID, Kind: r.Kind, SourceSeconds: sources[i].seconds, Out: out,
-			Transition: domain.Transition{Type: editfx.TransitionCut},
-		}
-		at := editplace.Insertion(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
-		clips = slices.Insert(clips, at, clip)
-		placed[r.ShotID] = true
-	}
-	return clips
 }

@@ -56,6 +56,8 @@ type genReasoner struct {
 	editor string
 	// editorHold, when set, runs before the Editor Judge is answered; its error is the call's.
 	editorHold func(ctx context.Context) error
+	// audio answers the Audio Director's plan; "" means an unusable answer.
+	audio string
 }
 
 func (g *genReasoner) Complete(ctx context.Context, agent llm.Agent, req llm.Request) (llm.Response, error) {
@@ -85,6 +87,9 @@ func (g *genReasoner) Complete(ctx context.Context, agent llm.Agent, req llm.Req
 		if g.interpreter != nil {
 			text = g.interpreter(req.User)
 		}
+	}
+	if agent == llm.AgentAudioDirector {
+		text = g.audio
 	}
 	if agent == llm.AgentEditor {
 		text = g.editor

@@ -67,6 +67,8 @@ type ShotFacts struct {
 	TakeReady bool
 	// Dialogue is the line the Shot speaks ("speaker: text"; "" for a silent Shot).
 	Dialogue string
+	// Telop is the text the script puts on the screen over the Shot ("" for none).
+	Telop string
 	// Texts are the required texts the storyboard frame of the Shot shows.
 	Texts []textel.Required
 	// HasProduct is true when the product is in the Shot (its Canonical Shot Spec names one).

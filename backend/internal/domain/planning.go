@@ -98,6 +98,8 @@ type ShotStoryboard struct {
 	Composition string `json:"composition,omitempty"`
 	Action      string `json:"action,omitempty"`
 	Dialogue    string `json:"dialogue,omitempty"`
+	// Telop is the text the script puts on the screen over this frame; editing writes it as the caption.
+	Telop string `json:"telop,omitempty"`
 	// Texts are the required texts of the Brief this frame shows; editing lays them over the picture.
 	Texts []textel.Required `json:"texts,omitempty"`
 }
@@ -248,7 +250,7 @@ type VoiceLine struct {
 // "ナレーション: line" / "NA: line" (narration).
 func ParseVoiceLine(entry string) (VoiceLine, bool) {
 	entry = strings.TrimSpace(entry)
-	if entry == "" {
+	if _, telop := textel.ParseTelop(entry); telop || entry == "" { // a telop is written on the screen, not spoken
 		return VoiceLine{}, false
 	}
 	// Split on the first colon of either kind, so a later one (a time "10:30") stays in the text.

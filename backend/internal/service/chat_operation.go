@@ -106,26 +106,6 @@ func (s *ChatService) openOperationCard(ctx context.Context, projectID string, c
 	return nil
 }
 
-// answerEscalation carries out the operation of the button a reply to an Escalation picks (CardBody.OptionActions), and returns what to tell; picked is false when
-// the reply is none of the buttons (or they carry no operation), and the Escalation is only noted, as before. An operation that cannot run (an error, or a reason the user
-// can act on, as a ValidationError) answers nothing: the caller records no reply, so the card stays open.
-func (s *ChatService) answerEscalation(ctx context.Context, project domain.Project, card domain.ChatMessage, reply string) (text string, picked bool, err error) {
-	action, ok := chatops.ActionOf(domain.DecodeCardBody(card.Content), reply)
-	if !ok {
-		return "", false, nil
-	}
-	done, err := s.director.applyAction(ctx, project, action)
-	if err != nil {
-		return "", false, err
-	}
-	if done.failed {
-		// the button was picked but its operation could not run: the reason is the error, never an "executed" answer; nothing is recorded, so the card stays open to be
-		// answered again and the Project keeps its state
-		return "", false, invalid("message", "%s", done.text)
-	}
-	return "判断を受け付けて、実行しました。\n" + done.text, true, nil
-}
-
 // statedBudgetCards is the confirmation card for the budget a free message states ("予算は $20 で", #1139): what `budget.Stated` reads from the words (a deterministic rule; the Brief extractor does not read budgets). The budget is not set
 // before the user answers the card; nothing when the message states none.
 func (s *core) statedBudgetCards(ctx context.Context, project domain.Project, content string) ([]domain.ChatMessage, error) {

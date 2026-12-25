@@ -35,7 +35,8 @@ const storyboardSystem = systemPrefix + `あなたは Storyboard Agent です。
           "camera": "カメラの動き（例: ゆっくり寄る）",
           "composition": "構図",
           "action": "被写体の動き・演技",
-          "dialogue": "この Shot のセリフやナレーション（無ければ空）"
+          "dialogue": "この Shot のセリフやナレーション（無ければ空）",
+          "telop": "脚本がこの場面で画面に出すと指定したテロップ・字幕の文言（無ければ空。文言は脚本のまま）"
         }
       ]
     }
@@ -75,5 +76,6 @@ func (s *Storyboarder) Draw(ctx context.Context, in BoardInput) (domain.Storyboa
 		}
 		board.Shots[i] = sc.Shots
 	}
+	placeTelops(in.Script, board)
 	return board, nil
 }

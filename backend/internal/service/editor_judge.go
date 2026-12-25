@@ -62,22 +62,14 @@ func (s *EditorService) readyToJudge(ctx context.Context, project domain.Project
 // runJudge moves the Project to EDIT_JUDGING, runs the Editor Judge and stores its result. When the
 // Judge fails the Project goes back to EDITING.
 func (s *EditorService) runJudge(ctx context.Context, project domain.Project, ver domain.EditTimelineVersion) (domain.EditorJudgeResult, error) {
-	brief, _, err := s.briefOptions(ctx, project.ID)
-	if err != nil {
-		return domain.EditorJudgeResult{}, err
-	}
-	idx, err := s.shotIndex(ctx, project.ID, ver.BranchID)
-	if err != nil {
-		return domain.EditorJudgeResult{}, err
-	}
-	facts, err := s.shotFacts(ctx, idx, ver.Timeline)
+	in, err := s.judgeInput(ctx, project, ver.BranchID, ver.Timeline)
 	if err != nil {
 		return domain.EditorJudgeResult{}, err
 	}
 	if err := s.projects.Transition(ctx, project.ID, domain.StateEditJudging); err != nil {
 		return domain.EditorJudgeResult{}, err
 	}
-	verdict, findings, err := s.judge.Judge(ctx, editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: ver.Timeline, Shots: facts})
+	verdict, findings, err := s.judge.Judge(ctx, in)
 	if err != nil {
 		s.backTo(ctx, project.ID, domain.StateEditing)
 		return domain.EditorJudgeResult{}, aiError(err)

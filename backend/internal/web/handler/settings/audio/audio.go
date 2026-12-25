@@ -52,9 +52,13 @@ func Data(v audiosettings.View) view.Data {
 	}
 	missing := v.MissingRelayKey()
 	for _, r := range v.Relays {
+		price := fmt.Sprintf("1000 文字あたり約 $%.2f。", r.USDPer1000Chars)
+		if r.JapaneseModel != "" {
+			price = fmt.Sprintf("1000 文字あたり約 $%.2f（かなを含む日本語の行は ElevenLabs Turbo v2.5 で約 $%.2f）。", r.USDPer1000Chars, r.JapaneseUSDPer1000Chars)
+		}
 		card := view.Relay{
 			Value: string(r.Provider), Label: r.Label(), KeySet: r.KeySet,
-			Price: fmt.Sprintf("1000 文字あたり約 $%.2f。%s。", r.USDPer1000Chars, r.Unsupported),
+			Price: price + r.Unsupported + "。",
 		}
 		if card.Value == d.Voice.Selected {
 			card.Problem = missing

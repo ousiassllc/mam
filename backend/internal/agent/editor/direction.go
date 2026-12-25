@@ -23,11 +23,20 @@ const MinCoveredTransitionSeconds = 0.1
 // is the user's own, brought back from the version before: the transition into it stays too (a note
 // says when the Takes do not cover it). The notes say which transitions were shortened or removed.
 func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts, kept map[string]bool) (domain.EditTimeline, []string) {
+	return cover(tl, math.Inf(1),
+		func(i int) bool { return shots[tl.Clips[i].ShotID].EditingFixed },
+		func(i int) bool { return kept[tl.Clips[i].ShotID] })
+}
+
+// cover is CoverTransitions for no more than short seconds, joint by joint from the start: once
+// they are made up, the joints left keep their overlap. keepRange(i) keeps the In and Out of clip
+// i, keepTransition(i) the transition into it.
+func cover(tl domain.EditTimeline, short float64, keepRange, keepTransition func(i int) bool) (domain.EditTimeline, []string) {
 	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips)}
 	var notes []string
 	for i := 1; i < len(out.Clips); i++ {
 		overlap := out.OverlapSeconds(i)
-		if overlap <= 0 {
+		if overlap <= 0 || short <= 0.001 {
 			continue
 		}
 		prev, c := &out.Clips[i-1], &out.Clips[i]
@@ -37,34 +46,38 @@ func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts, kept m
 			}
 			return max(0, c.SourceSeconds-c.Out)
 		}
-		users := kept[c.ShotID]
+		users := keepTransition(i)
 		tail, head, own := 0.0, 0.0, 0.0
-		if !shots[prev.ShotID].EditingFixed {
+		if !keepRange(i - 1) {
 			tail = spare(*prev)
 		}
-		if !shots[c.ShotID].EditingFixed {
+		if !keepRange(i) {
 			head, own = c.In, spare(*c)
 		}
 		if users {
 			// The transition stays as the user set it: a longer clip before lets it overlap more.
 			overlap = min(c.Transition.Seconds, c.Length()/2, prev.Length())
 		}
-		covered := min(overlap, math.Floor((tail+head+own)*1000+1e-6)/1000)
+		need := min(overlap, short)
+		covered := min(need, math.Floor((tail+head+own)*1000+1e-6)/1000)
 		if users {
-			if short := overlap - covered; short > 1e-9 {
-				notes = append(notes, fmt.Sprintf("クリップ %d の Transition は手動の編集のまま残したため、尺が %.2f 秒短くなります", i+1, short))
+			if lack := need - covered; lack > 1e-9 {
+				notes = append(notes, fmt.Sprintf("クリップ %d の Transition は手動の編集のまま残したため、尺が %.2f 秒短くなります", i+1, lack))
 			}
+			short -= covered
 		} else {
+			short -= need
+			lasts := overlap - need + covered // what need not be made up stays on the transition
 			switch {
-			case covered < min(overlap, MinCoveredTransitionSeconds):
+			case lasts < min(overlap, MinCoveredTransitionSeconds):
 				covered = 0
 				c.Transition = domain.Transition{Type: editfx.TransitionCut}
-				notes = append(notes, fmt.Sprintf("クリップ %d は Take の余りが足りないため、Transition をハードカットにしました", i+1))
-			case covered < overlap:
-				c.Transition.Seconds = covered
-				notes = append(notes, fmt.Sprintf("クリップ %d の Transition は Take の余りに合わせて %.2f 秒に短くしました", i+1, covered))
+				notes = append(notes, transitionNote(i, 0))
+			case lasts < overlap:
+				c.Transition.Seconds = lasts
+				notes = append(notes, transitionNote(i, lasts))
 			default:
-				c.Transition.Seconds = covered // longer clips must not let the overlap grow past what they cover
+				c.Transition.Seconds = lasts // longer clips must not let the overlap grow past what they cover
 			}
 		}
 		after := min(covered, tail)
@@ -73,6 +86,14 @@ func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts, kept m
 		c.In, c.Out = round3(c.In-before), round3(c.Out+max(0, covered-after-before))
 	}
 	return out, notes
+}
+
+// transitionNote says that the transition into clip i was cut down to seconds (0: a hard cut) for lack of spare material.
+func transitionNote(i int, seconds float64) string {
+	if seconds == 0 {
+		return fmt.Sprintf("クリップ %d は Take の余りが足りないため、Transition をハードカットにしました", i+1)
+	}
+	return fmt.Sprintf("クリップ %d の Transition は Take の余りに合わせて %.2f 秒に短くしました", i+1, seconds)
 }
 
 // asHardCuts is tl with every transition a hard cut: its length is that of its clips.

@@ -15,6 +15,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/keylock"
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 )
 
 // TakeService is the Take System (F-15, spec/spec.md §14): the comparison of the Takes of a Shot,
@@ -49,6 +50,23 @@ func (s *TakeService) Select(ctx context.Context, takeID string) (ShotFragment, 
 	s.recordIntervention(ctx, domain.Intervention{ShotID: shotID, TakeID: takeID, Kind: domain.InterventionSelectTake, Override: override})
 	s.takeSelected()
 	return s.generations.Shot(ctx, shotID)
+}
+
+// AdoptAIPick makes the AI Pick of the Shot its Selected Take (Select) and returns what to tell the user
+// (takeactions.AdoptAIPick). A Shot with neither an AI Pick nor a Selected Take is a ValidationError.
+func (s *TakeService) AdoptAIPick(ctx context.Context, shotID string) (string, error) {
+	takes, err := s.takes.ShotTakes(ctx, shotID)
+	if err != nil {
+		return "", notFound(err)
+	}
+	text, err := takeactions.AdoptAIPick(takes, func(takeID string) error {
+		_, err := s.Select(ctx, takeID)
+		return err
+	})
+	if errors.Is(err, takeactions.ErrNoAIPick) {
+		return "", invalid("message", "%s", err)
+	}
+	return text, err
 }
 
 // takeSelected wakes the editing follow-ups (the Editor → Reshoot Loop, the AUTO chain) that may

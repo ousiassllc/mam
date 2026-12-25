@@ -218,12 +218,12 @@ func TestEditorReshootLoop_AutoJudgesTheTimelineWithTheAdditionalShotsAndGoesOnO
 	assert.Equal(t, view.Timeline.ID, view.Timeline.Judge.EditTimelineVersionID, "the Judge looked at the latest version")
 }
 
-func TestEditorReshootLoop_AutoStopsAtReEditAfterTheAdditionalShotsAreJudged(t *testing.T) {
+func TestEditorReshootLoop_AutoStopsAtAReEditItCannotApply(t *testing.T) {
 	f, newShot := reshotFixture(t, `{"verdict":"re_edit","findings":[{"clip_index":1,"issue":"長い","action":"短くする"}]}`)
 	f.selectTakeOf(t, newShot)
-	require.Eventually(t, func() bool { return f.llm.calls(llm.AgentEditor) == 2 }, 10*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return f.llm.calls(llm.AgentEditor) == 3 }, 10*time.Second, 10*time.Millisecond)
 	f.waitEditingIdle(t)
-	assert.Equal(t, 2, f.llm.calls(llm.AgentEditor), "Re-edit is the user's: the Judge does not run again")
+	assert.Equal(t, 3, f.llm.calls(llm.AgentEditor), "the re-edit changes nothing: the Judge does not run again")
 	assert.Equal(t, domain.StateEditing, f.state(t))
 }
 

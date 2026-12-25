@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Profile is what a Production Template asks of the cut (F-18 Advanced, spec/spec.md §17 and §19),
@@ -97,14 +98,13 @@ type cut struct {
 
 // paceCuts finds the clips longer than the Profile allows (Pace, Retention, Hook: the opening clip
 // has the shorter Hook limit). A clip is as long as it is on screen alone: what it shares with the
-// clips around it under their transitions does not count. Cutting never takes the whole below
-// the Brief Duration minus its tolerance: a template cannot ask for a pace the Brief's length rules
-// out, so cuts are spent from the start until that slack is used up. The Editor Agent applies the cuts; the Editor Judge
-// reports what is left of them.
+// clips around it under their transitions does not count. Cutting never takes the whole below the
+// Brief Duration: a template cannot ask for a pace the Brief's length rules out, so cuts are spent from the start until
+// the excess over that length is used up. The Editor Agent applies the cuts; the Editor Judge reports what is left.
 func paceCuts(in JudgeInput, p Profile) []cut {
 	slack := math.Inf(1)
 	if want, ok := briefSeconds(in); ok {
-		slack = in.Timeline.Duration() - want*(1-DurationTolerance)
+		slack = in.Timeline.Duration() - want
 	}
 	var out []cut
 	for i, c := range in.Timeline.Clips {
@@ -139,21 +139,30 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 //     cannot get the full length).
 //   - Caption: a clip whose Shot speaks gets the spoken line as its caption.
 //
+// Whatever the template, a clip whose Shot has a telop in the script gets it as its caption.
+//
 // Whatever the template, the required texts of the Brief are then laid over the cut (placeRequired).
 //
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
 // Judge asks the Director for it (see Judge).
 func Advance(in JudgeInput) (domain.EditTimeline, []string) {
+	// A new Rough Cut has nothing running on under its transitions yet: the pace is judged on the clips' own length, and
+	// CoverTransitions then keeps the cut that long.
+	hard := in
+	hard.Timeline = asHardCuts(in.Timeline)
+	return advance(in, hard)
+}
+
+// advance is Advance with the pace judged on paced.
+func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 	p := ProfileFor(in.Template)
 	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips)}
 	var notes []string
-	// The pace is judged on the clips' own length: CoverTransitions then keeps the cut that long.
-	hard := in
-	hard.Timeline = asHardCuts(in.Timeline)
-	for _, c := range paceCuts(hard, p) {
+	for _, c := range paceCuts(paced, p) {
 		clip := &out.Clips[c.index]
 		was := clip.Length()
 		clip.Out = round3(clip.In + c.to)
+		clip.Texts = textel.Fit(clip.Texts, clip.Length())
 		notes = append(notes, fmt.Sprintf("クリップ %d を %.1f 秒から %.1f 秒に短縮（%s）", c.index+1, was, clip.Length(), c.criteria))
 	}
 	if last := len(out.Clips) - 1; last >= 0 && p.MinCTASeconds > 0 && !in.Shots[out.Clips[last].ShotID].EditingFixed {
@@ -164,19 +173,29 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 			notes = append(notes, fmt.Sprintf("最後のクリップを %.1f 秒から %.1f 秒に延長（CTA Timing）", was, c.Length()))
 		}
 	}
-	if p.Captions {
+	// The spoken lines of the clips without a telop come first: a required text they write is not laid again. Those of the
+	// clips with a telop wait until the required texts are placed, so that what an element shows is not written twice.
+	caption := func(telop bool) {
 		for i := range out.Clips {
 			c := &out.Clips[i]
-			if in.Shots[c.ShotID].EditingFixed {
+			f := in.Shots[c.ShotID]
+			if f.EditingFixed || c.Caption != "" || telop != (telopOf(f) != "") {
 				continue
 			}
-			if text := spoken(in.Shots[c.ShotID]); c.Caption == "" && text != "" {
+			// The telops of the script are written whatever the template.
+			if text := captionTelops(f, c.Texts); text != "" {
+				c.Caption = captionOf(text)
+				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
+			} else if text := spoken(f); p.Captions && text != "" {
 				c.Caption = captionOf(text)
 				notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
 			}
 		}
 	}
-	return out, append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	caption(false)
+	notes = append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	caption(true)
+	return out, notes
 }
 
 // canExtend tells whether the clip can run longer: its Take goes on after its Out (a Take of an

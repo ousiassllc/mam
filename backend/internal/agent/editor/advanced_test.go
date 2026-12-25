@@ -61,12 +61,12 @@ func TestAdvance_ShortensLongClipsForAFastTemplateAndTheOpeningForItsHook(t *tes
 }
 
 func TestAdvance_NeverCutsBelowWhatTheBriefDurationAllows(t *testing.T) {
-	// 18 s of clips against a 15 s Brief (tolerance 15%): only 18 - 12.75 = 5.25 s may go.
+	// 18 s of clips against a 15 s Brief: only the 3 s over it may go (Issue #1323: a Rough Cut does not end short).
 	in := input(domain.TemplateSNSShort, "15秒", clip("a", 6), clip("b", 6), clip("c", 6))
 
 	got, _ := editor.Advance(in)
 
-	assert.GreaterOrEqual(t, got.Duration(), 15*(1-editor.DurationTolerance)-1e-9)
+	assert.GreaterOrEqual(t, got.Duration(), 15-1e-9)
 	assert.Less(t, got.Duration(), 18.0, "it still cut what it could")
 }
 

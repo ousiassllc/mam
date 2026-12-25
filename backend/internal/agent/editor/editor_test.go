@@ -181,3 +181,40 @@ func TestJudge_UnusableModelAnswersAreErrors(t *testing.T) {
 		assert.ErrorIs(t, err, boom)
 	})
 }
+
+func TestRoughCut_TheFadesDoNotMakeTheCutShorterThanPlanned(t *testing.T) {
+	for name, tc := range map[string]struct {
+		take  float64
+		fades int
+	}{
+		"spare footage keeps the fades":           {take: 6, fades: 2},
+		"without spare footage the cuts are hard": {take: 5, fades: 0},
+	} {
+		got, _ := editor.CoverTransitions(even(tc.take), nil, nil)
+
+		assert.InDelta(t, 15.0, got.Duration(), 0.001, name)
+		fades := 0
+		for _, c := range got.Clips {
+			if c.Transition.Type == editfx.TransitionFade {
+				fades++
+			}
+		}
+		assert.Equal(t, tc.fades, fades, name)
+	}
+}
+
+func TestReedit_AppliesTheModelsChangesAndKeepsTheFixedClips(t *testing.T) {
+	in := judgeInput()
+	f := in.Shots["s2"]
+	f.EditingFixed = true
+	in.Shots["s2"] = f
+	model := &fakeLLM{answer: `{"clips":[{"clip_index":1,"out_point":4,"caption":"朝"},{"clip_index":2,"out_point":1},{"clip_index":9,"out_point":1}]}`}
+
+	tl, _, changed, err := editor.NewJudge(model).Reedit(context.Background(), in, []domain.EditorFinding{{ClipIndex: 1, Issue: "長い", Action: "短く"}})
+
+	require.NoError(t, err)
+	assert.True(t, changed)
+	assert.Equal(t, 4.0, tl.Clips[0].Out)
+	assert.Equal(t, "朝", tl.Clips[0].Caption)
+	assert.Equal(t, 5.0, tl.Clips[1].Out, "the user's cut stays")
+}

@@ -144,6 +144,15 @@ func (t EditTimeline) Normalize() (EditTimeline, error) {
 	return out, nil
 }
 
+// TakeIDs are the Takes the clips play.
+func (t EditTimeline) TakeIDs() []string {
+	ids := make([]string, len(t.Clips))
+	for i, c := range t.Clips {
+		ids[i] = c.TakeID
+	}
+	return ids
+}
+
 // OverlapSeconds is how long clip i overlaps the clip before it: the transition length, capped
 // at half of the shorter of the two clips so that no clip is used up by its two transitions.
 func (t EditTimeline) OverlapSeconds(i int) float64 {

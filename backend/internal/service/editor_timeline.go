@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
@@ -83,11 +82,14 @@ func (s *EditorService) RoughCut(ctx context.Context, projectID, branchID string
 	if err != nil {
 		return EditorView{}, err
 	}
-	cuts, err := storyCuts(ctx, idx, reshoots, sources)
-	if err != nil {
-		return EditorView{}, err
+	cuts, missing := editplace.StoryCuts(ctx, idx.order, idx.labels, idx.scene, reshoots, sources.selectedCut)
+	switch {
+	case len(missing) > 0:
+		return EditorView{}, invalid("", "Selected Take（ファイルのある採用 Take）がない Shot があります: %s", strings.Join(missing, "、"))
+	case len(cuts) == 0:
+		return EditorView{}, invalid("", "Shot がまだありません。Scene / Shot を作成してから Rough Cut を作ってください")
 	}
-	cuts = placeReshoots(ctx, cuts, idx, reshoots, sources)
+	cuts = editplace.PlaceReshoots(ctx, cuts, idx.byID, reshoots, sources.selectedCut)
 	tl, notes, err := s.editRoughCut(ctx, project, idx, branchID, cuts)
 	if err != nil {
 		return EditorView{}, err
@@ -106,62 +108,6 @@ func (s *EditorService) RoughCut(ctx context.Context, projectID, branchID string
 	}
 	s.announce(ctx, projectID, assistantText(text))
 	return s.View(ctx, projectID, branchID)
-}
-
-// storyCuts are the cuts of the story Shots (the ones no Reshoot round added), each with its
-// Selected Take. A Shot without a Selected Take that has a file refuses the Rough Cut.
-func storyCuts(ctx context.Context, idx shotIndex, reshoots []domain.ReshootRequest, sources *takeSources) ([]editor.ShotCut, error) {
-	additional := make(map[string]bool, len(reshoots))
-	for _, r := range reshoots {
-		additional[r.ShotID] = true
-	}
-	var story []repository.ShotRef
-	for _, r := range idx.order {
-		if !additional[r.Shot.ID] {
-			story = append(story, r)
-		}
-	}
-	if len(story) == 0 {
-		return nil, invalid("", "Shot がまだありません。Scene / Shot を作成してから Rough Cut を作ってください")
-	}
-	cuts := make([]editor.ShotCut, 0, len(story))
-	var missing []string
-	for _, r := range story {
-		src, ok := sources.selected(ctx, r.Shot)
-		if !ok {
-			missing = append(missing, idx.labels[r.Shot.ID])
-			continue
-		}
-		cuts = append(cuts, editor.ShotCut{ShotID: r.Shot.ID, TakeID: src.takeID, SceneIndex: idx.scene[r.Shot.ID], Planned: r.Shot.Duration, TakeSeconds: src.seconds})
-	}
-	if len(missing) > 0 {
-		return nil, invalid("", "Selected Take（ファイルのある採用 Take）がない Shot があります: %s", strings.Join(missing, "、"))
-	}
-	return cuts, nil
-}
-
-// placeReshoots puts the additional Shots the Reshoot Loop already applied into the cut, each after
-// the Shot it follows. One without a usable Take now is left out.
-func placeReshoots(ctx context.Context, cuts []editor.ShotCut, idx shotIndex, reshoots []domain.ReshootRequest, sources *takeSources) []editor.ShotCut {
-	placed := map[string]bool{}
-	for _, r := range reshoots {
-		ref, known := idx.byID[r.ShotID]
-		if !known || r.Status != domain.ReshootApplied {
-			continue
-		}
-		src, ok := sources.selected(ctx, ref.Shot)
-		if !ok {
-			continue
-		}
-		at := editplace.Insertion(len(cuts), func(i int) string { return cuts[i].ShotID }, r.AfterShotID, placed)
-		c := editor.ShotCut{ShotID: r.ShotID, TakeID: src.takeID, Planned: r.DurationSeconds, TakeSeconds: src.seconds, Kind: r.Kind}
-		if at > 0 {
-			c.SceneIndex = cuts[at-1].SceneIndex
-		}
-		cuts = slices.Insert(cuts, at, c)
-		placed[r.ShotID] = true
-	}
-	return cuts
 }
 
 // editRoughCut turns the cuts into the Edit Timeline: it keeps the clips of the Shots the user cut
@@ -183,12 +129,7 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	tl, notes := editor.Advance(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts})
-	tl, covered := editor.CoverTransitions(tl, facts, kept)
-	notes = append(notes, covered...)
-	if n := editor.DefaultMotion(tl.Clips, project.ProductionTemplate, func(c domain.EditClip) bool { return !facts[c.ShotID].EditingFixed }); n > 0 {
-		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
-	}
+	tl, notes := editplace.Finish(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts}, kept)
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
@@ -212,24 +153,14 @@ func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, proje
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	sources, err := s.loadSources(ctx, clipTakeIDs(prev.Timeline.Clips))
+	sources, err := s.loadSources(ctx, prev.Timeline.TakeIDs())
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	freshTake := make(map[string]string, len(fresh.Clips))
-	for _, c := range fresh.Clips {
-		freshTake[c.ShotID] = c.TakeID
-	}
-	usable := make(map[string]bool, len(fixed))
-	for _, c := range prev.Timeline.Clips {
-		if !fixed[c.ShotID] {
-			continue
-		}
-		if _, ok := sources.take(ctx, c.TakeID); ok || freshTake[c.ShotID] != c.TakeID {
-			usable[c.ShotID] = true
-		}
-	}
-	kept, err := editor.KeepFixedClips(fresh, prev.Timeline, usable).Normalize()
+	kept, usable, err := editplace.KeepFixed(fresh, prev.Timeline, fixed, func(takeID string) bool {
+		_, ok := sources.take(ctx, takeID)
+		return ok
+	})
 	if err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
@@ -258,24 +189,16 @@ func (s *EditorService) SaveTimeline(ctx context.Context, id string, tl domain.E
 	if err != nil {
 		return TimelineView{}, err
 	}
-	sources, err := s.loadSources(ctx, clipTakeIDs(tl.Clips))
+	sources, err := s.loadSources(ctx, tl.TakeIDs())
 	if err != nil {
 		return TimelineView{}, err
 	}
-	for i := range tl.Clips {
-		c := &tl.Clips[i]
-		r, ok := idx.byID[c.ShotID]
-		if !ok {
-			return TimelineView{}, invalid("clips", "クリップ %d の Shot がこの Project にありません", i+1)
-		}
-		src, ok := sources.take(ctx, c.TakeID)
-		if !ok {
-			return TimelineView{}, invalid("clips", "クリップ %d（%s）の Take のファイルが見つかりません", i+1, idx.labels[r.Shot.ID])
-		}
-		if sources.shotOf(c.TakeID) != r.Shot.ID {
-			return TimelineView{}, invalid("clips", "クリップ %d の Take は %s の Take ではありません", i+1, idx.labels[r.Shot.ID])
-		}
-		c.SourceSeconds = src.seconds // the file decides; the client's value is not trusted
+	refused := editplace.CheckClips(tl.Clips, idx.byID, idx.labels, func(takeID string) (string, float64, bool) {
+		src, ok := sources.take(ctx, takeID)
+		return sources.shotOf(takeID), src.seconds, ok
+	})
+	if refused != "" {
+		return TimelineView{}, invalid("clips", "%s", refused)
 	}
 	norm, err := tl.Normalize()
 	if err != nil {
