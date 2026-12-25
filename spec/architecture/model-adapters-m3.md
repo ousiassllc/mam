@@ -353,17 +353,19 @@ Dialogue / Narration を、GPT-SoVITS（§14.8）に並ぶもう 1 つのロー�
 
 #### 対象の決定（2026-12-24 に公開ページで確認）
 
-初回の対象は、3 社とも **ElevenLabs Multilingual v2**（日本語を含む 29 言語。公式の既定と同じモデルで、声の質が経由先で変わらない。日本語の質そのものは実物で未確認）。料金は定価（USD。見積りとコスト計上に使う）。
+初回の対象は、3 社とも **ElevenLabs Multilingual v2**（日本語を含む 29 言語。公式の既定と同じモデルで、声の質が経由先で変わらない。日本語の質そのものは実物で未確認）。ただし **fal.ai のかなを含む行は ElevenLabs Turbo v2.5**（Issue #1322。下の箇条書き）。料金は定価（USD。見積りとコスト計上に使う）。
 
 | 経由先 | モデル・呼び出し | 1000 文字の定価 | 声（Dialogue / Narration） | 出典 |
 |---|---|---|---|---|
-| fal.ai | `POST https://queue.fal.run/fal-ai/elevenlabs/tts/multilingual-v2`（`text`・`voice`）→ `GET /fal-ai/elevenlabs/requests/{id}/status` → `GET …/{id}` の `audio.url`。`Authorization: Key` | $0.10 | `Adam` / `Rachel` | <https://fal.ai/models/fal-ai/elevenlabs/tts/multilingual-v2/llms.txt>、同 `api/openapi/queue/openapi.json?endpoint_id=…` |
+| fal.ai | `POST https://queue.fal.run/fal-ai/elevenlabs/tts/multilingual-v2`（`text`・`voice`）。かなを含む行は `…/tts/turbo-v2.5`（`text`・`voice`・`language_code: ja`）→ `GET /fal-ai/elevenlabs/requests/{id}/status` → `GET …/{id}` の `audio.url`。`Authorization: Key` | $0.10（かなを含む行は $0.05） | `Adam` / `Rachel` | <https://fal.ai/models/fal-ai/elevenlabs/tts/multilingual-v2/llms.txt>、同 `api/openapi/queue/openapi.json?endpoint_id=…` |
 | Replicate | `POST https://api.replicate.com/v1/models/elevenlabs/v2-multilingual/predictions`（`input.prompt`・`voice`・`language_code`）→ `GET /predictions/{id}` の `output`（URL）。`Authorization: Bearer` | $0.10（10,000 文字 $1） | `Roger` / `Rachel`（声は列挙型で `Adam` が無い） | <https://replicate.com/elevenlabs/v2-multilingual> と `/api/schema` |
 | OpenRouter | `POST https://openrouter.ai/api/v1/audio/speech`（`model: elevenlabs/eleven-multilingual-v2`・`input`・`voice`・`response_format: mp3`）の応答が音声そのもの。`Authorization: Bearer` | $0.08 | `adam` / `sarah`（公開の一覧に `rachel` が無い） | <https://openrouter.ai/api/v1/audio/speech/models>、<https://openrouter.ai/docs/guides/overview/multimodal/tts.md> |
 
 - 表は `agent/audiodirector/relayvoice`（`Route`: 経由先・キー・モデル・単価・声・使えないもの）。呼び出しは `modeladapter.API`（キーはヘッダーだけ、結果のファイルは公開の https だけから取得し、キーを送らない）。1 行の上限は 3 分。
 - **非対応**: 声のクローン（`voice_clone` の音声 ID は利用者の ElevenLabs 公式アカウントのもので、経由先は使えない）。経由先を選ぶとクローンのある Project の実行は既定の声で話し、その旨を `provider_notes` とチャットに書く（黙って替えない）。クローンの作成は公式（`elevenlabs` のキー）のまま。
-- Replicate のモデルは `language_code` の既定が `en` なので、かなを含む行は `ja` を指定する。fal.ai・OpenRouter は指定しない（対応しない言語コードはエラーになる）。
+- Replicate のモデルは `language_code` の既定が `en` なので、かなを含む行は `ja` を指定する。
+- fal.ai の Multilingual v2 は言語を指定できず（ElevenLabs の API は `language_code` が Multilingual v2 非対応。fal は対応しない言語コードをエラーにする）、日本語を中国語のように読むことがある。かなを含む行は、言語指定に対応する **Turbo v2.5**（`fal-ai/elevenlabs/tts/turbo-v2.5`）に `language_code: ja` を付けて送り、単価もそのモデルの $0.05 で見積り・計上する（出典: <https://fal.ai/models/fal-ai/elevenlabs/tts/turbo-v2.5/llms.txt>）。漢字だけの行は中国語と区別できないので Multilingual v2 のまま。
+- OpenRouter（`/audio/speech`）は、Multilingual v2 が言語指定に対応しないので指定しない。
 - **BGM・SE・Ambience（ElevenLabs Music / Sound Effects）と Lip Sync は経由しない**。`elevenlabs` / `synclabs` のキーが無ければ、これまでどおりその層だけ `skipped` になり、声と書き出しは完走する。
 - **キーが無いとき**は、何も呼ばず・課金せず、「声のプロバイダーに …を選んでいますが、…の API キーが設定されていません。設定の「API キーとログイン」で … のキー（provider: …）を登録してください」を返す。画面のカード、MCP の `voice_key_problem`、実行の失敗理由は**同じ文**（`relayvoice.Route.MissingKey`）。
 - ローカルの声からの「クラウドに切り替える」（§14.10）の行き先は、公式の ElevenLabs のまま。

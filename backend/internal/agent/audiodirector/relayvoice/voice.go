@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
@@ -54,7 +53,8 @@ func Voices(mk func(modeladapter.Vendor) modeladapter.API) map[localvoice.Provid
 
 // Price implements audiodirector.RelayVoice.
 func (v Voice) Price(text string) float64 {
-	return float64(len([]rune(text))) / 1000 * v.route.USDPer1000Chars
+	_, usd := v.route.speaking(text)
+	return float64(len([]rune(text))) / 1000 * usd
 }
 
 // CheckKey implements audiodirector.KeyChecker.
@@ -110,19 +110,25 @@ func (v Voice) openRouter(ctx context.Context, key, text, voice string) ([]byte,
 }
 
 // fal submits to the queue, waits until the request is COMPLETED and downloads the file of the result. The status and the result
-// are under the first two segments of the endpoint ("fal-ai/elevenlabs"), as for the video models.
+// are under the first two segments of the endpoint ("fal-ai/elevenlabs"), as for the video models. A Japanese line goes to
+// Route.JapaneseModel and says its language.
 func (v Voice) fal(ctx context.Context, key, text, voice string) ([]byte, error) {
 	auth := "Key " + key
 	var queued struct {
 		RequestID string `json:"request_id"`
 	}
-	if err := v.submit(ctx, "/"+v.route.Model, auth, map[string]any{"text": text, "voice": voice}, &queued); err != nil {
+	model, _ := v.route.speaking(text)
+	body := map[string]any{"text": text, "voice": voice}
+	if model == v.route.JapaneseModel {
+		body["language_code"] = "ja"
+	}
+	if err := v.submit(ctx, "/"+model, auth, body, &queued); err != nil {
 		return nil, err
 	}
 	if queued.RequestID == "" {
 		return nil, v.api.Empty("request id")
 	}
-	parts := strings.SplitN(v.route.Model, "/", 3)
+	parts := strings.SplitN(model, "/", 3)
 	request := v.api.BaseURL() + "/" + strings.Join(parts[:2], "/") + "/requests/" + url.PathEscape(queued.RequestID)
 	err := v.api.Poll(ctx, func(ctx context.Context) (bool, error) {
 		var st struct {
@@ -174,7 +180,7 @@ type prediction struct {
 func (v Voice) replicate(ctx context.Context, key, text, voice string) ([]byte, error) {
 	auth := "Bearer " + key
 	input := map[string]any{"prompt": text, "voice": voice}
-	if strings.ContainsFunc(text, func(r rune) bool { return unicode.In(r, unicode.Hiragana, unicode.Katakana) }) {
+	if japanese(text) {
 		input["language_code"] = "ja"
 	}
 	var created prediction
