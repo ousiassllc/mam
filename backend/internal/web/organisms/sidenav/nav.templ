@@ -85,7 +85,7 @@ templ menu(s State, folded bool) {
 				aria-controls={ ID }
 				aria-expanded={ boolText(!folded) }
 				aria-label={ foldLabel(folded) }
-				title={ foldLabel(folded) }
+				data-tooltip={ foldLabel(folded) }
 				data-testid="sidenav-toggle"
 				data-ripple
 				class="rounded-md p-2 text-mute transition-colors hover:bg-row-hover hover:text-ink focus-visible:focus-ring max-md:hidden motion-reduce:transition-none"
@@ -112,7 +112,7 @@ templ menu(s State, folded bool) {
 			}
 			if s.Project != nil {
 				<div class="flex flex-col gap-1 border-t border-border pt-3">
-					<p id="sidenav-project" class="truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only" title={ s.Project.Name }>{ s.Project.Name }</p>
+					<p id="sidenav-project" class="truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only" data-tooltip={ s.Project.Name } data-tooltip-clip>{ s.Project.Name }</p>
 					@list(Views(*s.Project), s.mark, "sidenav-views", "sidenav-project")
 				</div>
 			}
@@ -123,12 +123,13 @@ templ menu(s State, folded bool) {
 			data-ripple
 			data-theme-cookie={ themestate.CookieName }
 			aria-label={ LabelTheme }
-			title={ LabelTheme }
+			data-tooltip={ LabelTheme }
+			data-tooltip-clip
 			data-testid="theme-toggle"
 			class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-mute transition-colors hover:bg-row-hover hover:text-ink focus-visible:focus-ring motion-reduce:transition-none max-md:justify-center"
 		>
 			@atoms.Icon(atoms.IconTheme, "size-icon-md")
-			<span class="min-w-0 truncate whitespace-nowrap max-md:sr-only group-data-[folded=true]:sr-only">{ TextTheme }</span>
+			<span class="min-w-0 truncate whitespace-nowrap max-md:sr-only group-data-[folded=true]:sr-only" data-tooltip-clipped>{ TextTheme }</span>
 		</button>
 	</nav>
 }
@@ -185,7 +186,8 @@ templ list(items []Item, mark func(Key) string, id, labelledBy string) {
 templ entry(it Item, mark string) {
 	<a
 		href={ templ.SafeURL(it.Href) }
-		title={ it.Label }
+		data-tooltip={ it.Label }
+		data-tooltip-clip
 		data-testid="sidenav-item"
 		data-key={ string(it.Key) }
 		if mark != "" {
@@ -198,7 +200,7 @@ templ entry(it Item, mark string) {
 		<span class={ iconClass(mark != "") }>
 			@atoms.Icon(it.Icon, "size-icon-md")
 		</span>
-		<span class={ labelClass }>{ it.Label }</span>
+		<span class={ labelClass } data-tooltip-clipped>{ it.Label }</span>
 	</a>
 }
 

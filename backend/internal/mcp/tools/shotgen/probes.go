@@ -4,8 +4,11 @@ import (
 	"context"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/jobs"
 	"github.com/ousiassllc/mam/backend/internal/service"
 )
 
@@ -33,7 +36,11 @@ func referencePackProbe(gen shotReader) mcpkit.Probe {
 		}
 		p := mcpkit.Progress{Result: map[string]any{"shot_id": job.Target, "reference_count": len(frag.References())}}
 		if frag.State == domain.ShotGenerating {
-			p.State, p.Message = mcpkit.JobRunning, "Reference Pack を作っています"
+			p.State, p.Message, p.Steps = mcpkit.JobRunning, "Reference Pack を作っています", jobs.RunningSteps(job.Target)
+			p.Activity = liveness.ByOwner(job.Target)
+			if gpugate.Default.Waiting(job.Target) {
+				p.WaitingGPU, p.Message = true, jobs.WaitingGPUMessage
+			}
 		} else {
 			p.State = mcpkit.JobSucceeded
 		}

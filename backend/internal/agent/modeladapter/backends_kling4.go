@@ -106,7 +106,7 @@ func (b kling4Backend) GenerateVideo(ctx context.Context, apiModel string, req V
 		if len(st.Data) == 0 {
 			return false, b.empty("task")
 		}
-		switch task := st.Data[0]; task.Status {
+		switch task := st.Data[0]; seen(ctx, task.Status) {
 		case "succeeded":
 			for _, o := range task.Outputs {
 				if o.Type == "video" && o.URL != "" {

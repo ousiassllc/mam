@@ -23,8 +23,8 @@
 |--------|------|------|------|----------|
 | `list_local_endpoints` | 登録済みの接続先の一覧 | なし | `pinned`, `endpoints[]`（`name`, `kind`, `base_url`, `max_concurrency`, `timeout_seconds`（既定を反映した値）, `api_key`（`configured`, `last_chars`）, `models[]`（識別子）） | はい |
 | `get_local_endpoint` | 接続先 1 件 | `name` | `list_local_endpoints` の 1 件 | はい |
-| `create_local_endpoint` | 接続先を登録する（すぐに効く） | `name`（英小文字・数字・`.` `_` `-` の 1〜63 文字。`new` は設定画面の追加フォームの URL と同じなため 422）, `kind`（`comfyui` / `openai-compat`）, `base_url`, `max_concurrency?`（既定 1）, `timeout_seconds?`（ComfyUI 10800・互換 900。ComfyUI では進みが止まってから打ち切るまでの時間）, `api_key?` | 接続先 | いいえ |
-| `update_local_endpoint` | `base_url`・同時実行数・タイムアウトを変える（省略した数は既定に戻る）。冪等 | `name`, `base_url`, `max_concurrency?`, `timeout_seconds?` | 接続先 | いいえ |
+| `create_local_endpoint` | 接続先を登録する（すぐに効く） | `name`（英小文字・数字・`.` `_` `-` の 1〜63 文字。`new` は設定画面の追加フォームの URL と同じなため 422）, `kind`（`comfyui` / `openai-compat`）, `base_url`, `max_concurrency?`（既定 1）, `timeout_seconds?`, `unresponsive_seconds?`（ComfyUI が何も応答しないまま打ち切るまで。既定 300）（ComfyUI 10800・互換 900。ComfyUI では進みが止まってから打ち切るまでの時間）, `api_key?` | 接続先 | いいえ |
+| `update_local_endpoint` | `base_url`・同時実行数・タイムアウトを変える（省略した数は既定に戻る）。冪等 | `name`, `base_url`, `max_concurrency?`, `timeout_seconds?`, `unresponsive_seconds?`（ComfyUI が何も応答しないまま打ち切るまで。既定 300） | 接続先 | いいえ |
 | `delete_local_endpoint` | 接続先・そのモデル・API キーを削除する | `name` | `name` | いいえ（破壊的） |
 | `test_local_endpoint` | 接続テスト。`name` だけなら保存済み、`kind`＋`base_url`（＋`api_key`、保存しない）なら未保存の内容を試す。`name` と一緒に渡すとその名前の保存済みキーを使う。ComfyUI は `/system_stats`（バージョン・GPU）、互換は `/v1/models`（件数。無ければ「到達できる」の注意付き成功）。到達できないのは `ok=false` の結果 | `name?` / `kind?`, `base_url?`, `api_key?` | `ok`, `message`, `note`, `version`, `models[]`（20 件まで） | はい（外部への接続） |
 | `set_local_endpoint_key` | API キーを保存・置き換える（固定ファイルでも可。冪等） | `name`, `api_key` | `name`, `configured`, `last_chars`（キーは返さない） | いいえ |

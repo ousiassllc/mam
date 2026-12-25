@@ -50,7 +50,7 @@ func TestSetQualityPolicy_LimitsAreOptionalAndCheckedLikeTheForm(t *testing.T) {
 	assert.Equal(t, "max_quality", out.QualityPolicy)
 	assert.Equal(t, 7, out.Effective.MaxRetries)
 	assert.Equal(t, 90, out.Effective.MinAcceptanceScore)
-	assert.Equal(t, 600, out.Effective.MaxGenerationSeconds, "an omitted limit is the default of the Quality Policy")
+	assert.Zero(t, out.Effective.MaxGenerationSeconds, "an omitted limit is the default of the Quality Policy: no ceiling")
 
 	// Without limits, the stored overrides stay (the composer's switch does the same).
 	env.CallOK("set_quality_policy", map[string]any{"project_id": id, "quality_policy": "fast"}, &out)

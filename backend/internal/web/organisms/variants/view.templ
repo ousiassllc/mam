@@ -1,0 +1,196 @@
+package variants
+
+import (
+	"strconv"
+
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// View is the body of the page; every form swaps it whole, and it reloads itself while a pattern is being worked on.
+templ View(d Data) {
+	<div
+		id="variants"
+		class="flex flex-col gap-4"
+		if d.Busy {
+			hx-get={ reloadURL(d) }
+			hx-trigger="every 5s"
+			hx-swap="outerHTML"
+		}
+	>
+		@proposeForm(d)
+		if len(d.Items) == 0 {
+			<p class="text-sm text-ink">案はまだありません。同じ Brief・素材・Brand 制約から、切り口の違う案をまとめて提案できます。</p>
+		} else {
+			if d.Estimate != nil && anyWaiting(d.Estimate) {
+				@estimatePanel(d)
+			}
+			<ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="案の比較">
+				for _, item := range d.Items {
+					@card(d, item)
+				}
+			</ul>
+			@generateForm(d)
+		}
+	</div>
+}
+
+templ proposeForm(d Data) {
+	<form class="flex flex-wrap items-end gap-2" hx-post={ url(d) } hx-target="#variants" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
+		<label class="flex flex-col gap-1 text-xs text-mute">
+			案の数
+			@atoms.Select(atoms.FieldMd, "", templ.Attributes{"name": "count", "id": "variant-count", "hx-preserve": "true"}) {
+				for _, n := range countOptions() {
+					<option value={ strconv.Itoa(n) } selected?={ n == 3 }>{ strconv.Itoa(n) }</option>
+				}
+			}
+		</label>
+		@atoms.Button(atoms.TonePrimary, "複数案を提案", templ.Attributes{"type": "submit"})
+		<p class="text-sm text-ink">提案だけでは何も生成しません。LLM を使うので数分かかることがあります。</p>
+	</form>
+}
+
+templ card(d Data, item Item) {
+	<li class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-4" data-variant={ item.Label }>
+		<header class="flex flex-wrap items-center gap-2">
+			<label class="flex items-center gap-2">
+				@atoms.Choice("", templ.Attributes{
+					"type": "checkbox", "name": "variant_id", "value": item.VariantID, "form": "variants-generate",
+					"id": "choose-" + item.VariantID, "hx-preserve": "true",
+				})
+				<h2 class="text-lg font-semibold">案 { item.Label }: { item.Doc.Concept.Title }</h2>
+			</label>
+			{{ tone, text := phaseBadge(item.Phase) }}
+			@atoms.Badge(tone, text)
+			if item.AutoExport {
+				@atoms.Badge(atoms.BadgeNeutral, "提出セット")
+			}
+		</header>
+		if item.ExportID != "" {
+			<video
+				id={ "video-" + item.ExportID }
+				hx-preserve="true"
+				class="w-full rounded-md bg-field"
+				controls
+				preload="metadata"
+				poster={ url(d, item.VariantID, "thumbnail") }
+				src={ paths.Project(item.ProjectID, "exports", item.ExportID, "video") }
+				aria-label={ "案 " + item.Label + " の動画" }
+			></video>
+		}
+		<dl class="flex flex-col gap-2 text-sm">
+			<div>
+				<dt class="text-xs text-mute">切り口</dt>
+				<dd>{ item.Angle }</dd>
+			</div>
+			<div>
+				<dt class="text-xs text-mute">フック</dt>
+				<dd>{ item.Hook }</dd>
+			</div>
+			<div>
+				<dt class="text-xs text-mute">構成意図</dt>
+				<dd>{ item.Intent }</dd>
+			</div>
+			<div>
+				<dt class="text-xs text-mute">コンセプト</dt>
+				<dd>{ item.Doc.Concept.Concept }</dd>
+			</div>
+		</dl>
+		<ol class="list-inside list-decimal text-sm">
+			for _, beat := range item.Doc.Concept.Structure {
+				<li>{ beat.Name } — { beat.Description }</li>
+			}
+		</ol>
+		<details id={ "script-" + item.VariantID } hx-preserve="true" class="text-sm">
+			<summary class={ atoms.SummaryClass }>脚本（{ strconv.Itoa(len(item.Doc.Script.Scenes)) } Scene）</summary>
+			<ol class="mt-2 flex flex-col gap-2">
+				for _, scene := range item.Doc.Script.Scenes {
+					<li>
+						<p class="font-semibold">{ scene.Title }</p>
+						<p>{ scene.Description }</p>
+						for _, line := range scene.Dialogue {
+							<p class="text-mute">{ line }</p>
+						}
+					</li>
+				}
+			</ol>
+		</details>
+		if p := progress(item); p != "" {
+			<p class="text-sm text-mute" role="status">{ p }</p>
+		}
+		if item.ExportError != "" {
+			<p class="text-sm text-danger">書き出しに失敗しました: { item.ExportError }</p>
+		}
+		if item.ProjectID != "" {
+			<a class="text-sm text-accent underline decoration-mute" href={ templ.SafeURL(paths.Project(item.ProjectID)) }>この案の Project を開く</a>
+		}
+	</li>
+}
+
+templ generateForm(d Data) {
+	<form
+		id="variants-generate"
+		class="flex flex-wrap items-center gap-2"
+		hx-post={ url(d, "generate") }
+		hx-target="#variants"
+		hx-swap="outerHTML"
+		hx-sync="this:drop"
+		hx-disabled-elt="#variants button[type=submit]"
+	>
+		@atoms.Button(atoms.TonePrimary, "選んだ案だけ生成", templ.Attributes{"type": "submit", "name": "mode", "value": "selected"})
+		@atoms.Button(atoms.ToneNeutral, "全案を生成して書き出す（提出セット）", templ.Attributes{"type": "submit", "name": "mode", "value": "all"})
+		if exported(d) {
+			@atoms.ButtonLink(atoms.ToneNeutral, "提出セット（ZIP）をダウンロード", templ.SafeURL(url(d, "export.zip")), templ.Attributes{"download": true})
+		}
+		<p class="w-full text-sm text-ink">ローカル生成は GPU を 1 件ずつ使います。有料（単価不明を含む）の場合は、計画のあとに合計見積もりを確認してから始まります。</p>
+	</form>
+}
+
+templ estimatePanel(d Data) {
+	<section class="flex flex-col gap-2 rounded-lg border border-border bg-panel p-4" aria-label="合計見積もり">
+		<h2 class="text-lg font-semibold">合計見積もり: { costText(d.Estimate.TotalUSD, d.Estimate.Unknown) }</h2>
+		<form
+			class="text-sm"
+			hx-get={ url(d) }
+			hx-trigger="change"
+			hx-target="#variants"
+			hx-swap="outerHTML"
+			hx-sync="this:replace"
+		>
+			<fieldset class="flex flex-col gap-1">
+				<legend class="text-xs text-mute">合計に含める案</legend>
+				<input type="hidden" name="choose" value="1"/>
+				for _, l := range d.Estimate.Lines {
+					<label class="flex items-center gap-2">
+						@atoms.Choice("", templ.Attributes{
+							"type": "checkbox", "name": "variant_id", "value": l.VariantID, "id": "estimate-" + l.VariantID,
+							"checked": l.Included, "disabled": l.Failed,
+						})
+						{ lineText(l) }
+					</label>
+				}
+			</fieldset>
+		</form>
+		<p class="text-sm text-ink">Reference Pack と全 Take を生成した場合の最大額と、有料の音声の概算です。LLM の費用は含みません。</p>
+		if d.Estimate.AvailableUSD != nil {
+			<p class="text-sm">Project の予算上限の残り: { costText(*d.Estimate.AvailableUSD, false) }</p>
+		}
+		if d.Estimate.OverBudget != "" {
+			<p class="text-sm text-danger">{ d.Estimate.OverBudget }</p>
+		} else if !anyIncluded(d.Estimate) {
+			<p class="text-sm text-mute">生成する案を合計に含めてください。</p>
+		} else if d.Estimate.Ready {
+			<form hx-post={ url(d, "confirm") } hx-target="#variants" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-confirm={ "合計 " + costText(d.Estimate.TotalUSD, d.Estimate.Unknown) + " の生成を始めます。よろしいですか？" }>
+				<input type="hidden" name="token" value={ d.Estimate.Token }/>
+				for _, l := range d.Estimate.Lines {
+					if l.Included {
+						<input type="hidden" name="variant_id" value={ l.VariantID }/>
+					}
+				}
+				@atoms.Button(atoms.TonePrimary, "この見積もりで生成を始める", templ.Attributes{"type": "submit"})
+			</form>
+		} else {
+			<p class="text-sm text-mute">含めた案の計画がすべて終わると確認できます。</p>
+		}
+	</section>
+}

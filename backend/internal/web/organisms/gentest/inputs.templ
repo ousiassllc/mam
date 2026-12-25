@@ -12,7 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
-// inputsHelp is the rules of the input images, behind the "?" of the section and as the tooltip of the drop zone; the
+// inputsHelp is the rules of the input images, behind the "?" of the section; the
 // browser says so (in one small line) only when one is broken.
 func inputsHelp(c Compose) string {
 	t := fmt.Sprintf("最大 %d 枚。PNG・JPEG・WebP。番号の順にモデルへ渡します。", c.MaxReferences)
@@ -22,11 +22,6 @@ func inputsHelp(c Compose) string {
 		t += "\n" + facelock.Help
 	}
 	return t
-}
-
-// dropHint is the tooltip of the drop zone: the rules in a few words (the long form is behind the "?").
-func dropHint(c Compose) string {
-	return fmt.Sprintf("PNG・JPEG・WebP / 最大 %d 枚", c.MaxReferences)
 }
 
 // pickerDialogID is the dialog that lists the images of a Project or of the history.
@@ -48,7 +43,6 @@ templ inputFields(c Compose) {
 		@sectionTitle("gt-inputs-title", "入力画像（省略可）", help.Text(inputsHelp(c)))
 		<div
 			data-gt-dropzone
-			title={ dropHint(c) }
 			class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center text-sm text-ink transition-colors motion-reduce:transition-none"
 		>
 			<p>画像をドロップ、またはクリック</p>
@@ -107,16 +101,22 @@ templ inputFields(c Compose) {
 	</fieldset>
 }
 
-// lightbox is the dialog that shows a chosen image large.
+// lightbox is the dialog that shows a chosen image large, the whole of it inside the screen (the image shrinks, nothing is cut off),
+// with its place among the images ("2 / 5") and, while there is more than one, the buttons to the one before and after.
 templ lightbox() {
 	<dialog
 		data-gt-lightbox
 		aria-label="入力画像の拡大"
-		class="m-auto max-h-[90vh] max-w-[92vw] rounded-xl glass-modal p-2"
+		class="m-auto max-h-[90vh] max-w-[92vw] flex-col gap-2 rounded-xl glass-modal p-2 open:flex"
 	>
-		<img alt="" class="max-h-[80vh] max-w-full rounded-md object-contain" data-gt-lightbox-image/>
-		<div class="mt-2 flex justify-end">
-			@atoms.SmallButton(atoms.ToneNeutral, "閉じる", templ.Attributes{"type": "button", "data-gt-lightbox-close": ""})
+		<img alt="" class="min-h-0 max-w-full cursor-zoom-out self-center rounded-md object-contain" data-gt-lightbox-image/>
+		<div class="flex flex-wrap items-center gap-2">
+			@atoms.SmallButton(atoms.ToneNeutral, "前へ", templ.Attributes{"type": "button", "data-gt-lightbox-step": "-1"})
+			<p class="font-mono text-sm tabular-nums text-ink" aria-live="polite" data-gt-lightbox-count></p>
+			@atoms.SmallButton(atoms.ToneNeutral, "次へ", templ.Attributes{"type": "button", "data-gt-lightbox-step": "1"})
+			<span class="ml-auto">
+				@atoms.SmallButton(atoms.ToneNeutral, "閉じる", templ.Attributes{"type": "button", "data-gt-lightbox-close": ""})
+			</span>
 		</div>
 	</dialog>
 }

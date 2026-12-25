@@ -19,6 +19,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/localspeech"
+	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
@@ -45,8 +46,9 @@ func conflict(format string, args ...any) error {
 // One stage of a Project runs at a time.
 type EditorService struct {
 	*core
-	editors *repository.EditorRepository
-	shots   *repository.GenerationRepository
+	variants *variantsvc.Service // exports the patterns of a submission set; nil: none
+	editors  *repository.EditorRepository
+	shots    *repository.GenerationRepository
 	// generation makes the additional Shots the Reshoot Loop asks for; policies hold the Retry
 	// Policy that limits its rounds.
 	generation *GenerationService

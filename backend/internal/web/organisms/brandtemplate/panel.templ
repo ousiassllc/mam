@@ -115,7 +115,7 @@ templ brandTemplateForm(d Data, oob bool) {
 			hx-swap-oob="true"
 		}
 	>
-		<label for="brand-template-name" class="text-sm">この Project の制約をテンプレートとして保存</label>
+		<label for="brand-template-name" class="text-xs text-mute">この Project の制約をテンプレートとして保存</label>
 		@atoms.Input(atoms.FieldLg, "w-full", templ.Attributes{
 			"id":          "brand-template-name",
 			"name":        "name",

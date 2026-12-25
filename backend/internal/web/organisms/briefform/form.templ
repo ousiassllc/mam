@@ -67,7 +67,7 @@ templ Form(d Data) {
 	>
 		for _, f := range domain.RequiredBriefFields() {
 			<div>
-				<label for={ "brief-" + string(f) } class="mb-1 flex items-center gap-2 text-sm">
+				<label for={ "brief-" + string(f) } class="mb-1 flex items-center gap-2 text-xs text-mute">
 					{ f.Label() }
 					if d.Brief.Get(f) == "" && d.Brief.IsDelegated(f) {
 						@atoms.Badge(atoms.BadgeNeutral, "AIに任せる")
@@ -91,7 +91,7 @@ templ Form(d Data) {
 			<p class="text-sm text-mute">スタイル（Series 正本）: { d.Brief.Style }</p>
 		}
 		<div>
-			<label for="brief-additional-instruction" class="mb-1 flex items-center gap-2 text-sm">
+			<label for="brief-additional-instruction" class="mb-1 flex items-center gap-2 text-xs text-mute">
 				Additional Instruction
 				if d.Brief.AdditionalInstruction != "" {
 					@sourceBadge(d.Brief.SourceOf(domain.BriefAdditionalInstruction))
@@ -108,7 +108,7 @@ templ Form(d Data) {
 			}
 		</div>
 		<div>
-			<label for="brief-required-texts" class="mb-1 block text-sm">必須テキスト（1行に「役割: 文言」）</label>
+			<label for="brief-required-texts" class="mb-1 block text-xs text-mute">必須テキスト（1行に「役割: 文言」）</label>
 			@atoms.Textarea(atoms.FieldLg, "w-full", templ.Attributes{
 				"id":               "brief-required-texts",
 				"name":             "required_texts",
@@ -124,7 +124,7 @@ templ Form(d Data) {
 			}
 		</div>
 		<div>
-			<label for="brief-references" class="mb-1 block text-sm">References（URL、1行に1件）</label>
+			<label for="brief-references" class="mb-1 block text-xs text-mute">References（URL、1行に1件）</label>
 			@atoms.Textarea(atoms.FieldLg, "w-full", templ.Attributes{
 				"id":   "brief-references",
 				"name": "references",

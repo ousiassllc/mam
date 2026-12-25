@@ -8,6 +8,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/commercial"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/shotrun"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 	"github.com/ousiassllc/mam/backend/internal/web/selector"
 )
@@ -24,6 +25,8 @@ type ShotCardData struct {
 	Repairable map[string]bool
 	// Candidates is whether 生成 starts Prompt Candidate Generation (the Quality Policy calls for it).
 	Candidates bool
+	// Queued is whether the generate or repair job of the running Shot still waits for a worker.
+	Queued bool
 	// Judgeable holds the unjudged Takes (by ID) whose Judge run the server accepts now (takeaction.CheckJudge).
 	Judgeable map[string]bool
 	// WaitLabel is the badge of a Shot that is PLANNING with no Take: what it waits for (mainline.Wait.ShotLabel). "" is 生成待ち.
@@ -148,7 +151,7 @@ templ ShotActions(shotID, subject string, canContinue bool, candidates bool) {
 templ TakeRow(t domain.Take, n int, selected bool, repairable bool, judgeable bool) {
 	<li class="flex items-center justify-between gap-2 text-sm text-ink">
 		<span class="flex min-w-0 items-center gap-1">
-			<span class="truncate" title={ t.ModelName }>{ t.ModelName }</span>
+			<span class="truncate" data-tooltip={ t.ModelName } data-tooltip-clip>{ t.ModelName }</span>
 			@commercial.Mark(commercial.Of(t.ModelName))
 		</span>
 		<span class="flex shrink-0 items-center gap-2">
@@ -208,8 +211,7 @@ func storyboardRows(f domain.ShotStoryboard) [][2]string {
 	return rows
 }
 
-// ShotCard is a Shot of the selected Scene: its objective, duration and state. Selecting it
-// opens the storyboard frame; its Takes are listed below.
+// ShotCard is a Shot of the selected Scene (objective, duration, state); selecting it opens the storyboard frame, its Takes are below.
 templ ShotCard(d ShotCardData) {
 	<li
 		id={ "shot-" + d.Shot.ID }
@@ -237,14 +239,11 @@ templ ShotCard(d ShotCardData) {
 			<span class="flex items-center gap-2 text-xs text-mute-on-soft">
 				<a href={ templ.SafeURL(inspectorURL(d.Shot.ID)) } class="underline hover:text-ink">Inspector</a>
 				<span>{ secondsText(d.Shot.Duration) }</span>
-				if d.Shot.State == domain.ShotGenerating {
-					@atoms.Spinner("生成中")
+				if d.Shot.State == domain.ShotGenerating || d.Shot.State == domain.ShotRepairing {
+					@shotrun.State(d.Shot, d.Queued, shotURL(d.ProjectID, d.Shot.SceneID, d.Shot.ID), shotTarget(d.Shot.ID))
 				}
 				if d.Shot.State == domain.ShotJudging {
 					@atoms.Spinner("Judge 中")
-				}
-				if d.Shot.State == domain.ShotRepairing {
-					@atoms.Spinner("Repair 中")
 				}
 				if d.Shot.State == domain.ShotPlanning && len(d.Takes) == 0 {
 					@atoms.Badge(atoms.BadgeWarn, shotWaitLabel(d))
@@ -263,6 +262,7 @@ templ ShotCard(d ShotCardData) {
 		if d.Selected && !d.Shot.State.Busy() {
 			@ShotActions(d.Shot.ID, shotName(d.Shot), domain.CanContinue(d.Shot.State, d.Takes), d.Candidates)
 		}
+		@shotrun.Cancel(d.Shot, shotName(d.Shot), shotActionURL(d.Shot.ID, "generate", "cancel"), shotTarget(d.Shot.ID))
 		if showsProgressPlayer(d.Shot) {
 			<mam-video-player class="mt-2 block" ws-url={ shotProgressURL(d.Shot.ID) }></mam-video-player>
 		}

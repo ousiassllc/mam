@@ -77,7 +77,7 @@ func TestSection_NoKeyIsOneBannerOneButtonAndAChipBesideEachModel(t *testing.T) 
 	assert.Contains(t, html, "のキーを入れると、")
 	assert.Contains(t, html, "が使えるようになります")
 	assert.Equal(t, 14, strings.Count(html, `data-testid="model-chip"`), "a chip under every model of the two tables, the rows that are not counted too")
-	assert.Contains(t, html, `title="API キーが登録されていません（設定の「API キー」）"`, "the full reason is the tooltip of the chip")
+	assert.Contains(t, html, `data-tooltip="API キーが登録されていません（設定の「API キー」）"`, "the full reason is the tooltip of the chip")
 	assert.Contains(t, html, "キー未登録")
 }
 

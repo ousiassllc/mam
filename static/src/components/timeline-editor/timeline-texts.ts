@@ -22,7 +22,7 @@ function select<K extends 'role' | 'position' | 'align'>(
   locked: boolean,
   change: (value: TextElement[K]) => void,
 ) {
-  return html`<label class="flex flex-col gap-1">
+  return html`<label class="flex flex-col gap-1 text-xs text-mute">
     ${label}
     <select data-field="text-${field}" class="text-sm ${FIELD}" ?disabled=${locked} @change=${(e: Event) => change((e.target as HTMLSelectElement).value as TextElement[K])}>
       ${(Object.keys(options) as TextElement[K][]).map((v) => html`<option value=${v} .selected=${live(v === value)}>${options[v]}</option>`)}
@@ -46,18 +46,18 @@ export function renderClipTexts(c: EditClip, i: number, limits: EditLimits, view
       const update = (patch: Partial<TextElement>) => view.updateText(i, at, patch);
       return html`<fieldset class="flex flex-wrap items-end gap-3" data-text=${at}>
         <legend class="sr-only">${c.label} の${name}</legend>
-        <label class="flex min-w-48 flex-1 flex-col gap-1">
+        <label class="flex min-w-48 flex-1 flex-col gap-1 text-xs text-mute">
           ${name}（改行可）
           <textarea data-field="text" rows="2" maxlength=${limits.max_text_runes} class="text-sm ${FIELD}" .value=${live(t.text)} ?disabled=${locked} @change=${(e: Event) => update({ text: (e.target as HTMLTextAreaElement).value })}></textarea>
         </label>
         ${select('role', '役割', TEXT_ROLE_LABEL, t.role, locked, (role) => update({ role }))}
         ${select('position', '位置', TEXT_POSITION_LABEL, t.position, locked, (position) => update({ position }))}
         ${select('align', '揃え', TEXT_ALIGN_LABEL, t.align, locked, (align) => update({ align }))}
-        <label class="flex flex-col gap-1">
+        <label class="flex flex-col gap-1 text-xs text-mute">
           表示開始（秒）
           <input type="number" data-field="text-start" step="0.1" min="0" class="w-24 text-sm ${FIELD}" .value=${live(String(t.start_seconds ?? 0))} ?disabled=${locked} @change=${(e: Event) => update({ start_seconds: secondsOf(e) })} />
         </label>
-        <label class="flex flex-col gap-1">
+        <label class="flex flex-col gap-1 text-xs text-mute">
           表示時間（秒）
           <input type="number" data-field="text-duration" step="0.1" min="0" placeholder="最後まで" class="w-24 text-sm ${FIELD}" .value=${live(t.duration_seconds ? String(t.duration_seconds) : '')} ?disabled=${locked} @change=${(e: Event) => update({ duration_seconds: secondsOf(e) })} />
         </label>

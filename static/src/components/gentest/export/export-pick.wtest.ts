@@ -40,12 +40,14 @@ describe('the results of the history are chosen for the ZIP export by a tap (#93
     await show('gentest-history-idle.html');
     expect(count()).to.equal('0');
     expect((byTestId('gt-export-selected-submit') as HTMLButtonElement).disabled, 'nothing is chosen').to.equal(true);
+    expect(byTestId('gt-select-hint').hidden, 'why it is off is said beside it').to.equal(false);
 
     tapMark('r1');
     expect(input('r1').checked, 'the tapped card is chosen').to.equal(true);
     expect(input('r0').checked).to.equal(false);
     expect(count()).to.equal('1');
     expect(hiddenIds()).to.deep.equal(['r1']);
+    expect(byTestId('gt-select-hint').hidden).to.equal(true);
     expect((byTestId('gt-export-selected-submit') as HTMLButtonElement).disabled).to.equal(false);
 
     tapMark('r0');

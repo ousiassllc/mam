@@ -8,8 +8,8 @@ package atoms
 // is inside it; the script clones the outer element (firstElementChild) and marks it data-connection-lost.
 templ ConnectionNotice() {
 	<div class="pointer-events-auto max-w-full rounded-md bg-panel" role="alert" data-connection-lost="">
-		<div class="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning">
-			@Icon(IconWarning, "size-icon-sm shrink-0")
+		<div class="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning-on-soft">
+			@Icon(IconWarning, "size-icon-sm shrink-0 text-warning")
 			<span data-connection-lost-message></span>
 			@SmallButton(ToneNeutral, "再接続", templ.Attributes{"type": "button", "data-action": "reconnect"})
 			@SmallButton(ToneNeutral, "再読み込み", templ.Attributes{"type": "button", "data-action": "reload"})

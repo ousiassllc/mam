@@ -53,14 +53,14 @@ func assertQuiet(t *testing.T, html string, testIDs ...string) {
 	}
 }
 
-// bannerOrNote reports whether the element with the test id is a settingsui.Banner or settingsui.Note: the thin line and the ink at the left, an icon in the muted ink.
+// bannerOrNote reports whether the element with the test id is a settingsui.Banner or settingsui.Note: the surface face or the ink of the page, an icon in the muted ink.
 func bannerOrNote(t *testing.T, html, testID string) {
 	t.Helper()
 	i := strings.Index(html, `data-testid="`+testID+`"`)
 	require.GreaterOrEqual(t, i, 0, testID)
 	open := strings.LastIndex(html[:i], "<")
 	tag := html[open : i+len(testID)+14]
-	assert.True(t, strings.Contains(tag, "border-l-2") || strings.Contains(tag, "text-ink"), "%s is a Banner or a Note: %s", testID, tag)
+	assert.True(t, strings.Contains(tag, "bg-surface") || strings.Contains(tag, "text-ink"), "%s is a Banner or a Note: %s", testID, tag)
 }
 
 func TestTheEngineAndTheCatalogSayWhatIsWrongQuietly(t *testing.T) {

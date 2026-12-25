@@ -70,13 +70,13 @@ func RefBadge(mode string, roles []string) modelcard.Badge {
 	b := modelcard.Badge{Tone: atoms.BadgeNeutral, Attrs: templ.Attributes{"data-testid": "gt-model-ref", "data-gt-ref-icon": true}}
 	switch {
 	case len(roles) == 0:
-		b.Icon, b.Label, b.Attrs["title"] = atoms.IconImageOff, "入力画像なし", "入力画像は使えません"
+		b.Icon, b.Label, b.Attrs["data-tooltip"] = atoms.IconImageOff, "入力画像なし", "入力画像は使えません"
 	case mode == "edit":
-		b.Icon, b.Label, b.Attrs["title"] = atoms.IconImagePlus, "編集", "入力画像: 編集（複数枚・役割つき）"
+		b.Icon, b.Label, b.Attrs["data-tooltip"] = atoms.IconImagePlus, "編集", "入力画像: 編集（複数枚・役割つき）"
 	case mode == "img2img":
-		b.Icon, b.Label, b.Attrs["title"] = atoms.IconImageUp, "画像から", "入力画像: 画像から（1 枚を元に生成）"
+		b.Icon, b.Label, b.Attrs["data-tooltip"] = atoms.IconImageUp, "画像から", "入力画像: 画像から（1 枚を元に生成）"
 	default:
-		b.Icon, b.Label, b.Attrs["title"] = atoms.IconImage, "入力画像あり", "入力画像を使えます"
+		b.Icon, b.Label, b.Attrs["data-tooltip"] = atoms.IconImage, "入力画像あり", "入力画像を使えます"
 	}
 	return b
 }

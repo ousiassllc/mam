@@ -16,6 +16,7 @@ import { timeToastsOnSwap } from './components/toast/toast';
 import { insideModal, installModal } from './components/modal/modal';
 import { installCopy } from './components/copy/copy';
 import { installHelp } from './components/help/help';
+import { installTooltip } from './components/tooltip/tooltip';
 import { installSidenav } from './components/sidenav/sidenav';
 import { installConfirm } from './components/confirm/confirm';
 import { installScrim } from './components/scrim/scrim';
@@ -81,6 +82,9 @@ for (const type of [
 // (a 4xx/5xx alert, server down, timeout), put it back to the stored value, so that the screen never
 // shows a value that was not saved (issue 538).
 installSaveOnChangeRevert();
+
+// The tooltips (`data-tooltip`, in place of `title`). Before the others that listen to Esc: a tooltip is on top of them all, so it takes it first.
+installTooltip();
 
 // The "?" helps: a button beside a heading opens its explanation; Esc closes it. Before the inline dialog: both listen
 // to Esc on the document and the one that runs first takes it (preventDefault), so the help, which floats above the page,

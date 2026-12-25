@@ -10,7 +10,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/service"
-	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
+	"github.com/ousiassllc/mam/backend/internal/service/healthsvc"
 )
 
 type fakePinger struct{ err error }
@@ -18,10 +18,10 @@ type fakePinger struct{ err error }
 func (f fakePinger) Ping(context.Context) error { return f.err }
 
 func TestHealthService_Check(t *testing.T) {
-	assert.Equal(t, healthcheck.Status{OK: true, Database: "ok"},
-		healthcheck.New(fakePinger{}).Check(context.Background()))
-	assert.Equal(t, healthcheck.Status{OK: false, Database: "unavailable"},
-		healthcheck.New(fakePinger{err: errors.New("locked")}).Check(context.Background()))
+	assert.Equal(t, healthsvc.Status{OK: true, Database: "ok"},
+		healthsvc.New(fakePinger{}).Check(context.Background()))
+	assert.Equal(t, healthsvc.Status{OK: false, Database: "unavailable"},
+		healthsvc.New(fakePinger{err: errors.New("locked")}).Check(context.Background()))
 }
 
 type memStore map[string]string

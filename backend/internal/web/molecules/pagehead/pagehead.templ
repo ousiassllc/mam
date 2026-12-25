@@ -34,7 +34,7 @@ templ Header(title, subtitle, lead string) {
 			<h1 class="text-3xl font-semibold">{ title }</h1>
 		}
 		if subtitle != "" {
-			<p class="truncate text-sm text-mute" title={ subtitle }>{ subtitle }</p>
+			<p class="truncate text-sm text-mute" data-tooltip={ subtitle } data-tooltip-clip>{ subtitle }</p>
 		}
 	</header>
 }

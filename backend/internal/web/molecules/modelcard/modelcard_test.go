@@ -92,6 +92,6 @@ func TestFacts_VideoModesAreBadgesWithTheFullNameAsTheirTitle(t *testing.T) {
 	}
 	assert.Equal(t, []string{"1.3B", "T2V", "VACE", "R2V", "VRAM 8GB〜"}, labels)
 	assert.Equal(t, modelcard.TestIDVideoMode, badges[2].Attrs["data-testid"])
-	assert.Equal(t, "動画の種類: VACE（制御・参照つき）", badges[2].Attrs["title"])
+	assert.Equal(t, "動画の種類: VACE（制御・参照つき）", badges[2].Attrs["data-tooltip"])
 	assert.Empty(t, modelcard.Facts{ParamsLabel: "12B"}.Badges()[1:], "an image model has no video mode badge")
 }

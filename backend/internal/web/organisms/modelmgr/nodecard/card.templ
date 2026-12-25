@@ -90,7 +90,7 @@ templ nodeActions(n Node) {
 			// mam does not install the node: 導入 explains why (the popup) and installs nothing (#1118)
 			@atoms.SmallButtonFor(atoms.TonePrimary, installLabel(n), n.Name, reason.OpenAttrs(paths.ModelManagerPart("nodes", n.ID, "blocked"), "reason-"+NodeID(n.ID)))
 		case n.Unavailable != "":
-			@atoms.SmallButtonFor(atoms.ToneNeutral, installLabel(n), n.Name, templ.Attributes{"type": "button", "disabled": true, "title": n.Unavailable})
+			@atoms.SmallButtonFor(atoms.ToneNeutral, installLabel(n), n.Name, templ.Attributes{"type": "button", "disabled": true})
 			@settingsui.Note(atoms.IconInfo, "note", "mm-node-unavailable") {
 				{ n.Unavailable }
 			}

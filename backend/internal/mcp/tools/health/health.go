@@ -8,7 +8,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/service/apprestart"
-	"github.com/ousiassllc/mam/backend/internal/service/healthcheck"
+	"github.com/ousiassllc/mam/backend/internal/service/healthsvc"
 )
 
 // Register adds the tools of this package.
@@ -33,7 +33,7 @@ type Output struct {
 	RestartWaiting bool     `json:"restart_waiting" jsonschema:"restart_app が when_busy=wait で作業の終わりを待っている"`
 }
 
-func check(svc *healthcheck.Service, restart *apprestart.Service) mcpkit.Handler[Input, Output] {
+func check(svc *healthsvc.Service, restart *apprestart.Service) mcpkit.Handler[Input, Output] {
 	return func(ctx context.Context, _ Input) (Output, error) {
 		st := svc.Check(ctx)
 		out := Output{OK: st.OK, Database: st.Database, RestartPending: []string{}}

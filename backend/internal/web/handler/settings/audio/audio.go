@@ -50,6 +50,17 @@ func Data(v audiosettings.View) view.Data {
 		Note:        "ローカルの声は、Character に設定した参照音声で話します。プロジェクトの「声のサンプルから ElevenLabs でクローン」は ElevenLabs の声で、ローカルの声には使われません。Irodori-TTS は日本語だけで、使うモデル（v4.1-Small・v4-Large など）はモデルマネージャーで選びます。生成した音声には、SilentCipher の見えない透かしが自動で入ります。",
 		CloneNotice: CloneNotice,
 	}
+	missing := v.MissingRelayKey()
+	for _, r := range v.Relays {
+		card := view.Relay{
+			Value: string(r.Provider), Label: r.Label(), KeySet: r.KeySet,
+			Price: fmt.Sprintf("1000 文字あたり約 $%.2f。%s。", r.USDPer1000Chars, r.Unsupported),
+		}
+		if card.Value == d.Voice.Selected {
+			card.Problem = missing
+		}
+		d.Voice.Relays = append(d.Voice.Relays, card)
+	}
 	d.LipSync = view.Provider{
 		ID: "audio-lip-sync", Title: "口パク", Field: view.FieldLipSync, Slug: view.SlugLipSync,
 		Description: "しゃべるクリップの口元を、音声に合わせて作り直します（MAX QUALITY のときだけ作られます）。",

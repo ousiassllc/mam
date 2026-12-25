@@ -79,11 +79,11 @@ export function renderClipRow(c: EditClip, i: number, body: EditTimelineBody, vi
       </div>
     </div>
     <div class="flex flex-wrap items-end gap-3 text-xs text-mute">
-      <label class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1 text-xs text-mute">
         開始（秒）
         <input type="number" data-field="in" step="0.1" min="0" class="w-24 rounded-md border border-mute bg-surface px-2 py-1 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:focus-ring" .value=${live(String(c.in_point))} ?disabled=${locked} @change=${(e: Event) => view.trim(i, 'in', e.target as HTMLInputElement)} />
       </label>
-      <label class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1 text-xs text-mute">
         終了（秒）
         <input type="number" data-field="out" step="0.1" min="0" class="w-24 rounded-md border border-mute bg-surface px-2 py-1 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:focus-ring" .value=${live(String(c.out_point))} ?disabled=${locked} @change=${(e: Event) => view.trim(i, 'out', e.target as HTMLInputElement)} />
       </label>
@@ -91,7 +91,7 @@ export function renderClipRow(c: EditClip, i: number, body: EditTimelineBody, vi
       ${
         i === 0
           ? nothing
-          : html`<label class="flex flex-col gap-1">
+          : html`<label class="flex flex-col gap-1 text-xs text-mute">
               前のクリップからの切り替え
               <select data-field="transition" class="rounded-md border border-mute bg-surface px-2 py-1 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:focus-ring" ?disabled=${locked} @change=${(e: Event) => view.transition(i, (e.target as HTMLSelectElement).value as TransitionType)}>
                 ${body.transitions.map((v) => html`<option value=${v} .selected=${live(v === t.type)}>${TRANSITION_LABEL[v] ?? v}</option>`)}
@@ -100,7 +100,7 @@ export function renderClipRow(c: EditClip, i: number, body: EditTimelineBody, vi
             ${
               t.type === 'cut'
                 ? nothing
-                : html`<label class="flex flex-col gap-1">
+                : html`<label class="flex flex-col gap-1 text-xs text-mute">
                   長さ（秒）
                   <input type="number" data-field="transition-seconds" step="0.05" min="0.1" max=${body.limits.max_transition_seconds} class="w-24 rounded-md border border-mute bg-surface px-2 py-1 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:focus-ring" .value=${live(String(t.seconds))} ?disabled=${locked} @change=${(e: Event) => view.transition(i, t.type, (e.target as HTMLInputElement).value)} />
                 </label>`

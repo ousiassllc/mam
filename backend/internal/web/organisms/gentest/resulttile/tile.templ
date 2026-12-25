@@ -22,12 +22,12 @@ func tileOpenAttrs(c Card, pick bool) templ.Attributes {
 
 // Tile is a result as a picture of a grid, and nothing else (Issue #1004): an image or the first frame of a video, or, for a result that has no file
 // (waiting, running, failed, cancelled), a badge of its state; a heart when it is a favorite. A tap opens the detail in the modal: the model, the state, the
-// time, the whole prompt, the settings, the large picture (a video plays there), and what can be done with it. The title is the prompt, for a hover.
+// time, the whole prompt, the settings, the large picture (a video plays there), and what can be done with it. The tooltip is the prompt.
 templ Tile(c Card, pick bool) {
 	<article class="relative aspect-square rounded-lg bg-surface" data-testid="gt-card" data-status={ c.Status } data-result={ c.ID }>
 		<a
 			class="block h-full w-full overflow-hidden rounded-lg focus-visible:focus-ring"
-			title={ c.Prompt }
+			data-tooltip={ c.Prompt }
 			aria-label={ c.Model + "・" + c.StatusText + "・詳細を開く" }
 			aria-haspopup="dialog"
 			data-testid="gt-open"
@@ -47,7 +47,7 @@ templ Tile(c Card, pick bool) {
 			}
 		</a>
 		if c.Unused > 0 {
-			<span class="absolute bottom-2 left-2 rounded-full bg-surface px-2 text-xs leading-5 text-ink" title={ c.UnusedText } data-testid="gt-tile-unused">画像 { itoa(c.Unused) } 枚が未使用</span>
+			<span class="absolute bottom-2 left-2 rounded-full bg-surface px-2 text-xs leading-5 text-ink" data-tooltip={ c.UnusedText } data-testid="gt-tile-unused">画像 { itoa(c.Unused) } 枚が未使用</span>
 		}
 		@favoriteMark(c.ID, c.Favorite, false)
 	</article>

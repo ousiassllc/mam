@@ -101,7 +101,7 @@ func (s *Client) Sync(ctx context.Context, req audiodirector.LipSyncRequest) ([]
 		if errors.As(err, &pe) || errors.Is(err, context.Canceled) {
 			return err
 		}
-		return &audiodirector.ProviderError{Vendor: audiodirector.VendorSyncLabs, Err: audiodirector.Redact(err, key)}
+		return &audiodirector.ProviderError{Vendor: audiodirector.VendorSyncLabs, Err: httpclient.Redact(err, key)}
 	}
 
 	gen, err := s.create(ctx, key, req)

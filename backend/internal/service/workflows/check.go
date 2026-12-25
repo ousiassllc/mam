@@ -10,6 +10,8 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localhttp"
+	"github.com/ousiassllc/mam/backend/internal/apperr"
+	"github.com/ousiassllc/mam/backend/internal/apperr/errmap"
 )
 
 // Warning is something the connected ComfyUI lacks for a workflow. It never blocks saving or running (the server
@@ -148,6 +150,10 @@ func reasonOf(err error) string {
 	var in *InvalidError
 	if errors.As(err, &in) {
 		return in.Message
+	}
+	var silent *localcfg.UnresponsiveError
+	if errors.As(err, &silent) {
+		return errmap.Explain(err).View(apperr.LangJa).Sentence(apperr.LangJa)
 	}
 	return err.Error()
 }

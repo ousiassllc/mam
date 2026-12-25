@@ -244,7 +244,7 @@ func Box(f Form) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-swap=\"outerHTML\" hx-sync=\"this:drop\" hx-disabled-elt=\"find button[type=submit]\"><div class=\"flex flex-col gap-1\"><label class=\"text-xs text-ink\" for=\"gt-faceswap-face\">顔の画像</label> <input id=\"gt-faceswap-face\" class=\"text-sm text-ink\" type=\"file\" name=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-swap=\"outerHTML\" hx-sync=\"this:drop\" hx-disabled-elt=\"find button[type=submit]\"><div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"gt-faceswap-face\">顔の画像</label> <input id=\"gt-faceswap-face\" class=\"text-sm text-ink\" type=\"file\" name=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

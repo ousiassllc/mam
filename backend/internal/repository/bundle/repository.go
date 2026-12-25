@@ -36,6 +36,8 @@ type bundleTable struct {
 
 // unbundledTables are the tables a bundle leaves out, with the reason.
 var unbundledTables = map[string]string{ // #nosec G101 -- table names with the reason, not credentials
+	"variant_set":               "the plan variants proposed for a Project (Issue #1302): they point at other Projects of this instance, which a bundle of one Project does not carry",
+	"variant":                   "the patterns of a variant_set (see variant_set); an exported variant Project is a Project like any other",
 	"series":                    "shared by the Episodes of a Series, not part of one Project; an exported Project is detached from it",
 	"series_version":            "the version history of a Series (see series)",
 	"brand_template":            "shared by every Project (a saved set of Brand Constraints); an applied template lives on as the Project's own brand_constraint rows",

@@ -24,7 +24,7 @@ templ Bar(url, target, updatedAt string) {
 			hx-swap="outerHTML"
 			hx-sync={ "#" + target + ":replace" }
 			aria-label="更新"
-			title="更新"
+			data-tooltip="更新"
 			data-testid="refresh"
 			data-ripple
 		>

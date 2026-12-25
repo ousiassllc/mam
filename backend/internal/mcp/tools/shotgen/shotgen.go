@@ -39,6 +39,9 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	mcpkit.Write(r, "set_shot_frame",
 		"Shot の開始・終了フレームを既にある画像に差し替える、または終了フレームを外す。source=library（reference_id の画像）/ next_shot（次の Shot の開始フレームを終了フレームにする）/ none（終了フレームを外す）。新しく作るのは generate_shot_frame / Replace or remove the start or end frame of a Shot.",
 		setFrame(svc.Reference))
+	mcpkit.Write(r, "cancel_shot_generation",
+		"Shot の実行中・順番待ちの生成・Repair（generate_shot・generate_shot_candidates・build_reference_pack・repair_take など）を、その Shot の分だけ取り消す。ComfyUI のそのジョブを ID 指定で止め、Shot を PLANNING に戻す。ほかの Shot のジョブは動き続ける。できた Take は残る。取り消せるジョブが無ければ conflict / Cancel the running or queued generation or repair of one Shot.",
+		cancelGeneration(svc.Generation))
 	mcpkit.Write(r, "propose_continue",
 		"完了した Shot の続きの展開候補を、チャットの質問カードとして提案する（同期。confirm_continue で答える）/ Propose how to continue after a completed Shot.",
 		propose(svc.Continue), mcpkit.OpenWorld())
@@ -86,6 +89,30 @@ func generate(r *mcpkit.Registrar, kind string, act shotAction) mcpkit.Handler[S
 			return ShotJobOutput{}, err
 		}
 		return ShotJobOutput{JobRef: ref, ShotID: frag.ID, ShotState: string(frag.State)}, nil
+	}
+}
+
+// CancelOutput is what cancel_shot_generation answers.
+type CancelOutput struct {
+	ShotID    string   `json:"shot_id"`
+	ShotState string   `json:"shot_state"`
+	JobIDs    []string `json:"cancelled_job_ids" jsonschema:"取り消したジョブ（get_job の state は cancelled）/ the cancelled jobs"`
+}
+
+func cancelGeneration(svc *service.GenerationService) mcpkit.Handler[ShotInput, CancelOutput] {
+	return func(ctx context.Context, in ShotInput) (CancelOutput, error) {
+		if _, err := svc.Shot(ctx, in.ShotID); err != nil { // an unknown Shot is not_found, not "nothing to cancel"
+			return CancelOutput{}, err
+		}
+		ids, err := svc.Cancel(ctx, in.ShotID)
+		if err != nil {
+			return CancelOutput{}, err
+		}
+		frag, err := svc.Shot(ctx, in.ShotID)
+		if err != nil {
+			return CancelOutput{}, err
+		}
+		return CancelOutput{ShotID: frag.ID, ShotState: string(frag.State), JobIDs: ids}, nil
 	}
 }
 

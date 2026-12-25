@@ -29,8 +29,8 @@ func (q QualityPolicy) Label() string {
 // Bounds of the individual settings of the Quality/Cost Policy (UC-8).
 const (
 	MaxRetriesLimit           = 10
-	MinGenerationSeconds      = 10
-	MaxGenerationSecondsLimit = 3600
+	MinGenerationSeconds      = 3600 // an hour: the ceiling of a Take only guards against a runaway (#1301)
+	MaxGenerationSecondsLimit = 24 * 3600
 	MaxScore                  = 100
 )
 
@@ -39,7 +39,7 @@ const (
 type PolicyLimits struct {
 	// MaxRetries is the number of retries (Repair / Retake) of one Shot after its first generation.
 	MaxRetries *int
-	// MaxGenerationSeconds bounds the time spent on generating one Take.
+	// MaxGenerationSeconds is the ceiling of the time spent on generating one Take; nil: no ceiling.
 	MaxGenerationSeconds *int
 	// MinAcceptanceScore is the overall score (0-100, weighted by the Production Template) a Take needs to pass.
 	MinAcceptanceScore *int
@@ -49,11 +49,11 @@ type PolicyLimits struct {
 
 // qualityDefaults are the limits every Quality Policy applies until the user overrides them.
 var qualityDefaults = map[QualityPolicy]struct {
-	retries, seconds, acceptance, axis int
+	retries, acceptance, axis int
 }{
-	QualityFast:       {retries: 1, seconds: 180, acceptance: 60, axis: 40},
-	QualityBalanced:   {retries: 2, seconds: 300, acceptance: 75, axis: 55},
-	QualityMaxQuality: {retries: 4, seconds: 600, acceptance: 85, axis: 70},
+	QualityFast:       {retries: 1, acceptance: 60, axis: 40},
+	QualityBalanced:   {retries: 2, acceptance: 75, axis: 55},
+	QualityMaxQuality: {retries: 4, acceptance: 85, axis: 70},
 }
 
 // EffectivePolicy is what the Generation Orchestrator and the Repair / Retake Loop obey: the
@@ -64,7 +64,7 @@ type EffectivePolicy struct {
 	// also the "Max cost per Shot" of the Retry Policy.
 	ProjectBudgetCeiling, ShotBudgetCeiling *float64
 	MaxRetries                              int
-	MaxGenerationTime                       time.Duration
+	MaxGenerationTime                       time.Duration // 0: no ceiling
 	MinAcceptanceScore, MinAxisScore        int
 }
 
@@ -95,7 +95,7 @@ func (p ProjectPolicy) Effective() EffectivePolicy {
 		Quality:              p.Quality,
 		ProjectBudgetCeiling: p.ProjectBudgetCeiling, ShotBudgetCeiling: p.ShotBudgetCeiling,
 		MaxRetries:         pick(p.Limits.MaxRetries, d.retries),
-		MaxGenerationTime:  time.Duration(pick(p.Limits.MaxGenerationSeconds, d.seconds)) * time.Second,
+		MaxGenerationTime:  time.Duration(pick(p.Limits.MaxGenerationSeconds, 0)) * time.Second,
 		MinAcceptanceScore: pick(p.Limits.MinAcceptanceScore, d.acceptance),
 		MinAxisScore:       pick(p.Limits.MinAxisScore, d.axis),
 	}

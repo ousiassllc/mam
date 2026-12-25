@@ -53,6 +53,7 @@ func (h Handlers) EditEndpoint(c *gin.Context) {
 	settingshttp.Render(c, http.StatusOK, view.EndpointModal(view.EndpointForm{
 		Edit: true, OnPage: c.Query(view.PageQuery) == "1", Name: e.Name, Kind: e.Kind, BaseURL: e.BaseURL,
 		MaxConcurrency: intField(e.MaxConcurrency), TimeoutSeconds: intField(e.TimeoutSeconds),
+		Unresponsive: intField(e.Unresponsive),
 	}, ""))
 }
 

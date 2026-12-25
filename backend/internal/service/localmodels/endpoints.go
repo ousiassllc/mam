@@ -23,6 +23,8 @@ type EndpointInput struct {
 	// localcfg.Endpoint.
 	MaxConcurrency int
 	TimeoutSeconds int
+	// UnresponsiveSeconds (0: 300) is how long a ComfyUI may answer nothing before the job is given up.
+	UnresponsiveSeconds int
 }
 
 // ReservedEndpointName is the last segment of the address of the form that adds an endpoint
@@ -31,7 +33,7 @@ type EndpointInput struct {
 const ReservedEndpointName = "new"
 
 func (in EndpointInput) endpoint() localcfg.Endpoint {
-	return localcfg.Endpoint{Kind: in.Kind, BaseURL: strings.TrimSpace(in.BaseURL), MaxConcurrency: in.MaxConcurrency, TimeoutSeconds: in.TimeoutSeconds}
+	return localcfg.Endpoint{Kind: in.Kind, BaseURL: strings.TrimSpace(in.BaseURL), MaxConcurrency: in.MaxConcurrency, TimeoutSeconds: in.TimeoutSeconds, UnresponsiveSeconds: in.UnresponsiveSeconds}
 }
 
 // CreateEndpoint registers an endpoint. A name in use is ErrExists; a bad input is *InvalidError.

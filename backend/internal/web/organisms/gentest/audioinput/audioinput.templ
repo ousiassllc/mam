@@ -9,8 +9,8 @@ import (
 // File is the file input of the audio of a video form. The notice says when no ticked model uses it, so the help says only what the file is for.
 templ File() {
 	<div class="flex max-w-sm flex-col gap-1" data-testid="gt-audio">
-		<label class="flex flex-col gap-1 text-sm text-mute" for={ InputID }>
-			<span>音声ファイル（S2V・WAV・MP3・FLAC・OGG・M4A）</span>
+		<label class="flex flex-col gap-1" for={ InputID }>
+			<span class="text-xs text-mute">音声ファイル（S2V・WAV・MP3・FLAC・OGG・M4A）</span>
 			<input id={ InputID } type="file" name={ Field } accept={ Accept } class="text-sm" aria-describedby="gt-audio-help" data-testid="gt-audio-file"/>
 		</label>
 		<p id="gt-audio-help" class="text-sm text-ink">音声から動画を作るモデル（S2V）だけが使います。音声の長さがそのまま動画の長さになります（長さの上限は設定で決まります）。WAV・MP3・FLAC・OGG・M4A、{ strconv.Itoa(MaxMiB) } MiB まで。</p>
@@ -25,7 +25,7 @@ templ Body(roleField, label, url string) {
 	<div class="relative flex flex-col gap-2 pr-8">
 		<span class="flex items-center gap-2">
 			<span class="min-w-5 rounded-sm bg-accent px-2 text-center text-xs leading-5 text-bone" data-gt-badge></span>
-			<span class="min-w-0 truncate text-ink" title={ label }>{ label }</span>
+			<span class="min-w-0 truncate text-ink" data-tooltip={ label } data-tooltip-clip>{ label }</span>
 		</span>
 		if url != "" {
 			@Player(url)
@@ -36,7 +36,7 @@ templ Body(roleField, label, url string) {
 			data-ripple
 			data-gt-remove
 			aria-label={ "取り除く: " + label }
-			title="取り除く"
+			data-tooltip="取り除く"
 		>
 			@atoms.Icon(atoms.IconClose, "size-icon-sm")
 		</button>

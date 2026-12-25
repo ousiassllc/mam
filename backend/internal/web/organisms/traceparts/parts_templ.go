@@ -150,7 +150,7 @@ func Routing(t domain.TakeTrace) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(t.Routing.Candidates) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<table class=\"mt-1 w-full text-left text-sm\"><thead><tr class=\"text-xs text-mute\"><th class=\"pr-2 font-semibold\">候補</th><th class=\"pr-2 text-right font-semibold\">実績（Take・平均点・合格率）</th><th class=\"pr-2 text-right font-semibold\">コスト/Take</th><th class=\"pr-2 text-right font-semibold\">quality</th><th class=\"pr-2 text-right font-semibold\">cost</th><th class=\"pr-2 text-right font-semibold\">fit</th><th class=\"pr-2 text-right font-semibold\">score</th><th class=\"font-semibold\">除外理由</th></tr></thead> <tbody>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<table class=\"mt-1 w-full text-left text-sm\"><thead><tr><th scope=\"col\" class=\"pr-2 text-th font-normal text-mute\">候補</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">実績（Take・平均点・合格率）</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">コスト/Take</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">quality</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">cost</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">fit</th><th scope=\"col\" class=\"pr-2 text-right text-th font-normal text-mute\">score</th><th scope=\"col\" class=\"text-th font-normal text-mute\">除外理由</th></tr></thead> <tbody>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

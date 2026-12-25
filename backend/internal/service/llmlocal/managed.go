@@ -4,7 +4,11 @@ import (
 	"context"
 	"errors"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/gpucall"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 	"github.com/ousiassllc/mam/backend/internal/domain/modellicense"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 )
 
 // ErrManagedUnavailable means the user chose "この PC の llama.cpp" but the app has no llama.cpp runtime (no local runtime manager is wired).
@@ -56,6 +60,8 @@ type ManagedInfo struct {
 	Model, ModelName string
 	// Installing says an install of the server (or of its weights) is running: the state is then NotInstalled, and it is not a problem to be fixed.
 	Installing bool
+	// Alive says the server's process runs or starts, whatever State says of its files (a stop is checked with it).
+	Alive bool
 	// URL is the address the server answers at while it runs ("" otherwise); the managed Ollama is unloaded through it (BeforeGeneration).
 	URL string
 	// Models are the models the server answers to, when it holds several (the managed Ollama: every model it fetched); empty for a server that answers to Model only.
@@ -108,6 +114,35 @@ func (s *Service) Offers(u Use) bool { return u == UseCustom || s.managedFor(u) 
 
 // activeManaged is the managed server the calls go to now (nil: they go to the address of the settings, or the user chose a server the app does not have).
 func (s *Service) activeManaged() Managed { return s.managedFor(s.settingsView().Use) }
+
+// SetGate sets what keeps the managed servers off the GPU while local images and videos are generated (Lease). Without one they start at once.
+func (s *Service) SetGate(g *gpugate.Gate) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.gate = g
+}
+
+// Lease waits until no local generation is running or queued, when the calls go to a managed server, so that no call starts it (or
+// loads its model) on a GPU that is in use; the returned function ends the call. A generation does not start while a lease is held.
+// It waits for as long as ctx lasts: a generation that hangs is ended by its own limits. While it waits, the owner of ctx (the Shot)
+// is shown as waiting for the GPU. It implements localllm.ManagedServer.
+func (s *Service) Lease(ctx context.Context) (release func(), err error) {
+	s.mu.Lock()
+	gate := s.gate
+	s.mu.Unlock()
+	if gate == nil || !s.InUse() {
+		return func() {}, nil
+	}
+	waited := false
+	release, err = gate.Lease(ctx, live.OwnerOf(ctx), func() {
+		waited = true
+		progress.Report(ctx, progress.Update{Waiting: true, Message: gpucall.WaitingMessage})
+	})
+	if err == nil && waited {
+		progress.Report(ctx, progress.Update{Status: "GPU が空いたので続けます"})
+	}
+	return release, err
+}
 
 // InUse says whether the calls go to a managed server (the user chose it and the app has one). It implements localllm.ManagedServer.
 func (s *Service) InUse() bool { return s.activeManaged() != nil }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/adaptertest"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/testdb"
@@ -124,7 +125,7 @@ func newFixture(t *testing.T, opt options) *fixture {
 	if opt.config != nil {
 		opt.config(&cfg)
 	}
-	f.adapter = modeladapter.New(cfg, backends, modeladapter.WithSleep(noSleep))
+	f.adapter = modeladapter.New(cfg, backends, modeladapter.WithSleep(noSleep), modeladapter.WithTimeLimit(adaptertest.ShortCeiling))
 	deps := generation.Deps{
 		Generations: gens, World: repository.NewWorldRepository(db), Projects: projects, Policies: policies,
 		Assets: repository.NewAssetRepository(db), Repairs: repository.NewRepairRepository(db), Chat: f.chat, Jobs: f.jobs, LLM: f.llm,

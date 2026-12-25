@@ -266,7 +266,20 @@ func (c *Client) callTarget(ctx context.Context, agent Agent, t Target, req Requ
 	return done, err
 }
 
+// Reserver is a Backend that has to wait for a shared resource before a call (the local LLM of mam shares the GPU with image and
+// video generation). The wait does not count against the timeout of the call; release ends the reservation.
+type Reserver interface {
+	Reserve(ctx context.Context) (release func(), err error)
+}
+
 func (c *Client) attempt(ctx context.Context, backend Backend, t Target, req Request) (Completion, error) {
+	if r, ok := backend.(Reserver); ok {
+		release, err := r.Reserve(ctx)
+		if err != nil {
+			return Completion{}, err
+		}
+		defer release()
+	}
 	callCtx, cancel := context.WithTimeout(ctx, c.cfg.Timeout())
 	defer cancel()
 	done, err := backend.Complete(callCtx, t.Model, forProvider(req, t.Provider))

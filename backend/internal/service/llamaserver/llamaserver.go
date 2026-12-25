@@ -211,7 +211,7 @@ func (s Server) Info(ctx context.Context) llmlocal.ManagedInfo {
 	if err != nil {
 		return llmlocal.ManagedInfo{State: llmlocal.ManagedNotInstalled, Reason: explain(s.label(), err)}
 	}
-	info := llmlocal.ManagedInfo{Installing: v.InstallJob != "", URL: v.Process.URL}
+	info := llmlocal.ManagedInfo{Installing: v.InstallJob != "", URL: v.Process.URL, Alive: v.Process.State == proc.StateRunning || v.Process.State == proc.StateStarting}
 	if v.Choice != nil {
 		info.Model, info.ModelName = v.Choice.ID, v.Choice.Name
 	}

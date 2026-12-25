@@ -28,8 +28,11 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository/suppliedrepo"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
+	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
+	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 )
 
@@ -70,13 +73,14 @@ func newRepos(db *repository.DB) repos {
 // wiring holds what New has built so far. The wire* methods run in the order New calls them: each reads only what the ones before it set, and the
 // job queue's OnChange callback is installed last (watchJobs), when every agent it calls exists.
 type wiring struct {
-	deps   Deps
-	logger *slog.Logger
-	r      repos
-	c      *core
-	chat   *ChatService
-	policy *PolicyService
-	gate   *genstage.Gate // the automatic start of the generation; nil until wirePlan
+	progress *relay.Relay // of the generate and repair jobs; set by wireGeneration
+	deps     Deps
+	logger   *slog.Logger
+	r        repos
+	c        *core
+	chat     *ChatService
+	policy   *PolicyService
+	gate     *genstage.Gate // the automatic start of the generation; nil until wirePlan
 
 	generations *GenerationService
 	judges      *JudgeService
@@ -89,6 +93,8 @@ type wiring struct {
 	branch      *BranchService
 	editors     *EditorService
 	voiceRef    *voicerefsvc.Service
+
+	variants *variantsvc.Service
 
 	takeJudge generation.Judger // stays nil (not a typed nil) while the Judge is off
 }
@@ -124,9 +130,9 @@ func newWiring(deps Deps) *wiring {
 		analytics:      repository.NewAnalyticsRepository(deps.DB),
 		genApprovals:   genapprovalrepo.New(deps.DB),
 	}
-	c.takeActions = takeActions{judges: r.judges, policies: r.policies}
+	c.takeActions = takeactions.Marker{Jobs: c.jobs, Judges: r.judges, Policies: r.policies}
 	chat := &ChatService{c}
-	generations := &GenerationService{core: c, shots: r.gens, progress: broker.New[generation.Progress]()}
+	generations := &GenerationService{core: c, Canceller: gencancel.Canceller{Queue: deps.Jobs}, shots: r.gens, progress: broker.New[generation.Progress]()}
 	judges := &JudgeService{core: c, judges: r.judges, generations: generations, frames: deps.Frames}
 	return &wiring{
 		deps: deps, logger: logger, r: r, c: c, chat: chat,
@@ -153,6 +159,9 @@ func (w *wiring) wirePlan() {
 	w.gate = genstage.New(genstage.Deps{Projects: w.c.projects, Plans: w.c.plans, Gens: w.r.gens, Policies: w.r.policies, Jobs: w.c.jobs, Repo: w.c.genApprovals, Chat: w.chat, Logger: w.logger})
 	w.c.pipeline = orchestrator.New(orchestrator.Deps{
 		Projects: w.c.projects, Plans: w.c.plans, ChatRepo: w.c.chat, Chat: w.chat, Jobs: d.Jobs, Gate: w.gate,
+		Hold: func(ctx context.Context, p domain.Project, has bool) (bool, error) {
+			return w.variants.Hold(ctx, p, has)
+		},
 		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger, MaxClip: modelroute.MaxClip(d.Models, w.r.policies),
 	})
 	d.Jobs.Register(domain.JobPlan, w.c.pipeline.Handle, true)
@@ -179,7 +188,7 @@ func (w *wiring) wireJudge() {
 	})
 	// Resumable: judging is repeatable and cheap, so an interrupted run is run again.
 	d.Jobs.Register(domain.JobJudge, w.judges.runner.Handle, true)
-	w.c.takeActions.judgeOn = func() bool { return gate.Open(d.Frames) }
+	w.c.takeActions.JudgeOn = func() bool { return gate.Open(d.Frames) }
 	w.takeJudge = ffgate.Judger{Judger: w.judges.runner, Frames: d.Frames}
 }
 
@@ -191,6 +200,7 @@ func (w *wiring) wireGeneration() {
 		return
 	}
 	progress := relay.New(w.notifyProgress)
+	w.progress = progress
 	w.generations.gen = generation.New(generation.Deps{
 		Generations: w.r.gens, World: w.r.world, Notes: w.r.notes, Projects: w.c.projects, Policies: w.r.policies, FreeBytes: d.FreeBytes, Assets: w.c.assets, Chat: w.chat, Jobs: d.Jobs,
 		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media, Supplied: suppliedrepo.New(d.DB), Decisions: d.Decisions,
@@ -198,7 +208,7 @@ func (w *wiring) wireGeneration() {
 		Select: func(ctx context.Context, id string) error { _, err := w.takes.Select(ctx, id); return err },
 	})
 	d.Jobs.Register(domain.JobGenerate, progress.Wrap(w.generations.gen.Handle), false) // not resumable: a generation costs money, so an interrupted one is failed
-	w.c.takeActions.gen = w.generations.gen
+	w.c.takeActions.Gen = w.generations.gen
 	w.gate.SetGenerator(w.generations.gen, modelroute.Effective(d.Models)) // the Orchestrator starts the generation of the plan through it; the plan names the models a start would use
 }
 
@@ -213,7 +223,7 @@ func (w *wiring) wireRepair() {
 		Generations: w.r.gens, Judges: w.r.judges, Repairs: w.r.repairs, JobRepo: w.c.jobs, Policies: w.r.policies, Projects: w.c.projects, Takes: w.r.takes,
 		Regenerator: w.generations.gen, Chat: w.chat, Jobs: d.Jobs, LLM: d.LLM, Shadow: d.Jev, Logger: w.logger,
 		Memory: w.features().Memory,
-		Notify: w.notifyProgress,
+		Notify: w.progress.Notify,
 	}
 	if d.Media != nil { // splicing a Partial Regeneration into its Take needs ffmpeg
 		repairDeps.Splicer, repairDeps.Judge = ffgate.Splicer{Splicer: w.takes, Tools: d.Media}, w.judges.runner
@@ -221,7 +231,7 @@ func (w *wiring) wireRepair() {
 	repairDeps.Router = &router.Front{Decisions: d.Decisions, Look: w.generations.gen.ReviewImages, Logger: w.logger}
 	w.repairs.agent = repair.New(repairDeps)
 	// Not resumable: a repair costs money, so an interrupted one is failed, not repeated.
-	d.Jobs.Register(domain.JobRepair, w.repairs.agent.Handle, false)
+	d.Jobs.Register(domain.JobRepair, w.progress.Wrap(w.repairs.agent.Handle), false)
 }
 
 // wireDirector sets up DIRECTOR MODE. It runs after wireGeneration and wireRepair, whose agents it holds.
@@ -265,6 +275,13 @@ func (w *wiring) wireEditor() {
 	}
 	w.editors.resume = bgwork.NewWorker(w.logger, "editor resume", w.editors.resumeAll)
 	w.takes.afterSelect = w.editors.ResumeEditing
+	w.variants = variantsvc.New(variantsvc.Deps{DB: d.DB, LLM: d.LLM, Gate: w.gate, Kick: w.c.kick, Planning: w.c.pipeline.Running, Busy: ErrStageBusy, Audio: d.AudioSettings.Estimator(d.Audio, w.voiceRef), Media: d.Media, Previews: w.c.previews, AssetsDir: d.AssetsDir, Logger: w.logger,
+		Announce: func(ctx context.Context, id, text string) error { return w.chat.Announce(ctx, id, assistantText(text)) },
+		Export: func(ctx context.Context, id string) error {
+			_, err := w.editors.Export(ctx, id, ExportInput{})
+			return err
+		}})
+	w.editors.variants = w.variants
 	// An Approval card answered in the editing half (Rough Cut, Final) lets the AUTO chain go on.
 	w.c.afterAnswer = w.editors.RetryAuto
 	if d.Media != nil && d.Audio.Speech != nil {

@@ -7,10 +7,12 @@ package relay
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sync"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -31,7 +33,7 @@ func New(next func(generation.Progress)) *Relay {
 // Notify is the Orchestrator's Deps.Notify.
 func (r *Relay) Notify(p generation.Progress) {
 	r.mu.Lock()
-	if p.Stage == generation.StageGenerating {
+	if p.Stage == generation.StageGenerating || p.Stage == generation.StageRepairing {
 		r.last[p.ShotID] = p
 	} else {
 		delete(r.last, p.ShotID)
@@ -40,7 +42,8 @@ func (r *Relay) Notify(p generation.Progress) {
 	r.next(p)
 }
 
-// Wrap returns the job handler that reports the model calls of the job's Shot through the Relay.
+// Wrap returns the job handler that reports the model calls of the job's Shot (a generate or repair job) through the Relay. A
+// job that was cancelled ends as cancelled, also when its handler returns no error.
 func (r *Relay) Wrap(handle func(context.Context, domain.Job) error) func(context.Context, domain.Job) error {
 	return func(ctx context.Context, job domain.Job) error {
 		var p struct {
@@ -48,10 +51,18 @@ func (r *Relay) Wrap(handle func(context.Context, domain.Job) error) func(contex
 			Action generation.Action `json:"action"`
 		}
 		if json.Unmarshal(job.Payload, &p) == nil && p.ShotID != "" {
+			if job.Kind == domain.JobRepair { // its payload names no action
+				p.Action = generation.ActionRepair
+			}
 			ctx = live.WithOwner(ctx, p.ShotID)
 			ctx = progress.With(ctx, func(u progress.Update) { r.report(p.ShotID, p.Action, u) })
 		}
-		return handle(ctx, job)
+		err := handle(ctx, job)
+		if errors.Is(context.Cause(ctx), jobqueue.ErrCancelled) { // the cards that follow the Shot learn that it is over
+			r.Notify(generation.Progress{ShotID: p.ShotID, Action: p.Action, Stage: generation.StageFailed, Message: jobqueue.CancelledReason})
+			return jobqueue.ErrCancelled
+		}
+		return err
 	}
 }
 
@@ -63,6 +74,15 @@ func (r *Relay) report(shotID string, action generation.Action, u progress.Updat
 		r.last[shotID] = cur
 	}
 	r.mu.Unlock()
-	cur.Message = fmt.Sprintf("%s（%d%%）", cur.Message, u.Percent)
+	switch {
+	case u.Waiting:
+		cur.Message = u.Message
+	case u.Status == "":
+		cur.Message = fmt.Sprintf("%s（%d%%）", cur.Message, u.Percent)
+	case u.Percent == 0:
+		cur.Message = fmt.Sprintf("%s（%s）", cur.Message, u.Status)
+	default:
+		cur.Message = fmt.Sprintf("%s（%d%%・%s）", cur.Message, u.Percent, u.Status)
+	}
 	r.next(cur)
 }

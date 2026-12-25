@@ -5,7 +5,7 @@ import { svg } from 'lit';
  * the state is told by the icon and the words, not by a colour of a state (spec/components/color-rules.md). The notices themselves have the classes of
  * settingsui.Banner / settingsui.Note: `NOTICE_BANNER` / `NOTICE_NOTE` below.
  */
-export const NOTICE_BANNER = 'flex gap-3 rounded-md border border-border border-l-2 bg-surface p-3 text-sm';
+export const NOTICE_BANNER = 'flex gap-3 rounded-md border border-border bg-surface p-3 text-sm';
 export const NOTICE_NOTE = 'flex items-start gap-2 text-sm text-ink';
 
 export type NoticeIcon = 'info' | 'warning';

@@ -237,11 +237,14 @@
 | 1.230 | 2026-12-01 | `endpoints-gentest.md` の本文上限の段落に、`POST /generation-test/recipes` と `POST /generation-test/comfy/open` もアップロード用ルートの一覧に載せることを追記した | #1241・#1246: 「ComfyUI で開く」は入力画像を含む multipart のフォームを送るのに、一覧に無く 1 MiB を超えると 413 になっていた。レシピ保存の宛先も、ハンドラが同じ上限で読むので合わせて載せた |
 | 1.231 | 2026-11-15 | [endpoints-gentest.md](endpoints-gentest.md)（1.34）の `POST /generation-test/estimate` に動画だけのファイル `upload_audio`（音声。WAV か MP3・50 MiB まで）と役割 `audio` を、`GET /generation-test/inputs/:id/file` に音声の入力を足した（Wan 2.2 S2V 14B。音声に関する拒否は 422 `validation`） | Issue #1153（関連: #1014・#1011・PR #1152） |
 | 1.232 | 2026-11-16 | [endpoints-gentest.md](endpoints-gentest.md)（1.35）の変更に合わせた: `POST /generation-test/estimate` が音声から動画を作るモデルの長さを音声の長さにして `seconds` に入れる（上限超過・読めない音声は 422）、`upload_audio`・`inputs/:id/file` の音声を WAV・MP3・FLAC・OGG・M4A に広げた、`GET /generation-test/picker?kind=audio`・`ref-row?role=audio`（Project の音声アセットから選ぶ）と `POST /generation-test/chat/files`（チャットの添付）を足した。`POST /projects` の添付に音声（wav/mp3/flac/ogg/m4a・50 MB まで。中身の種類が拡張子と合わなければ 422）を足した。[endpoints-api.md](endpoints-api.md) §3 に `GET`・`PUT /api/v1/shots/:id/audio`（Shot に Project の音声アセットを結び付ける）を足した | Issue #1153 |
-| 1.233 | 2026-12-24 | §2.6 の `POST /edit-timelines/:id/judge` に、尺が素材で足りないときの `need_shot` と、同じ指摘が 3 回続いたときの承認カードを追記 | Issue #1313 |
-| 1.234 | 2026-12-24 | Edit Timeline のクリップにテキスト要素 `texts` を足し、`limits` に `max_texts`・`max_text_runes` を足した（`PUT /edit-timelines/:id`・`GET /api/v1/projects/:id/edit-timeline`・MCP の `get_edit_timeline` / `save_edit_timeline`） | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
-| 1.235 | 2026-12-25 | `GET` / `PUT /projects/:id/supplied-photos`（支給写真の扱い）を足した | Issue #1308 |
-| 1.236 | 2026-12-25 | `PUT /projects/:id/brief` に `required_texts`（画面に必ず載せる文字）を足した | Issue #1310 |
-| 1.237 | 2026-12-25 | `GET` / `PUT /projects/:id/judge-features` と、後続カットの修正案の承認カードを足した | Issue #1306 |
-| 1.238 | 2026-12-25 | `GET` / `PUT /projects/:id/draft-generation`・`GET` / `POST /shots/:id/promotion`（ドラフト生成と仕上げ）を足した | Issue #1305 |
-| 1.239 | 2026-12-25 | §2.11 に開始・終了フレームの確認・作り直し・差し替えの `/shots/:id/frames…` と `GET /projects/:id/assets/:assetId/frames` を足した | Issue #1303 |
-| 1.240 | 2026-12-25 | `PUT /settings/decision-models`（判断モデルの割り当て）を足した（`endpoints-settings.md`） | Issue #1309 |
+| 1.233 | 2026-12-24 | `PUT /projects/:id/quality-policy` の `max_generation_seconds` を生成全体の天井（3600〜86400）に改めた | Issue #1301 |
+| 1.234 | 2026-12-24 | §2.13 複数案（`/projects/:id/variants` の画面・提案・生成・見積もりの確認・提出セット・サムネイル）を足した | Issue #1302 |
+| 1.235 | 2026-12-25 | §2.13 複数案の見積もりに含める案の指定（`choose` / `variant_id`）と、確認の `variant_id` を足した | Issue #1302 のレビュー指摘 |
+| 1.236 | 2026-12-24 | §2.6 の `POST /edit-timelines/:id/judge` に、尺が素材で足りないときの `need_shot` と、同じ指摘が 3 回続いたときの承認カードを追記 | Issue #1313 |
+| 1.237 | 2026-12-24 | Edit Timeline のクリップにテキスト要素 `texts` を足し、`limits` に `max_texts`・`max_text_runes` を足した（`PUT /edit-timelines/:id`・`GET /api/v1/projects/:id/edit-timeline`・MCP の `get_edit_timeline` / `save_edit_timeline`） | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
+| 1.238 | 2026-12-25 | `GET` / `PUT /projects/:id/supplied-photos`（支給写真の扱い）を足した | Issue #1308 |
+| 1.239 | 2026-12-25 | `PUT /projects/:id/brief` に `required_texts`（画面に必ず載せる文字）を足した | Issue #1310 |
+| 1.240 | 2026-12-25 | `GET` / `PUT /projects/:id/judge-features` と、後続カットの修正案の承認カードを足した | Issue #1306 |
+| 1.241 | 2026-12-25 | `GET` / `PUT /projects/:id/draft-generation`・`GET` / `POST /shots/:id/promotion`（ドラフト生成と仕上げ）を足した | Issue #1305 |
+| 1.242 | 2026-12-25 | §2.11 に開始・終了フレームの確認・作り直し・差し替えの `/shots/:id/frames…` と `GET /projects/:id/assets/:assetId/frames` を足した | Issue #1303 |
+| 1.243 | 2026-12-25 | `PUT /settings/decision-models`（判断モデルの割り当て）を足した（`endpoints-settings.md`） | Issue #1309 |

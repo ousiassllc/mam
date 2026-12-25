@@ -158,8 +158,8 @@ templ GalleryPanel(w Wire, g Gallery) {
 				}
 			</label>
 			<fieldset class="flex flex-col gap-1 text-xs text-mute" data-testid="gt-pose-angles">
-				<legend class="mb-1">アングル</legend>
-				<div class="flex flex-wrap gap-1">
+				<legend class="mb-1 text-xs text-mute">アングル</legend>
+				<div class="flex flex-wrap gap-2">
 					for _, a := range g.Angles {
 						<label class="relative cursor-pointer">
 							<input
@@ -175,14 +175,14 @@ templ GalleryPanel(w Wire, g Gallery) {
 								hx-swap="outerHTML"
 								hx-include={ w.IncludeFilters }
 							/>
-							<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:focus-ring">{ a.Label }</span>
+							<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft focus-thick peer-focus-visible:focus-ring">{ a.Label }</span>
 						</label>
 					}
 				</div>
 			</fieldset>
 			<fieldset class="flex flex-col gap-1 text-xs text-mute" data-testid="gt-pose-kinds">
-				<legend class="mb-1">画像の種類</legend>
-				<div class="flex flex-wrap gap-1">
+				<legend class="mb-1 text-xs text-mute">画像の種類</legend>
+				<div class="flex flex-wrap gap-2">
 					for _, k := range g.Kinds {
 						<label class="relative cursor-pointer">
 							<input
@@ -198,7 +198,7 @@ templ GalleryPanel(w Wire, g Gallery) {
 								hx-swap="outerHTML"
 								hx-include={ w.IncludeFilters }
 							/>
-							<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:focus-ring">{ k.Label }</span>
+							<span class="inline-block rounded-md border border-border px-2 py-1 text-xs text-ink hover:border-mute peer-checked:border-accent peer-checked:bg-accent-soft focus-thick peer-focus-visible:focus-ring">{ k.Label }</span>
 						</label>
 					}
 				</div>

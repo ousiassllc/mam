@@ -33,8 +33,8 @@ templ BindModal(f BindForm) {
 			hx-disabled-elt="find button[type=submit]"
 			autocomplete="off"
 		>
-			<label class="flex flex-col gap-1 text-sm" for={ bindInputID }>
-				<span class="">待ち受け先の IP アドレス</span>
+			<label class="flex flex-col gap-1" for={ bindInputID }>
+				<span class="text-xs text-mute">待ち受け先の IP アドレス</span>
 				@atoms.Input(atoms.FieldMd, "w-full", bindAttrs(f))
 				<datalist id={ bindDatalist }>
 					for _, c := range f.Candidates {
@@ -86,8 +86,8 @@ templ IssueModal(f IssueForm) {
 			hx-disabled-elt="find button[type=submit]"
 			autocomplete="off"
 		>
-			<label class="flex flex-col gap-1 text-sm" for={ tokenNameID }>
-				<span class="">トークンの名前</span>
+			<label class="flex flex-col gap-1" for={ tokenNameID }>
+				<span class="text-xs text-mute">トークンの名前</span>
 				@atoms.Input(atoms.FieldMd, "w-full", nameAttrs(f))
 			</label>
 			@modal.Actions() {

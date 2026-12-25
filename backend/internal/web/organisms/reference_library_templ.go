@@ -469,21 +469,22 @@ func referenceUploadForm(d ReferenceLibraryData, oob bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</div><div><label for=\"ref-new-name\" class=\"mb-1 block text-sm text-mute\">名前（100 文字以内。Character / Product / Location は登場する名前と揃える）</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</div><div><label for=\"ref-new-name\" class=\"mb-1 block text-xs text-mute\">名前</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = atoms.Input(atoms.FieldMd, "w-full", templ.Attributes{
-			"id":        "ref-new-name",
-			"name":      "name",
-			"type":      "text",
-			"required":  true,
-			"maxlength": intText(domain.MaxReferenceNameRunes),
+			"id":               "ref-new-name",
+			"name":             "name",
+			"type":             "text",
+			"required":         true,
+			"maxlength":        intText(domain.MaxReferenceNameRunes),
+			"aria-describedby": "ref-new-name-help",
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</div><div><label for=\"ref-new-tags\" class=\"mb-1 block text-xs text-mute\">タグ（カンマ区切り、10 個まで）</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p id=\"ref-new-name-help\" class=\"mt-1 text-sm text-ink\">100 文字以内。Character / Product / Location は登場する名前と揃えてください。</p></div><div><label for=\"ref-new-tags\" class=\"mb-1 block text-xs text-mute\">タグ（カンマ区切り、10 個まで）</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

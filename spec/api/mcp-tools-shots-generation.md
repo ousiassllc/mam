@@ -41,6 +41,7 @@
 | `generate_shot` | 単発の生成を始める（予算超過 `budget_exceeded`・生成中 `conflict`・使えるモデルがない `conflict`（原因と直し方が文に入る。[model-adapters.md](../architecture/model-adapters.md) §3.1）・LOCK Prompt + 指示 `locked`・Brand 違反 `forbidden`・未構成 `unavailable`） | `shot_id`, `additional_instruction`（1000 文字以内） | `job_id`, `state`, `shot_id`, `shot_state` | いいえ |
 | `generate_shot_candidates` | Prompt Candidate Generation（Judge が Best Take を選ぶ。Judge 未構成は `unavailable`） | 同上 | 同上 | いいえ |
 | `build_reference_pack` | Reference Pack の（再）生成 | `shot_id` | 同上 | いいえ |
+| `cancel_shot_generation` | Shot の実行中・順番待ちの生成（生成・候補・Reference Pack）と Repair を、その Shot の分だけ取り消す。モデルの呼び出し（ComfyUI は自分の `prompt_id` だけ）を止め、Shot を `PLANNING` に戻す。できた Take は残る。ほかの Shot のジョブは動き続ける。取り消せるジョブがなければ `conflict` | `shot_id` | `shot_id`, `shot_state`, `cancelled_job_ids`（`get_job` の `state` は `cancelled`） | いいえ |
 | `propose_continue` | 完了した Shot の続きの候補を、チャットの質問カードとして提案（同期。Take が無ければ `conflict`） | `shot_id` | `project_id`, `message_id`, `text`, `options[]` | いいえ |
 | `confirm_continue` | 続きの Shot（新しい Scene もあり）を作って生成を始める | `shot_id`, `instruction` または `delegate=true` | `job_id`, `state`, `shot`（新しい Shot のカード） | いいえ |
 | `judge_take` | AI Video Judge を実行（動画なし・Shot が生成中は `conflict`、Judge 中は `conflict`） | `take_id` | `job_id`, `state`, `take_id`, `shot_id`, `shot_state` | いいえ |
@@ -58,6 +59,8 @@
 | `repair_take` | `repair_take` | Take ID | `take_id`, `action`, `new_take_id`。新しい Take を作らない Repair（Edit-Level Repair）は `new_take_id` が空で `succeeded`、作るはずが作れなければ `failed`。Retry Policy の上限で止まったときも `failed` |
 
 `send_director_command` の再生成と `confirm_continue` は、サービスがジョブ行を返さないため `job_id` は `job_<UUID>`（ジョブの履歴に残るので再起動後も引ける）。他は `job` テーブルの行の ID。
+
+ローカルの生成が GPU の順番を待っている間、`generate_shot`・`build_reference_pack` のジョブは `get_job` が `state: queued`・`waiting_for_gpu: true`・`message: GPU の順番待ち…` を返す（[local-models.md](../architecture/local-models.md) §4.12）。
 
 ## Take
 
@@ -101,6 +104,7 @@
 | `POST /shots/:id/generate` | `generate_shot` |
 | `POST /shots/:id/generate/candidates` | `generate_shot_candidates` |
 | `POST /shots/:id/reference-pack` | `build_reference_pack` |
+| `POST /shots/:id/generate/cancel` | `cancel_shot_generation` |
 | `GET /shots/:id/frames` | `get_shot_inspector`（画面の領域。`reference_pack[]` の `keyframe` / `end_frame`。読み取り） |
 | `GET /projects/:id/assets/:assetId/frames` | `get_shot_inspector`（チャットのカードの画面の領域。読み取り） |
 | `POST /shots/:id/frames/:frame` | `generate_shot_frame` |
@@ -137,5 +141,7 @@
 | 1.2 | 2026-11-08 | `generate_shot` の失敗に「使えるモデルがない `conflict`」を、`get_take_trace` の出力に `model_use` を足した | Issue #1113 |
 | 1.3 | 2026-11-08 | `get_take_trace` の `model_use` の経路のフィールド名を `route` から実際の `route_kind` に直した。`set_project_mode` の説明を、予算上限が数えるのは単価が分かる呼び出しだけで、不明な分は止まらず、確実に止めるのは DIRECTOR であることに改めた | Issue #1115: 仕様の `route` は実装の `route_kind` と違っていた。予算上限は単価が不明の呼び出しを数えないのに、止める手段として単独で勧めていた |
 | 1.4 | 2026-11-16 | `get_shot_audio`・`set_shot_audio` を足した（Shot に Project の音声アセットを結び付ける・外す・読む。音声つきの Shot は音声を入力に取るモデル〔Wan 2.2 S2V など〕へ回り、動画の長さは音声の長さになる） | Issue #1153 |
-| 1.5 | 2026-12-25 | `get_draft_generation`・`set_draft_generation`・`list_take_promotions`・`promote_take` を足した | Issue #1305 |
-| 1.6 | 2026-12-25 | `generate_shot_frame`・`set_shot_frame` を足し、`get_take_trace` の出力に `last_frame` を足した | Issue #1303: 開始・終了フレームを Shot の生成前に確認・作り直し・差し替えできるようにする |
+| 1.5 | 2026-12-24 | `cancel_shot_generation` を足した。GPU の順番待ちの間の `get_job`（`state: queued`・`waiting_for_gpu`）と、取り消したジョブの `state: cancelled` を書いた | Issue #1299 |
+| 1.6 | 2026-12-25 | `cancel_shot_generation` が Repair（`repair_take`・自動 Repair）も取り消すようにした。ジョブの順番待ちの `get_job`（`state: queued` と順番待ちの `message`）を揃えた | Issue #1299 |
+| 1.7 | 2026-12-25 | `get_draft_generation`・`set_draft_generation`・`list_take_promotions`・`promote_take` を足した | Issue #1305 |
+| 1.8 | 2026-12-25 | `generate_shot_frame`・`set_shot_frame` を足し、`get_take_trace` の出力に `last_frame` を足した | Issue #1303: 開始・終了フレームを Shot の生成前に確認・作り直し・差し替えできるようにする |

@@ -42,6 +42,12 @@ func (s *Service) client(ctx context.Context, endpoint string, start bool) (*loc
 		return nil, invalid("接続先 %s の URL を使えません: %v", endpoint, err)
 	}
 	c.PollEvery = 0
+	if s.Unresponsive != nil {
+		c.OnUnresponsive = func() { s.Unresponsive(endpoint) }
+	}
+	if s.Adapter.GPU != nil && localcfg.OnThisGPU(ep.BaseURL) {
+		c.Hold = s.Adapter.GPU.Hold
+	}
 	if s.Probe != nil {
 		c.Requests = s.Probe
 	}

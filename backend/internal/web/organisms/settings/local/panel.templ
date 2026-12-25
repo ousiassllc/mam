@@ -47,7 +47,7 @@ templ Section(d Data) {
 			<section aria-labelledby="local-endpoints-title" class="flex flex-col gap-3">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<h3 id="local-endpoints-title" class="text-base font-semibold">接続先</h3>
-					@atoms.Button(atoms.TonePrimary, "接続先を追加", guard(d.Pinned, d.PinnedNote, modal.OpenAttrs(paths.LocalEndpoints()+"/new", "add-endpoint")))
+					@atoms.Button(atoms.TonePrimary, "接続先を追加", guard(d.Pinned, modal.OpenAttrs(paths.LocalEndpoints()+"/new", "add-endpoint")))
 				</div>
 				if len(d.Endpoints) == 0 {
 					<p id={ EmptyID } class="text-sm text-mute" data-testid="local-models-empty">接続先はまだ登録されていません。</p>
@@ -64,7 +64,7 @@ templ Section(d Data) {
 // that the focus can be put back on the button of the card that took the place of the deleted one.
 templ EndpointCards(d Data) {
 	for _, e := range d.Endpoints {
-		@endpointCard(d.Pinned, d.PinnedNote, e, cardList, false)
+		@endpointCard(d.Pinned, e, cardList, false)
 	}
 }
 
@@ -84,6 +84,6 @@ templ EmptyGone() {
 // EndpointAppended is a new endpoint's card added to the end of the list out of band.
 templ EndpointAppended(e Endpoint) {
 	<ul hx-swap-oob={ "beforeend:" + listSelector } role="list">
-		@endpointCard(false, "", e, cardList, false)
+		@endpointCard(false, e, cardList, false)
 	</ul>
 }

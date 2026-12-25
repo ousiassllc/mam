@@ -142,12 +142,12 @@ func CardOf(card modelcard.Card, m modelcatalog.Info) modelcard.Card {
 	case m.GPTImage != nil:
 		card.Badges = append(card.Badges, modelcard.Badge{
 			Tone: atoms.BadgeInfo, Label: "複雑さ・GIF・SVG・マークアップに対応",
-			Attrs: templ.Attributes{"data-testid": "gt-model-gpt", "title": "GPT Image 2.6 の設定（複雑さ・GIF・SVG・マークアップ）を使えます。SVG は費用を見積れません"},
+			Attrs: templ.Attributes{"data-testid": "gt-model-gpt", "data-tooltip": "GPT Image 2.6 の設定（複雑さ・GIF・SVG・マークアップ）を使えます。SVG は費用を見積れません"},
 		})
 	case m.GPTImageRefusal != "":
 		card.Badges = append(card.Badges, modelcard.Badge{
 			Tone: atoms.BadgeMuted, Label: "複雑さ・GIF・SVG・マークアップは使えません",
-			Attrs: templ.Attributes{"data-testid": "gt-model-gpt-refused", "title": m.GPTImageRefusal},
+			Attrs: templ.Attributes{"data-testid": "gt-model-gpt-refused", "data-tooltip": m.GPTImageRefusal},
 		})
 	}
 	return card

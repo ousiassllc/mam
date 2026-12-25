@@ -38,18 +38,18 @@ templ Section(d Data) {
 		>
 			for _, r := range d.Rows {
 				<fieldset class="flex min-w-0 flex-col gap-2 rounded-lg bg-panel p-3">
-					<legend class="text-sm">{ r.Label }</legend>
+					<legend class="text-xs text-mute-on-soft">{ r.Label }</legend>
 					<p class="text-sm text-mute-on-soft">{ r.Note }</p>
 					@slot(d, r.Name+".primary", r.Label+"のプライマリ", "プライマリ", r.Primary)
 					@slot(d, r.Name+".fallback", r.Label+"の代替", "代替（任意）", r.Fallback)
 				</fieldset>
 			}
-			<label class="flex flex-col gap-1 text-sm">
-				<span>Cloudflare のアカウント ID（Cloudflare を選ぶとき）</span>
+			<label class="flex flex-col gap-1">
+				<span class="text-xs text-mute">Cloudflare のアカウント ID（Cloudflare を選ぶとき）</span>
 				@atoms.Input(atoms.FieldMd, "min-w-0", templ.Attributes{"name": "cloudflare_account_id", "type": "text", "value": d.CloudflareAccountID, "spellcheck": "false"})
 			</label>
-			<label class="flex flex-col gap-1 text-sm">
-				<span>ローカル判断サーバーのアドレス（System One 互換。/v1 は付けない）</span>
+			<label class="flex flex-col gap-1">
+				<span class="text-xs text-mute">ローカル判断サーバーのアドレス（System One 互換。/v1 は付けない）</span>
 				@atoms.Input(atoms.FieldMd, "min-w-0", templ.Attributes{"name": "local_base_url", "type": "text", "value": d.LocalBaseURL, "spellcheck": "false"})
 			</label>
 			<datalist id={ listID }>

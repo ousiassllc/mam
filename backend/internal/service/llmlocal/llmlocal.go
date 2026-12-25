@@ -17,6 +17,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm/localllm"
 	"github.com/ousiassllc/mam/backend/internal/credential"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/httpclient"
 	"github.com/ousiassllc/mam/backend/internal/safefetch"
 	"github.com/ousiassllc/mam/backend/internal/service/settingsfile"
@@ -53,6 +54,8 @@ type Service struct {
 	apply  func(llm.Config) []string
 	// managed is the llama.cpp server mam runs itself, ollama the Ollama server (#1105) (nil: none).
 	managed, ollama Managed
+	// gate is the arbitration of this PC's GPU (nil: none).
+	gate *gpugate.Gate
 }
 
 // New returns a Service over the settings file at path (pinned: the screen must not write it) and the key store. keys may be nil (no key can

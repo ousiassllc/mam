@@ -74,7 +74,7 @@ func (b runwayBackend) GenerateVideo(ctx context.Context, apiModel string, req V
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch st.Status {
+		switch seen(ctx, st.Status) {
 		case "SUCCEEDED":
 			if len(st.Output) == 0 {
 				return false, b.empty("video")

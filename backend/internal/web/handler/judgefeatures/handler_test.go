@@ -39,7 +39,7 @@ func TestSection_StartsOffSavesTheCheckedSwitchesAndRejectsAnUnknownProject(t *t
 	require.Equal(t, http.StatusOK, do(http.MethodPut, "/projects/p/judge-features", "replan=on").Code)
 	body := do(http.MethodGet, "/projects/p/judge-features", "").Body.String()
 	assert.Equal(t, 1, strings.Count(body, " checked"))
-	assert.Contains(t, body, `name="replan" value="on" checked`)
+	assert.Contains(t, body, `role="switch" checked name="replan" value="on"`)
 
 	assert.Equal(t, http.StatusNotFound, do(http.MethodPut, "/projects/none/judge-features", "replan=on").Code)
 }

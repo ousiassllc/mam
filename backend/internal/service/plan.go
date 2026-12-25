@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/mainline"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 )
 
 // PlanService shows and edits the Scene / Shot / Take hierarchy of a Project (F-04).
@@ -31,13 +32,7 @@ type ShotView struct {
 	Storyboard *domain.ShotStoryboard // nil when the Shot has no storyboard frame
 	Takes      []domain.Take
 	Selected   bool
-	// Repairable holds the Takes (by ID) whose Repair is accepted now (takeaction.CheckRepair).
-	Repairable map[string]bool
-	// Candidates is whether the card's 生成 starts Prompt Candidate Generation (the Quality Policy calls
-	// for it, generation.Orchestrator.UsesCandidates) instead of a single generation.
-	Candidates bool
-	// Judgeable holds the unjudged Takes (by ID) whose Judge run is accepted now (takeaction.CheckJudge).
-	Judgeable map[string]bool
+	takeactions.Marks
 	// WaitLabel is what the Shot waits for while it is PLANNING with no Take (mainline.Wait.ShotLabel); "" when it does not wait.
 	WaitLabel string
 }
@@ -106,11 +101,12 @@ func (s *PlanService) Hierarchy(ctx context.Context, projectID, sceneID, shotID 
 		}
 		view.Shots = append(view.Shots, v)
 	}
-	views := make([]*ShotView, len(view.Shots))
+	marked := make([]takeactions.Shot, len(view.Shots))
 	for i := range view.Shots {
-		views[i] = &view.Shots[i]
+		v := &view.Shots[i]
+		marked[i] = takeactions.Shot{Shot: v.Shot, Takes: v.Takes, Marks: &v.Marks}
 	}
-	if err := s.takeActions.mark(ctx, projectID, views); err != nil {
+	if err := s.takeActions.Mark(ctx, projectID, marked); err != nil {
 		return SceneView{}, err
 	}
 	return view, nil

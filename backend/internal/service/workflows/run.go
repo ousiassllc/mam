@@ -12,6 +12,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/agegate"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/audiolength"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/gpucall"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg/sampling"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
@@ -229,7 +231,11 @@ func (s *Service) execute(ctx context.Context, rec RunRecord, dir string, saved 
 	defer s.runs.drop(rec.ID)
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	ctx = live.WithOwner(ctx, rec.ID)
 	ctx = progress.With(ctx, func(u progress.Update) {
+		if u.Status != "" {
+			return // the Shot's "still running" note; a workflow run shows its own elapsed time
+		}
 		s.runs.set(rec.ID, u)
 		work.Progress(u.Percent, u.Message)
 	})
@@ -259,6 +265,17 @@ func (s *Service) execute(ctx context.Context, rec RunRecord, dir string, saved 
 func (s *Service) Works() []worktrack.Record { return s.works.Works() }
 
 func (s *Service) generate(ctx context.Context, dir string, saved localcfg.SavedWorkflow, req request) (file, mime string, size int64, err error) {
+	// The run calls the backend itself, not through the Adapter: it takes its turn on the GPU and has the local LLM make room here.
+	release, err := gpucall.Slot(ctx, s.Adapter.GPU, saved.Endpoint, s.Adapter.Config().Endpoints[saved.Endpoint].BaseURL)
+	if err != nil {
+		return "", "", 0, err
+	}
+	defer release()
+	if s.Prepare != nil {
+		if err := s.Prepare(ctx, saved.Endpoint); err != nil {
+			return "", "", 0, err
+		}
+	}
 	c, err := s.client(ctx, saved.Endpoint, true)
 	if err != nil {
 		return "", "", 0, err

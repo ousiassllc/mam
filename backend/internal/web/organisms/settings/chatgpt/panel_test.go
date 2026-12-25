@@ -201,11 +201,11 @@ func TestPanel_TheWarningsAreBannersAndNotesInTheInkOfThePageWithNoYellow(t *tes
 	for _, id := range []string{"chatgpt-relogin", "chatgpt-use-codex", "chatgpt-codex-terms-line", "chatgpt-image-risk-line"} {
 		assert.Equal(t, 1, strings.Count(panel, `data-testid="`+id+`"`), id)
 	}
-	assert.Equal(t, 2, strings.Count(panel, "border-l-2"), "the expired login and the account the plan cannot serve are two causes: one banner each")
+	assert.Equal(t, 2, strings.Count(panel, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm"), "the expired login and the account the plan cannot serve are two causes: one banner each")
 
 	for _, kind := range []string{"image", "codex"} {
 		detail := render(t, view.DetailModal(view.DetailForm{Kind: kind, Data: d}))
-		assert.Contains(t, detail, "border-l-2", kind)
+		assert.Contains(t, detail, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm", kind)
 		assert.Equal(t, map[string]int{"image": 0, "codex": 1}[kind], strings.Count(detail, `data-testid="chatgpt-codex-update"`), kind)
 		assert.NotContains(t, withoutMarks(detail), "warning", kind)
 	}

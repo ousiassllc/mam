@@ -19,7 +19,7 @@ import (
 // currentEntries are the data-key of the entries of the menu that are marked aria-current="page".
 func currentEntries(html string) []string {
 	var keys []string
-	for _, m := range regexp.MustCompile(`<a href="[^"]*" title="[^"]*" data-testid="sidenav-item" data-key="([^"]*)" aria-current="page"`).FindAllStringSubmatch(html, -1) {
+	for _, m := range regexp.MustCompile(`<a href="[^"]*" data-tooltip="[^"]*" data-tooltip-clip data-testid="sidenav-item" data-key="([^"]*)" aria-current="page"`).FindAllStringSubmatch(html, -1) {
 		keys = append(keys, m[1])
 	}
 	return keys
@@ -96,7 +96,7 @@ func TestSideMenu_TheModelManagerListsItsCategories(t *testing.T) {
 	s := screentest.NewAll(t)
 	entries := func(html string) map[string]string {
 		got := map[string]string{}
-		for _, m := range regexp.MustCompile(`<a href="[^"]*" title="[^"]*" data-testid="sidenav-item" data-key="([^"]*)"(?: aria-current="([^"]*)")?`).FindAllStringSubmatch(html, -1) {
+		for _, m := range regexp.MustCompile(`<a href="[^"]*" data-tooltip="[^"]*" data-tooltip-clip data-testid="sidenav-item" data-key="([^"]*)"(?: aria-current="([^"]*)")?`).FindAllStringSubmatch(html, -1) {
 			got[m[1]] = m[2]
 		}
 		return got

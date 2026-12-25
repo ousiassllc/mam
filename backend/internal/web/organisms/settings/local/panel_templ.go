@@ -134,7 +134,7 @@ func Section(d Data) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.Button(atoms.TonePrimary, "接続先を追加", guard(d.Pinned, d.PinnedNote, modal.OpenAttrs(paths.LocalEndpoints()+"/new", "add-endpoint"))).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = atoms.Button(atoms.TonePrimary, "接続先を追加", guard(d.Pinned, modal.OpenAttrs(paths.LocalEndpoints()+"/new", "add-endpoint"))).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -215,7 +215,7 @@ func EndpointCards(d Data) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		for _, e := range d.Endpoints {
-			templ_7745c5c3_Err = endpointCard(d.Pinned, d.PinnedNote, e, cardList, false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = endpointCard(d.Pinned, e, cardList, false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -351,7 +351,7 @@ func EndpointAppended(e Endpoint) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = endpointCard(false, "", e, cardList, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = endpointCard(false, e, cardList, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

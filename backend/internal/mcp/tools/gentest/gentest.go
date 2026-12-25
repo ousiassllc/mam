@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/gentest/audioupload"
@@ -153,7 +154,7 @@ func (h handlers) probe(ctx context.Context, job mcpkit.JobInfo) (mcpkit.Progres
 		b.State, b.Finished = gentest.StateRunning, false
 	}
 	return mcpkit.Progress{
-		State: jobState(b.State), Done: b.Done, Total: b.Total, Steps: stepsOf(b), Error: b.Error,
+		State: jobState(b.State), Done: b.Done, Total: b.Total, Steps: stepsOf(b), Activity: liveness.ByOwner(b.JobID), Error: b.Error,
 		Message: progressMessage(b),
 		Result: map[string]any{
 			"batch_id": b.BatchID, "succeeded": b.Succeeded, "failed": b.Failed, "cancelled": b.Cancelled,
@@ -162,8 +163,7 @@ func (h handlers) probe(ctx context.Context, job mcpkit.JobInfo) (mcpkit.Progres
 	}, nil
 }
 
-// stepsOf is the step of the ComfyUI call that runs for the batch (the Probe and the model manager's tracker record it under the id
-// of the queue job), nil when the batch is not running or no step is known: a cloud model, the model still loading, or mam restarted.
+// stepsOf is the step of the ComfyUI call that runs for the batch (recorded under the id of the queue job), nil when the batch is not running or no step is known: a cloud model, the model still loading, or mam restarted.
 func stepsOf(b gentest.BatchStatus) *live.View {
 	if b.State != gentest.StateRunning {
 		return nil

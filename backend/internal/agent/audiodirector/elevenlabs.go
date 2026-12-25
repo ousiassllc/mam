@@ -262,7 +262,7 @@ func (e *ElevenLabs) do(ctx context.Context, timeout time.Duration, path, conten
 	req.Header.Set("Accept", accept)
 	res, err := e.client.Do(req)
 	if err != nil {
-		return nil, &ProviderError{Err: Redact(err, key)}
+		return nil, &ProviderError{Err: httpclient.Redact(err, key)}
 	}
 	defer func() { _ = res.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
@@ -276,14 +276,4 @@ func (e *ElevenLabs) do(ctx context.Context, timeout time.Duration, path, conten
 		return nil, &ProviderError{Status: res.StatusCode, Message: "the answer is empty or too large"}
 	}
 	return data, nil
-}
-
-// Redact keeps the API key and the request URL out of an error message: a transport error carries
-// the full URL (a signed output link, for one), which must not reach the saved skip detail or the chat.
-func Redact(err error, key string) error {
-	err = httpclient.RedactURL(err)
-	if key == "" {
-		return err
-	}
-	return errors.New(strings.ReplaceAll(err.Error(), key, "***"))
 }

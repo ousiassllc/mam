@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/recovery"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -40,7 +42,7 @@ func engineData(ctx context.Context, svc *modelmanager.Service, job string, star
 		Supported: ev.Supported, Writable: ev.Writable, WritableError: ev.WritableError, Dir: ev.Dir, Free: bytesText(int64(min(ev.FreeBytes, 1<<62))), //nolint:gosec // bounded above
 		Installed: ev.Installed, Version: ev.Version, PinnedVersion: ev.PinnedVersion, Variant: ev.Variant, CPU: ev.CPU,
 		UpdateAvailable: ev.UpdateAvailable, Broken: ev.Broken, State: string(ev.Process.State), URL: ev.Process.URL,
-		ProcessError: ev.Process.Error, AutoStart: ev.AutoStart, SourceURL: ev.SourceURL, LicenseName: ev.License.Name, LicenseURL: ev.License.URL,
+		ProcessError: ev.Process.Error, Recovery: recoveryText(ev.Recovery), AutoStart: ev.AutoStart, SourceURL: ev.SourceURL, LicenseName: ev.License.Name, LicenseURL: ev.License.URL,
 		UpdatedAt: time.Now().Format(time.TimeOnly),
 	}
 	e.VariantLabel = ev.Variant
@@ -201,4 +203,17 @@ func targetName(svc *modelmanager.Service, st modelmanager.JobStatus) string {
 		}
 	}
 	return "モデル"
+}
+
+// recoveryText says what the latest restart of an engine that stopped answering did ("" for none).
+func recoveryText(r *recovery.Recovery) string {
+	switch {
+	case r == nil:
+		return ""
+	case r.State == recovery.Restarting:
+		return "応答しなくなった ComfyUI を再起動しています。"
+	case r.State == recovery.Succeeded:
+		return "応答しなくなった ComfyUI を再起動しました（" + r.At.Local().Format("2006-01-02 15:04") + "）。"
+	}
+	return "応答しなくなった ComfyUI の再起動に失敗しました: " + r.Error
 }

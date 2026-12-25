@@ -37,6 +37,14 @@ func commercialMarkClass(c modellicense.Commercial) string {
 	return "inline-flex items-center justify-center rounded-full p-1 " + badgeColors(commercialTone(c))
 }
 
+// commercialIconClass keeps the icon of a warning pill on --warning: the words are the darker --warning-on-soft (color-rules.md §3).
+func commercialIconClass(c modellicense.Commercial) string {
+	if commercialTone(c) == BadgeWarn {
+		return "size-icon-sm shrink-0 text-warning"
+	}
+	return "size-icon-sm shrink-0"
+}
+
 // commercialName is the accessible name: the word, then what the license says.
 func commercialName(c modellicense.Commercial, detail string) string {
 	if detail == "" {
@@ -49,8 +57,8 @@ func commercialName(c modellicense.Commercial, detail string) string {
 // the tooltip and the accessible name's second half (the license name and the condition). attrs are added to the element (a
 // data-testid); data-commercial carries the answer for the filter (components/commercial-filter).
 templ CommercialBadge(c modellicense.Commercial, detail string, attrs templ.Attributes) {
-	<span class={ commercialBadgeClass(c) } role="img" aria-label={ commercialName(c, detail) } title={ detail } data-commercial-badge={ string(c) } { attrs... }>
-		@Icon(commercialIcon(c), "size-icon-sm shrink-0")
+	<span class={ commercialBadgeClass(c) } role="img" aria-label={ commercialName(c, detail) } data-tooltip={ detail } data-commercial-badge={ string(c) } { attrs... }>
+		@Icon(commercialIcon(c), commercialIconClass(c))
 		<span aria-hidden="true">{ c.Label() }</span>
 	</span>
 }
@@ -58,7 +66,7 @@ templ CommercialBadge(c modellicense.Commercial, detail string, attrs templ.Attr
 // CommercialMark is the answer as an icon only, for a place where the word does not fit (a result card, a table cell): the same colours, the
 // word in the tooltip and the accessible name.
 templ CommercialMark(c modellicense.Commercial, detail string, attrs templ.Attributes) {
-	<span class={ commercialMarkClass(c) } role="img" aria-label={ commercialName(c, detail) } title={ c.Label() + ": " + detail } data-commercial-badge={ string(c) } { attrs... }>
-		@Icon(commercialIcon(c), "size-icon-sm shrink-0")
+	<span class={ commercialMarkClass(c) } role="img" aria-label={ commercialName(c, detail) } data-tooltip={ c.Label() + ": " + detail } data-commercial-badge={ string(c) } { attrs... }>
+		@Icon(commercialIcon(c), commercialIconClass(c))
 	</span>
 }

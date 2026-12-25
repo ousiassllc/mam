@@ -79,7 +79,7 @@ type editorRig struct {
 	lip   *localLip
 }
 
-func newEditorRig(t *testing.T, keys fakeKeys, maxQuality bool) *editorRig {
+func newEditorRig(t *testing.T, keys fakeKeys, maxQuality bool, opts ...func(*service.Deps)) *editorRig {
 	t.Helper()
 	r := newRig(t, keys)
 	local := &localSpeech{data: testenv.FFmpegFile(t, ".wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=1.5")}
@@ -88,6 +88,9 @@ func newEditorRig(t *testing.T, keys fakeKeys, maxQuality bool) *editorRig {
 	f := editortest.New(t, func(*mcptest.Env, *mcpkit.Registrar) {}, func(d *service.Deps) {
 		d.Audio.LocalSpeech, d.Audio.LipSync, d.Audio.LocalLipSync = local, cloud, lip
 		d.AudioSettings = r.svc
+		for _, o := range opts {
+			o(d)
+		}
 	})
 	f.WithScript()
 	if maxQuality {

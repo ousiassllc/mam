@@ -48,8 +48,8 @@ templ ConfirmBox(c Confirm) {
 			<p class="text-sm" data-testid="gt-confirm-items">全部で <strong>{ itoa(c.Items) }</strong> 件を生成します。見積り合計は <strong data-testid="gt-confirm-total">{ c.Total }</strong> です。</p>
 		}
 		<table class="w-full text-left text-sm" data-testid="gt-confirm-lines">
-			<thead class="text-xs text-mute">
-				<tr><th class="py-1 pr-2 font-semibold">モデル</th><th class="py-1 pr-2 text-right font-semibold">件数</th><th class="py-1 pr-2 text-right font-semibold">単価</th><th class="py-1 text-right font-semibold">小計</th></tr>
+			<thead>
+				<tr><th scope="col" class="py-1 pr-2 text-th font-normal text-mute">モデル</th><th scope="col" class="py-1 pr-2 text-right text-th font-normal text-mute">件数</th><th scope="col" class="py-1 pr-2 text-right text-th font-normal text-mute">単価</th><th scope="col" class="py-1 text-right text-th font-normal text-mute">小計</th></tr>
 			</thead>
 			<tbody>
 				for _, l := range c.Lines {

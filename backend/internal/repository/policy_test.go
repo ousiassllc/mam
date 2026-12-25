@@ -29,7 +29,7 @@ func TestPolicyRepository_StoresTemplatePolicyLimitsAndBudget(t *testing.T) {
 	require.NoError(t, repo.SetProductionTemplate(ctx, id, domain.TemplateDrama))
 	require.NoError(t, repo.SetBudget(ctx, id, ptr(50.0), ptr(2.5)))
 	require.NoError(t, repo.SetQualityPolicy(ctx, id, domain.QualityMaxQuality,
-		&domain.PolicyLimits{MaxRetries: ptr(0), MaxGenerationSeconds: ptr(120), MinAcceptanceScore: ptr(90)}))
+		&domain.PolicyLimits{MaxRetries: ptr(0), MaxGenerationSeconds: ptr(7200), MinAcceptanceScore: ptr(90)}))
 
 	got, err = repo.Get(ctx, id)
 	require.NoError(t, err)
@@ -38,7 +38,7 @@ func TestPolicyRepository_StoresTemplatePolicyLimitsAndBudget(t *testing.T) {
 	assert.InDelta(t, 50, *got.ProjectBudgetCeiling, 1e-9)
 	assert.InDelta(t, 2.5, *got.ShotBudgetCeiling, 1e-9)
 	assert.Equal(t, 0, *got.Limits.MaxRetries, "an explicit 0 is stored as 0, not as unset")
-	assert.Equal(t, 120, *got.Limits.MaxGenerationSeconds)
+	assert.Equal(t, 7200, *got.Limits.MaxGenerationSeconds)
 	assert.Nil(t, got.Limits.MinAxisScore)
 
 	// Switching the policy without limits keeps the overrides; with limits it replaces them, clearing the nil ones.
@@ -71,7 +71,7 @@ func TestPolicyRepository_UnknownProjectIsNotFoundAndLimitsAreBoundedByTheSchema
 
 	assert.Error(t, repo.SetQualityPolicy(ctx, id, domain.QualityFast, &domain.PolicyLimits{MinAcceptanceScore: ptr(101)}))
 	assert.Error(t, repo.SetQualityPolicy(ctx, id, domain.QualityFast, &domain.PolicyLimits{MaxRetries: ptr(-1)}))
-	assert.Error(t, repo.SetQualityPolicy(ctx, id, domain.QualityFast, &domain.PolicyLimits{MaxGenerationSeconds: ptr(domain.MinGenerationSeconds - 1)}), "below the API minimum")
+	assert.Error(t, repo.SetQualityPolicy(ctx, id, domain.QualityFast, &domain.PolicyLimits{MaxGenerationSeconds: ptr(domain.MaxGenerationSecondsLimit + 1)}), "above the API maximum")
 	assert.Error(t, repo.SetProductionTemplate(ctx, id, "movie"))
 	got, _ := repo.Get(ctx, id)
 	assert.Equal(t, domain.QualityBalanced, got.Quality, "a rejected write changes nothing")

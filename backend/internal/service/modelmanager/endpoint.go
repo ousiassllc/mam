@@ -50,7 +50,7 @@ func (s *Service) syncEndpoint(ctx context.Context, url string) (changed bool, e
 			return false, nil
 		}
 		return true, s.Models.UpdateEndpoint(ctx, BundledEndpoint, localmodels.EndpointInput{
-			BaseURL: url, MaxConcurrency: ep.MaxConcurrency, TimeoutSeconds: ep.TimeoutSeconds,
+			BaseURL: url, MaxConcurrency: ep.MaxConcurrency, TimeoutSeconds: ep.TimeoutSeconds, UnresponsiveSeconds: ep.UnresponsiveSeconds,
 		})
 	}
 	return true, s.Models.CreateEndpoint(ctx, localmodels.EndpointInput{Name: BundledEndpoint, Kind: localcfg.KindComfyUI, BaseURL: url})

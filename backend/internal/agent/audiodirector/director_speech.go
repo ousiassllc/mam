@@ -19,19 +19,23 @@ type speaker struct {
 // speakerFor chooses who speaks the lines of the run and makes sure they can be spoken before anything is paid for: for ElevenLabs a stored
 // API key; for a local voice a usable reference voice for every speaker (never another voice for one without) and a server that runs.
 func (d *Director) speakerFor(ctx context.Context, in Input, lines []domain.VoiceLine) (speaker, error) {
-	switch in.VoiceProvider {
+	cloud, price, voice := d.Providers.Speech, d.Prices.TTS, in.VoiceProvider
+	if r, ok := d.Providers.Relays[voice]; ok {
+		cloud, price, voice = r, r.Price, ""
+	}
+	switch voice {
 	case "", localvoice.ElevenLabs:
-		if len(lines) > 0 && d.Providers.Speech == nil {
+		if len(lines) > 0 && cloud == nil {
 			return speaker{}, ErrNoAPIKey
 		}
 		// A missing key is known without a call: it is refused before the Planner's paid model call.
-		if kc, ok := d.Providers.Speech.(KeyChecker); ok && len(lines) > 0 {
+		if kc, ok := cloud.(KeyChecker); ok && len(lines) > 0 {
 			if err := kc.CheckKey(); err != nil {
 				return speaker{}, err
 			}
 		}
-		return speaker{domain.ModelElevenLabsTTS, d.Prices.TTS, func(ctx context.Context, l domain.VoiceLine) (Speech, error) {
-			return d.Providers.Speech.Synthesize(ctx, l)
+		return speaker{domain.ModelElevenLabsTTS, price, func(ctx context.Context, l domain.VoiceLine) (Speech, error) {
+			return cloud.Synthesize(ctx, l)
 		}}, nil
 	case localvoice.Local, localvoice.Irodori:
 		local := map[localvoice.Provider]LocalSynthesizer{localvoice.Local: d.Providers.LocalSpeech, localvoice.Irodori: d.Providers.LocalIrodori}[in.VoiceProvider]

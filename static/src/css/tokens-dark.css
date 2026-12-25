@@ -58,6 +58,7 @@
     --warning: #c4b87a;
     --danger: #c49a9a;
     --info: #9aabbc;
+    --scrim: rgb(5 5 5 / 0.6);
   }
 }
 
@@ -115,4 +116,5 @@
   --warning: #c4b87a;
   --danger: #c49a9a;
   --info: #9aabbc;
+  --scrim: rgb(5 5 5 / 0.6);
 }

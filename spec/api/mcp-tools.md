@@ -17,7 +17,7 @@
 |--------|------|------|------|----------|
 | `get_server_info` | サーバーの名前・バージョン・待ち受けアドレス・登録ツール数。接続とトークンの確認用（サービスを使わない） | なし | `name`, `version`, `listen_addr`, `tool_count` | はい |
 | `list_projects` | Project の一覧（新しい順）。ホーム画面と同じ | なし | `projects[]`: `id`, `name`, `state`, `mode`, `confirmation_level`, `series_id`, `episode_number`, `created_at` | はい |
-| `get_job` | 長い操作の状態・進捗・結果・失敗理由 | `job_id` | `job_id`, `kind`, `target`, `state`（`queued` / `running` / `succeeded` / `failed` / `cancelled`）, `message`, `done`, `total`, `progress`, `result`, `error`, `failure`, `error_code`, `error_id`, `next_steps`, `project_id`, `started_at`, `finished_at`, `ended_at` | はい |
+| `get_job` | 長い操作の状態・進捗・結果・失敗理由 | `job_id` | `job_id`, `kind`, `target`, `state`（`queued` / `running` / `succeeded` / `failed` / `cancelled`）, `message`, `done`, `total`, `progress`, `activity`（動いているモデル呼び出し: `source`・`state`・`elapsed_seconds`・`since_change_seconds`・`checked_seconds_ago`・`stall_in_seconds`。ローカル ComfyUI と外部 API の両方）, `result`, `error`, `failure`, `error_code`, `error_id`, `next_steps`, `project_id`, `started_at`, `finished_at`, `ended_at` | はい |
 | `get_app_logs` | Nefos Video のアプリログ（`mam.log` とローテーション済みの世代。圧縮されたものも）を新しい順に返す。`internal` エラーの原因はここだけにある。API キー・トークンなどの秘密は返さない（既知の形とキーストアの値を `[redacted]` にしてから絞り込む） | すべて省略可: `level`（`debug` / `info` / `warn` / `error`。省略は `info`）, `since`・`until`（RFC 3339。`until` は含まない）, `keyword`（メッセージ・属性名・属性値。大文字小文字を区別しない）, `attrs`（属性の絞り込み。キーと値の組がすべて一致した行。`project_id`・`shot_id`・`take_id`・`job_id`・`error_id` など。グループの属性は `a.b`。10 個まで）, `limit`（既定 100、上限 500） | `entries[]`: `time`, `level`, `msg`, `attrs`; `truncated`（件数かサイズ（約 200 KB）の上限で、まだ古い行がある）, `next_until`（`truncated` のとき、続きを読む `until`） | はい |
 | `list_jobs` | 長い操作（ジョブ）の履歴を新しく始まった順に返す（再起動後も残る。30 日・10,000 件）。終わっていないものは一覧の前に状態を確かめ直す（終わりが見える）。`result` は含めない（`get_job` で取る） | すべて省略可: `kind`, `state`（`queued` / `running` / `succeeded` / `failed` / `cancelled`）, `error_code`（`validation` / `not_found` / `conflict` / `locked` / `forbidden` / `budget_exceeded` / `rate_limited` / `unavailable` / `upstream` / `internal`）, `project_id`, `since`・`until`（開始時刻。RFC 3339。`until` は含まない）, `limit`（既定 50、上限 200）, `cursor`（前のページの `next_cursor`） | `jobs[]`: `job_id`, `kind`, `target`, `project_id`, `state`, `message`, `done`, `total`, `error`, `error_code`, `error_id`, `next_steps`, `started_at`, `finished_at`, `ended_at`; `next_cursor`（次のページがあるときだけ） | はい |
 | `list_credentials` | 外部モデルの API キーの登録状況（`openrouter`・`fal`・`replicate`〔動画モデルの API プロバイダーのキー。#1136〕を含む）。キーの値は返さない | なし | `credentials[]`: `provider`, `label`, `configured`, `last_chars`（末尾 4 文字まで。短いキーは空） | はい |
@@ -98,6 +98,7 @@ curl -OJ 'http://100.101.102.103:8788/mcp-files/<ticket>'
 | World State・Reference Library・Branch・バージョン・Series・メモ | [mcp-tools-world-notes.md](mcp-tools-world-notes.md)（対応表: [mcp-tools-world-notes-coverage.md](mcp-tools-world-notes-coverage.md)） |
 | Project 設定・Brand・原価・制作指標・全体設定（LLM・モデル・動画モデルの API プロバイダー・音声・口パクのプロバイダー・更新） | [mcp-tools-settings-policy.md](mcp-tools-settings-policy.md) |
 | ローカル・代替モデル（ComfyUI・OpenAI 互換の接続先とモデル） | [mcp-tools-local-models.md](mcp-tools-local-models.md) |
+| 複数案（提案・比較・生成・見積もりの確認・提出セット） | [mcp-tools-variants.md](mcp-tools-variants.md) |
 | ComfyUI ワークフロー（保存・取り込み・実行・Shot への固定） | [mcp-tools-workflows.md](mcp-tools-workflows.md) |
 | ChatGPT でログイン（ログイン・ログアウト・状態・画像生成の ON/OFF） | [mcp-tools-chatgpt.md](mcp-tools-chatgpt.md) |
 | モデルマネージャー（ComfyUI エンジン・ローカルモデルのカタログと導入・ライセンスの同意） | [mcp-tools-model-manager.md](mcp-tools-model-manager.md) |
@@ -137,3 +138,5 @@ MCP ツールの対象外: MCP サーバー自身の設定（待ち受け先の�
 | 1.23 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.24 | 2026-11-15 | 「アップロードの用途」の表の下に、単発生成の用途 `gentest_reference`・`gentest_audio`（Wan 2.2 S2V の音声ファイル。WAV・MP3・50 MiB）の置き場を足した | Issue #1153（関連: #1014・PR #1152） |
 | 1.25 | 2026-11-16 | `gentest_audio` の形式を WAV・MP3・FLAC・OGG・M4A に広げた。`get_asset_download_url` の対象に Project の音声アセットを足した | Issue #1153 |
+| 1.26 | 2026-12-24 | `get_job` に `activity`（経過時間と、生成が進んでいるか）を足した | Issue #1301 |
+| 1.27 | 2026-12-24 | 「ドメイン別」に [mcp-tools-variants.md](mcp-tools-variants.md)（複数案）を足した | Issue #1302 |

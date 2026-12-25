@@ -76,6 +76,9 @@ type Queue struct {
 	handlers map[domain.JobKind]registration
 	onChange func(jobID string)
 	started  bool
+	// claimMu makes claiming and cancelling exclusive (cancel.go); running are the claimed jobs.
+	claimMu sync.Mutex
+	running map[string]*execution
 
 	wake   chan struct{}
 	cancel context.CancelFunc
@@ -102,6 +105,7 @@ func New(repo *repository.JobRepository, opts Options) *Queue {
 		claim:        repo.ClaimNext,
 		claimBackoff: claimBackoffMin,
 		handlers:     make(map[domain.JobKind]registration),
+		running:      make(map[string]*execution),
 		wake:         make(chan struct{}, 1),
 	}
 }
@@ -158,7 +162,11 @@ func (q *Queue) Start(ctx context.Context) {
 		return
 	}
 	q.started = true
-	ctx, q.cancel = context.WithCancel(ctx)
+	// Stop and the end of the app's context both end the workers with ErrStopped, so that a handler can tell a shutdown apart.
+	parent := ctx
+	ctx, cancel := context.WithCancelCause(context.WithoutCancel(parent))
+	stopAfter := context.AfterFunc(parent, func() { cancel(ErrStopped) })
+	q.cancel = func() { stopAfter(); cancel(ErrStopped) }
 	q.mu.Unlock()
 
 	for range q.workers {
@@ -190,14 +198,15 @@ func (q *Queue) signal() {
 func (q *Queue) work(ctx context.Context) {
 	backoff := time.Duration(0)
 	for {
-		job, err := q.claim(ctx)
+		job, e, err := q.claimNext(ctx)
 		switch {
 		case err == nil:
 			backoff = 0
 			// Another worker may also have a job waiting: pass the wake-up on.
 			q.signal()
 			q.changed(job.ID)
-			q.run(ctx, job)
+			q.run(ctx, e, job)
+			q.finish(job.ID, e)
 			q.changed(job.ID)
 			continue
 		case errors.Is(err, repository.ErrNotFound):
@@ -227,7 +236,7 @@ func (q *Queue) work(ctx context.Context) {
 	}
 }
 
-func (q *Queue) run(ctx context.Context, job domain.Job) {
+func (q *Queue) run(ctx context.Context, e *execution, job domain.Job) {
 	// Status updates must survive shutdown so that no job stays "running" needlessly.
 	settle := context.WithoutCancel(ctx)
 
@@ -239,12 +248,14 @@ func (q *Queue) run(ctx context.Context, job domain.Job) {
 		return
 	}
 
-	err := q.invoke(ctx, reg.handle, job)
+	err := q.invoke(e.ctx, reg.handle, job)
 	switch {
 	case err == nil:
 		if err := q.repo.MarkSucceeded(settle, job.ID); err != nil {
 			q.logger.Error("mark job succeeded failed", "job_id", job.ID, "err", err)
 		}
+	case errors.Is(context.Cause(e.ctx), ErrCancelled):
+		q.fail(settle, job, CancelledReason)
 	case ctx.Err() != nil:
 		// Shutting down: whatever the handler returned, it was cut short. A killed subprocess
 		// (ffprobe: "signal: killed") does not wrap the context's error, yet is an interruption too.

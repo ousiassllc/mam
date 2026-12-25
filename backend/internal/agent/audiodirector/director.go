@@ -158,7 +158,7 @@ func (d *Director) produce(ctx context.Context, in Input, rel string) (domain.Au
 	for _, sc := range in.Scenes {
 		for _, entry := range sc.Lines {
 			if line, ok := domain.ParseVoiceLine(entry); ok {
-				if line.Kind == domain.VoiceDialogue && !in.VoiceProvider.IsLocal() {
+				if line.Kind == domain.VoiceDialogue && in.VoiceProvider.UsesClones() {
 					line.VoiceID = in.Voices[line.Speaker]
 				}
 				sceneOfLine[len(lines)] = sc

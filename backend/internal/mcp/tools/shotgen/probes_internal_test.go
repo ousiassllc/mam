@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
@@ -133,4 +134,15 @@ func TestRepairProbe_FailuresAndEditLevelRepairAreToldAsBefore(t *testing.T) {
 			assert.Equal(t, tc.want, p.State, p.Error)
 		})
 	}
+}
+
+func TestReferencePackProbe_TellsTheRunningModelCall(t *testing.T) {
+	entry := liveness.Start("pack-shot", liveness.SourceComfyUI, time.Hour, nil)
+	defer entry.End()
+
+	p, err := referencePackProbe(&fakeShot{state: domain.ShotGenerating})(context.Background(), mcpkit.JobInfo{Target: "pack-shot"})
+
+	require.NoError(t, err)
+	require.NotNil(t, p.Activity)
+	assert.Equal(t, liveness.SourceComfyUI, p.Activity.Source)
 }

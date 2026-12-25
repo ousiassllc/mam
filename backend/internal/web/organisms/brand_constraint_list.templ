@@ -81,7 +81,7 @@ templ brandConstraintForm(d BrandConstraintListData, oob bool) {
 	>
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			<div>
-				<label for="brand-type" class="mb-1 block text-sm">種類</label>
+				<label for="brand-type" class="mb-1 block text-xs text-mute">種類</label>
 				@atoms.Select(atoms.FieldLg, "w-full", templ.Attributes{
 					"id":   "brand-type",
 					"name": "type",
@@ -95,7 +95,7 @@ templ brandConstraintForm(d BrandConstraintListData, oob bool) {
 				}
 			</div>
 			<div>
-				<label for="brand-level" class="mb-1 block text-sm">強制レベル</label>
+				<label for="brand-level" class="mb-1 block text-xs text-mute">強制レベル</label>
 				@atoms.Select(atoms.FieldLg, "w-full", templ.Attributes{
 					"id":   "brand-level",
 					"name": "level",
@@ -110,7 +110,7 @@ templ brandConstraintForm(d BrandConstraintListData, oob bool) {
 			</div>
 		</div>
 		<div>
-			<label for="brand-text" class="mb-1 block text-sm">内容</label>
+			<label for="brand-text" class="mb-1 block text-xs text-mute">内容</label>
 			@atoms.Textarea(atoms.FieldLg, "w-full", templ.Attributes{
 				"id":        "brand-text",
 				"name":      "text",

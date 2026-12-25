@@ -109,7 +109,7 @@ func Page(d Data, e Endpoint) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = endpointCard(d.Pinned, d.PinnedNote, e, cardPage, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = endpointCard(d.Pinned, e, cardPage, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -117,7 +117,7 @@ func Page(d Data, e Endpoint) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = atoms.Button(atoms.TonePrimary, "モデルを追加", guard(d.Pinned, d.PinnedNote, templ.Attributes{
+		templ_7745c5c3_Err = atoms.Button(atoms.TonePrimary, "モデルを追加", guard(d.Pinned, templ.Attributes{
 			"type":      "button",
 			"hx-get":    paths.LocalEndpoint(e.Name, "models", "new"),
 			"hx-target": "#" + EditorID,
@@ -163,7 +163,7 @@ func Page(d Data, e Endpoint) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ModelRows(d.Pinned, d.PinnedNote, e).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ModelRows(d.Pinned, e).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -183,7 +183,7 @@ func Page(d Data, e Endpoint) templ.Component {
 
 // ModelRows are the rows of the table, which is what a delete swaps into it (the swap target stays in the page, so that the
 // focus can be put back); with no model it is the row that says so. A row is read as one only when it comes first in an answer.
-func ModelRows(pinned bool, note string, e Endpoint) templ.Component {
+func ModelRows(pinned bool, e Endpoint) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -201,7 +201,7 @@ func ModelRows(pinned bool, note string, e Endpoint) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		for _, m := range e.Models {
-			templ_7745c5c3_Err = modelRow(pinned, note, e.Name, m, false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = modelRow(pinned, e.Name, m, false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -254,7 +254,7 @@ func emptyRow() templ.Component {
 	})
 }
 
-func modelRow(pinned bool, note, endpoint string, m Model, oob bool) templ.Component {
+func modelRow(pinned bool, endpoint string, m Model, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -415,7 +415,7 @@ func modelRow(pinned bool, note, endpoint string, m Model, oob bool) templ.Compo
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, "編集", m.ID, guard(pinned, note, templ.Attributes{
+				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, "編集", m.ID, guard(pinned, templ.Attributes{
 					"type":      "button",
 					"hx-get":    paths.LocalEndpoint(endpoint, "models", m.Name, "edit"),
 					"hx-target": "#" + EditorID,
@@ -424,7 +424,7 @@ func modelRow(pinned bool, note, endpoint string, m Model, oob bool) templ.Compo
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneDanger, "削除", m.ID, guard(pinned, note, templ.Attributes{
+				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneDanger, "削除", m.ID, guard(pinned, templ.Attributes{
 					"type":       "button",
 					"hx-delete":  paths.LocalEndpoint(endpoint, "models", m.Name),
 					"hx-target":  "#" + ModelsTableID,
@@ -480,7 +480,7 @@ func ModelRowOOB(endpoint string, m Model) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = modelRow(false, "", endpoint, m, true).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = modelRow(false, endpoint, m, true).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -527,7 +527,7 @@ func ModelAppended(endpoint string, m Model) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = modelRow(false, "", endpoint, m, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = modelRow(false, endpoint, m, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

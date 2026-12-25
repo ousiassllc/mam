@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,7 +30,7 @@ import (
 // ErrShotBusy means the Shot is already being generated (409, no double execution).
 var ErrShotBusy = errors.New("generation: the shot is already being generated")
 
-// ErrGenerationTimeLimit means a Take took longer than the Max generation time of the Quality/Cost Policy.
+// ErrGenerationTimeLimit means a Take reached the ceiling (Max generation time) of the Quality/Cost Policy.
 var ErrGenerationTimeLimit = errors.New("generation: the generation time limit was exceeded")
 
 // Stage is what a Shot is doing, as shown by the progress notifications (WebSocket /ws/shots/:id).
@@ -264,7 +265,8 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 	default:
 		done, err = o.generate(ctx, ref, p.Instruction, p.Preserve, p.Spec, p.NoteRefs)
 	}
-	released = true // fail and the success path give the Shot back themselves, before they tell the user
+	released = true              // fail and the success path give the Shot back themselves, before they tell the user
+	err = cmp.Or(err, ctx.Err()) // cancelled or shut down after a Take was made: the run is not done, and the Takes stay
 	if err != nil {
 		return o.fail(ctx, ref, p.Action, err)
 	}

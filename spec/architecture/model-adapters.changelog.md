@@ -116,10 +116,12 @@
 | 1.109 | 2026-11-19 | §10.1: ONNX Runtime の DLL の取得元を、公式の NuGet パッケージ Microsoft.ML.OnnxRuntime 1.23.2（nuget.org）に改め、固定する SHA-256 をパッケージのものにした（DLL の SHA-256・ライセンス文は同じ）。ポータブル版の手順・`face_runtime_missing` の文言・macOS / Linux の取得先も NuGet に合わせた | Issue #1173: GitHub Releases の `onnxruntime-win-x64-1.23.2.zip` が 404 になり、windows の CI ジョブと自動 Release が止まったため |
 | 1.110 | 2026-11-15 | §3.1 の候補の条件に、音声ファイルを必須とするワークフロー（Wan 2.2 S2V 14B）は自動で選ばないことを足し、§4 に `VideoRequest.Audio`・`VideoCapabilities.AudioInput`・`direct` の拒否・ComfyUI への送り方（`.wav` / `.mp3`）を足した（音声を渡せるのは単発生成だけ） | Issue #1153 |
 | 1.111 | 2026-11-16 | §3.1 に「音声つきの Shot」を足した（`shot.shot_spec.audio` を持つ Shot は音声を取るモデルだけへ回り〔理由「音声を使えない」〕、Keyframe を参照画像として渡し、長さは音声の長さ。候補条件の入力の文言を更新）。§4 に `VideoCapabilities.AudioLength`・`audiolength.Apply`・`direct.Video` が音声の長さを読むこと・`modeladapter.Prepare` が `VideoJob.Audio` を渡す（`videocaps.CheckAudio`）ことを足し、音声の拡張子を `.wav`・`.mp3`・`.flac`・`.ogg`・`.m4a` に広げた。model-adapters-m3.md §13.1: 音声つきの Shot では Multi-model routing を使わない | Issue #1153 |
-| 1.112 | 2026-12-25 | Reference Pack の画像生成に `Options.Refs` を渡すことと、支給写真の扱いを追記 | Issue #1308 |
-| 1.113 | 2026-12-25 | §9.3 に、すべての生成プロンプトへ付ける文字と余白の制約を追記 | Issue #1310 |
-| 1.114 | 2026-12-25 | §3.1 の失敗の通知の Shot の表記を「Shot N」から「Scene X · Shot Y」にした | Issue #1314 |
-| 1.115 | 2026-12-25 | Reference Pack の Product を形状・尺度シートとロゴ・文字ディテールシートの 2 枚にした（`references[].sheet`・生成順）。動画モデルへの参照の優先順は形状・尺度、ディテールの順 | Issue #1304 |
-| 1.116 | 2026-12-25 | §3.1: Last Frame を必須とするワークフローは終了フレームのある Shot で使う。model-adapters-m3.md の fit に Last Frame を足した | Issue #1303 |
-| 1.117 | 2026-12-25 | §4.6（判断モデルのロール・プロバイダー・呼び出し形式）を追加し、§11 に `repair_router` と Reference Rebuild を追記 | 参照の品質ゲート・支給画像の仕分け・Repair の前段選別のモデルを選べるようにするため（Issue #1309） |
-| 1.118 | 2026-12-25 | Generation Orchestrator: 代替モデルが今使えないときは、最長クリップの入れ替えをしない | Issue #1313: 使えない代替の尺が上限になり、Shot が分割されなかった |
+| 1.112 | 2026-12-24 | `model-adapters-m3.md` に §14.13（中継プロバイダー fal.ai・Replicate・OpenRouter 経由の ElevenLabs TTS。対象の決定・単価・出典、キーの流用、非対応）を足し、§14.1・§14.10 の表に反映した | Issue #1297 |
+| 1.113 | 2026-12-24 | §9.3 に、生成の打ち切りを経過時間ではなく応答・状態の変化で判断する規則と、ベンダーへ取り消しを送らない決定を追加 | Issue #1301 |
+| 1.114 | 2026-12-25 | Reference Pack の画像生成に `Options.Refs` を渡すことと、支給写真の扱いを追記 | Issue #1308 |
+| 1.115 | 2026-12-25 | §9.3 に、すべての生成プロンプトへ付ける文字と余白の制約を追記 | Issue #1310 |
+| 1.116 | 2026-12-25 | §3.1 の失敗の通知の Shot の表記を「Shot N」から「Scene X · Shot Y」にした | Issue #1314 |
+| 1.117 | 2026-12-25 | Reference Pack の Product を形状・尺度シートとロゴ・文字ディテールシートの 2 枚にした（`references[].sheet`・生成順）。動画モデルへの参照の優先順は形状・尺度、ディテールの順 | Issue #1304 |
+| 1.118 | 2026-12-25 | §3.1: Last Frame を必須とするワークフローは終了フレームのある Shot で使う。model-adapters-m3.md の fit に Last Frame を足した | Issue #1303 |
+| 1.119 | 2026-12-25 | §4.6（判断モデルのロール・プロバイダー・呼び出し形式）を追加し、§11 に `repair_router` と Reference Rebuild を追記 | 参照の品質ゲート・支給画像の仕分け・Repair の前段選別のモデルを選べるようにするため（Issue #1309） |
+| 1.120 | 2026-12-25 | Generation Orchestrator: 代替モデルが今使えないときは、最長クリップの入れ替えをしない | Issue #1313: 使えない代替の尺が上限になり、Shot が分割されなかった |

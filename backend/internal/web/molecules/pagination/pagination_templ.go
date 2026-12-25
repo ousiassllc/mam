@@ -10,7 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 const (
-	linkClass    = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border px-2 py-1 text-sm text-ink transition-colors hover:bg-accent-soft focus-visible:focus-ring motion-reduce:transition-none"
+	linkClass    = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border px-2 py-1 text-sm text-ink transition-colors hover:bg-accent-soft focus-visible:focus-ring focus-thick motion-reduce:transition-none"
 	currentClass = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-md bg-accent px-2 py-1 text-sm text-bone"
 	offClass     = "inline-flex min-h-9 items-center justify-center rounded-md border border-border px-2 py-1 text-sm text-mute opacity-40"
 )
@@ -76,7 +76,7 @@ func Nav(p Props) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p><ul class=\"flex flex-wrap items-center gap-1\"><li>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p><ul class=\"flex flex-wrap items-center gap-2\"><li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

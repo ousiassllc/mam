@@ -24,8 +24,8 @@ templ Section(d Data) {
 			<form class="flex flex-col gap-4" hx-put={ paths.AudioSettings() } hx-target={ "#" + PanelID } hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" data-testid="audio-form">
 				@choice(d.Voice)
 				@choice(d.LipSync)
-				<label class="flex items-start gap-2 text-sm" data-testid="audio-fallback">
-					@atoms.Choice("mt-1", templ.Attributes{"type": "checkbox", "name": FieldFallback, "value": "1", "checked": d.Fallback, "data-testid": "audio-fallback-input"})
+				<label class="flex items-start gap-2 text-sm text-ink" data-testid="audio-fallback">
+					@atoms.Switch("", templ.Attributes{"name": FieldFallback, "value": "1", "checked": d.Fallback, "data-testid": "audio-fallback-input"})
 					<span>
 						ローカルが使えないときは、クラウドに切り替える（API 費用が出ます）
 						<span class="block text-sm text-ink">実行を始める前の検査で、ローカルが使えない（この PC で動かせない・導入されていない・重みが無い・参照音声が無い話者がいる）と分かったときだけ、その実行の全体をクラウドで作ります。実行の途中で切り替えることはなく、切り替えたときはチャットに書きます。オフのときは、理由を出して止まります（クラウドの費用は出ません）。</span>
@@ -45,6 +45,9 @@ templ choice(p Provider) {
 	@molecules.SettingsSectionH3(p.Title, p.Description) {
 		<ul role="list" class="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid={ "audio-" + p.Field }>
 			@cloudCard(p)
+			for _, r := range p.Relays {
+				@relayCard(p, r)
+			}
 			if p.Local != nil {
 				@localCard(p)
 			}

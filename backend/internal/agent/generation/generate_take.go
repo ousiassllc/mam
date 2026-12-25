@@ -107,8 +107,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 		return "", ErrBudgetExceeded
 	}
 	defer release() // also when the generation fails or the cost was written by recordPaid below
-	// The limit counts model time: the Adapter starts it when a vendor slot is held, not while the
-	// Take waits for other generations to free one.
+	// The ceiling (0: none) counts model time, not the wait for a vendor slot.
 	job.MaxTime = limit
 	lineage.AudioAssetID = shotaudio.ID(ref.Shot.ShotSpec) // the sound the clip is made from (empty without audio) is part of what makes the Take reproducible (F-27)
 	start := time.Now()
