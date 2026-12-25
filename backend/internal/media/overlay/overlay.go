@@ -32,21 +32,30 @@ const (
 // when it has none. The texts go through files in dir and are not expanded (expansion=none), so
 // that no character of them (a % or a quote) needs escaping or is taken for markup.
 func Filters(dir string, i int, caption string, texts []textel.Element, w, h int) (string, error) {
+	return filters(dir, i, Text{Caption: caption, Elements: texts}, w, h)
+}
+
+// filters is Filters with the entrance of the caption and the layout of an end card of t.
+func filters(dir string, i int, t Text, w, h int) (string, error) {
 	var out strings.Builder
-	floor := h
-	if text := strings.TrimSpace(caption); text != "" {
-		size, wrapped := layoutCaption(text, w, h)
+	size, wrapped, floor := captionLayout(t.Caption, w, h)
+	if wrapped != "" {
 		filter, err := drawtext(filepath.Join(dir, fmt.Sprintf("caption-%d.txt", i)), wrapped, wrapped)
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:line_spacing=%d:x=(w-text_w)/2:y=h-text_h-%d",
-			filter, size, textStyle, size/4, size/6, h/12)
-		floor = captionTop(size, wrapped, h)
+		slide := captionSlide(t.CaptionAnimation, w, h)
+		for _, m := range animate(captionElement(t.CaptionAnimation), size) {
+			y := fmt.Sprintf("h-text_h-%d", h/12)
+			if drop := m.drop(slide); drop != "" {
+				y = "'" + y + drop + "'"
+			}
+			fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:line_spacing=%d:x=(w-text_w)/2:y=%s%s",
+				filter, m.size, textStyle, size/4, size/6, y, m.options())
+		}
 	}
-	blocks, _ := textel.Layout(texts, w, h, floor)
 	safe := textel.SafeArea(w, h)
-	for n, b := range blocks {
+	for n, b := range blocks(t, w, h, floor) {
 		for l, line := range b.Lines {
 			filter, err := drawtext(filepath.Join(dir, fmt.Sprintf("text-%d-%d-%d.txt", i, n, l)), line.Text, b.Element.Text)
 			if err != nil {
@@ -62,9 +71,13 @@ func Filters(dir string, i int, caption string, texts []textel.Element, w, h int
 				x = fmt.Sprintf("(%d-text_w)/2", safe.Left+safe.Right)
 			}
 			// y is measured from the baseline, so that lines of different glyphs sit alike.
-			for _, m := range animate(b, line.Baseline) {
+			for _, m := range animate(b.Element, b.Size) {
+				y := fmt.Sprintf("%d-ascent", line.Baseline)
+				if drop := m.drop(b.Slide); drop != "" {
+					y = fmt.Sprintf("'%d%s-ascent'", line.Baseline, drop)
+				}
 				fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:x=%s:y=%s%s",
-					filter, m.size, roleStyle(b.Element.Role, b.Size), b.Pad, x, m.y, m.options)
+					filter, m.size, roleStyle(b.Element.Role, b.Size), b.Pad, x, y, m.options())
 			}
 		}
 	}
@@ -88,17 +101,6 @@ func drawtext(file, text, whole string) (string, error) {
 // to Fontconfig).
 func FontOption(goos, windir, text string) (string, error) {
 	return fontOption(goos, windir, text, fileExists)
-}
-
-// enableWhile limits the filter to the time of the element ("" for the whole cut).
-func enableWhile(e textel.Element) string {
-	switch {
-	case e.Duration > 0:
-		return fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", e.Start, e.Start+e.Duration)
-	case e.Start > 0:
-		return fmt.Sprintf(":enable='gte(t,%.3f)'", e.Start)
-	}
-	return ""
 }
 
 // ErrNoFont reports a Windows without any of the fonts the texts are drawn with.
@@ -131,10 +133,7 @@ func fontOption(goos, windir, text string, exists func(string) bool) (string, er
 	var files []string
 	switch {
 	case goos == "windows":
-		if windir == "" {
-			windir = `C:\Windows`
-		}
-		dir := path.Join(strings.ReplaceAll(windir, `\`, "/"), "Fonts")
+		dir := windowsFontDir(windir)
 		for _, name := range windowsFonts {
 			files = append(files, path.Join(dir, name))
 		}
@@ -152,6 +151,14 @@ func fontOption(goos, windir, text string, exists func(string) bool) (string, er
 		return "", fmt.Errorf("%w（%s のいずれかが必要です）", ErrNoFont, strings.Join(files, " / "))
 	}
 	return "", nil
+}
+
+// windowsFontDir is the folder of the fonts of the Windows in windir.
+func windowsFontDir(windir string) string {
+	if windir == "" {
+		windir = `C:\Windows`
+	}
+	return path.Join(strings.ReplaceAll(windir, `\`, "/"), "Fonts")
 }
 
 func isCJK(r rune) bool {
@@ -193,11 +200,7 @@ func captionTop(size int, wrapped string, h int) int {
 // Fits reports whether Filters draws the text elements of a cut with this caption inside the safe area of a w x h
 // picture, none over another.
 func Fits(caption string, texts []textel.Element, w, h int) bool {
-	floor := h
-	if text := strings.TrimSpace(caption); text != "" {
-		size, wrapped := layoutCaption(text, w, h)
-		floor = captionTop(size, wrapped, h)
-	}
+	_, _, floor := captionLayout(caption, w, h)
 	_, fits := textel.Layout(texts, w, h, floor)
 	return fits
 }

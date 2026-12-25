@@ -71,18 +71,24 @@ func Layout(elements []Element, w, h, floor int) (blocks []Block, fits bool) {
 	safe := SafeArea(w, h)
 	floor = min(floor, safe.Bottom)
 	for scale := 1.0; ; scale *= shrinkStep {
-		smallest := true
-		blocks = make([]Block, len(elements))
-		for i, e := range elements {
-			size := max(int(float64(min(w, h)/metrics[e.Role].sizeDivisor)*scale), minSize)
-			smallest = smallest && size == minSize
-			blocks[i] = block(e, size, safe.Right-safe.Left, min(w, h))
-		}
-		place(blocks, safe, floor)
+		blocks, smallest := layoutAt(elements, w, h, safe, floor, scale)
 		if fits = inside(blocks, safe.Top, floor); fits || smallest {
 			return blocks, fits
 		}
 	}
+}
+
+// layoutAt places the elements drawn at scale times their size; smallest reports that none can be drawn smaller.
+func layoutAt(elements []Element, w, h int, safe Box, floor int, scale float64) (blocks []Block, smallest bool) {
+	smallest = true
+	blocks = make([]Block, len(elements))
+	for i, e := range elements {
+		size := max(int(float64(min(w, h)/metrics[e.Role].sizeDivisor)*scale), minSize)
+		smallest = smallest && size == minSize
+		blocks[i] = block(e, size, safe.Right-safe.Left, min(w, h))
+	}
+	place(blocks, safe, floor)
+	return blocks, smallest
 }
 
 // block wraps the lines of the element to width pixels of a picture of shorter side short. Baselines are relative to

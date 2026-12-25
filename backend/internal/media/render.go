@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"os"
 	"strings"
@@ -52,6 +53,11 @@ type Cut struct {
 	RichText bool
 	// CaptionAnimation is how the caption enters ("" at once).
 	CaptionAnimation textel.Animation
+}
+
+// text is what is written over the cut.
+func (c Cut) text() overlay.Text {
+	return overlay.Text{Caption: c.Caption, Elements: c.Texts, CaptionAnimation: c.CaptionAnimation, Rich: c.RichText, EndCard: c.EndCard}
 }
 
 // Length is the duration of the cut in seconds.
@@ -119,7 +125,7 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}
-		texts, err := overlay.Cut(work, i, overlay.Text{Caption: c.Caption, Elements: c.Texts, CaptionAnimation: c.CaptionAnimation, Rich: c.RichText, EndCard: c.EndCard}, w, h, infos[0].FPS, c.Length())
+		texts, err := overlay.Cut(work, i, c.text(), w, h, infos[0].FPS, c.Length())
 		if err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
@@ -229,9 +235,14 @@ func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, over []string)
 	for i, c := range cuts {
 		// The move comes before the texts, which stay still.
 		move := c.Motion.Filter(c.Length(), infos[0].FPS)
+		// The picture of an end card keeps clear of its texts.
+		var area image.Rectangle
+		if c.EndCard {
+			area = overlay.PictureArea(c.text(), w, h)
+		}
 		parts = append(parts, fmt.Sprintf(
 			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,%s,setsar=1,format=yuv420p%s[v%d]",
-			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Frame(i, infos[i].Width, infos[i].Height, w, h, c.Crop, move, c.EndCard), over[i], i))
+			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Frame(i, infos[i].Width, infos[i].Height, w, h, c.Crop, move, area), over[i], i))
 		if audio {
 			parts = append(parts, fmt.Sprintf(
 				"[%d:a]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]",
