@@ -67,7 +67,7 @@ func (s *EditorService) cuts(ctx context.Context, tl domain.EditTimeline, lipSyn
 		if !ok {
 			return nil, conflict("クリップ %d の Take のファイルが見つかりません。編集し直してください", i+1)
 		}
-		cut := media.Cut{Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: transitionNames[c.Transition.Type], Overlap: c.Transition.Seconds, Caption: c.Caption}
+		cut := media.Cut{Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: transitionNames[c.Transition.Type], Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts}
 		if j := slices.IndexFunc(lipSync, func(l domain.LipSyncClip) bool { return l.ClipIndex == i+1 && l.TakeID == c.TakeID }); j >= 0 {
 			if !s.fileExists(lipSync[j].Path) {
 				return nil, conflict("クリップ %d の Lip Sync の映像ファイルが見つかりません。音声を作り直してください", i+1)

@@ -13,6 +13,8 @@ type RepairDecider string
 const (
 	DecidedByLLM  RepairDecider = "llm"
 	DecidedByRule RepairDecider = "rule"
+	// DecidedByRouter: the decision model of the role repair_router.
+	DecidedByRouter RepairDecider = "router"
 )
 
 // RepairInstructions is the decision kept in repair_action.instructions.
@@ -53,6 +55,8 @@ func (a RepairAction) Label() string {
 		return "Different Model"
 	case RepairReferenceReinforce:
 		return "Reference Reinforcement"
+	case RepairReferenceRebuild:
+		return "参照の作り直し"
 	case RepairEditLevel:
 		return "Edit-Level Repair"
 	}

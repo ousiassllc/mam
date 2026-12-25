@@ -55,3 +55,34 @@ func TestRepository_CreateChildCopiesTheWorldStateValuesAndLocks(t *testing.T) {
 	assert.Equal(t, 2, locks, "the Shot's LOCK has no Shot to go to")
 	assert.Equal(t, 2, remapped)
 }
+
+func TestRepository_CreateChildCopiesTheGenerationAndJudgeSettings(t *testing.T) {
+	db, ctx := testdb.Open(t), context.Background()
+	projects, repo := repository.NewProjectRepository(db), variantrepo.New(db)
+	source := domain.NewID()
+	require.NoError(t, projects.Create(ctx, repository.NewProject{Project: domain.Project{
+		ID: source, State: domain.StateDraft, Mode: domain.ModeAuto, ConfirmationLevel: domain.ConfirmKeyCheck,
+		ProductionTemplate: domain.TemplateDrama, QualityPolicy: domain.QualityFast,
+	}, Brief: domain.Brief{Subject: "猫"}}))
+	require.NoError(t, db.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		for _, q := range []string{
+			`UPDATE project SET draft_generation = 1, supplied_photo_mode = 'arrange' WHERE id = ?`,
+			`INSERT INTO project_judge_feature (project_id, audio_judge, replan, repair_memory) VALUES (?, 1, 0, 1)`,
+		} {
+			if _, err := tx.ExecContext(ctx, q, source); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	set, err := repo.CreateSet(ctx, source, []variantrepo.Pattern{{Angle: "a", Hook: "h"}})
+	require.NoError(t, err)
+
+	child, err := repo.CreateChild(ctx, set.Variants[0].ID, "notice")
+	require.NoError(t, err)
+
+	var values string
+	require.NoError(t, db.Reader().QueryRow(`SELECT p.draft_generation || ',' || p.supplied_photo_mode || ',' || f.audio_judge || ',' || f.replan || ',' || f.repair_memory
+		FROM project p JOIN project_judge_feature f ON f.project_id = p.id WHERE p.id = ?`, child).Scan(&values))
+	assert.Equal(t, "1,arrange,1,0,1", values)
+}

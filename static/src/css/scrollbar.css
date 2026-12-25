@@ -1,7 +1,8 @@
 /*
  * The scrollbar of every scrolling area, vertical and horizontal (guide §10, B1-B6). No arrows, 8px, a transparent track and
  * corner, a round --mute thumb that gets darker (Light) or lighter (Dark) on hover (35%) and on drag (65%). The bars stay native:
- * nothing is hidden and nothing is drawn by script. Not the range slider (slider.css): its rules are another thing (B5).
+ * nothing is drawn by script. One exception to "always shown": the rail of the side menu (the end of this file). Not the
+ * range slider (slider.css): its rules are another thing (B5).
  *
  * Priority (B3): Chromium 121 and later ignore ::-webkit-scrollbar while scrollbar-width / scrollbar-color is not `auto`, so the
  * standard pair (thin + --mute: Firefox and others) is put back to `auto` inside @supports selector(::-webkit-scrollbar).
@@ -11,6 +12,19 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  /* The rail of the side menu at rest (see the end of this file), for the browsers without ::-webkit-scrollbar (Firefox). */
+  @supports not selector(::-webkit-scrollbar) {
+    nav[data-folded="true"] [data-scroll-reveal]:not([data-scrolling]) {
+      scrollbar-color: transparent transparent;
+    }
+
+    @media (width < 48rem) {
+      nav [data-scroll-reveal]:not([data-scrolling]) {
+        scrollbar-color: transparent transparent;
+      }
+    }
   }
 
   @supports selector(::-webkit-scrollbar) {
@@ -46,6 +60,37 @@
 
     *::-webkit-scrollbar-thumb:active {
       background: var(--scrollbar-thumb-active);
+    }
+
+    /* The rail of the side menu (folded, or a narrow window as max-md in nav.templ; #1315): the bar of its scrolling box
+       (data-scroll-reveal) keeps its room, but its thumb, 4px wide, shows only while the box is scrolled (data-scrolling;
+       components/scroll/scroll-reveal.ts) or the thumb is held. With forced colours none of this applies: the OS bar stays. */
+    nav[data-folded="true"] [data-scroll-reveal]::-webkit-scrollbar-thumb {
+      border-inline: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    nav[data-folded="true"] [data-scroll-reveal]:not([data-scrolling])::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+
+    nav[data-folded="true"] [data-scroll-reveal]::-webkit-scrollbar-thumb:active {
+      background-color: var(--scrollbar-thumb-active);
+    }
+
+    @media (width < 48rem) {
+      nav [data-scroll-reveal]::-webkit-scrollbar-thumb {
+        border-inline: 2px solid transparent;
+        background-clip: padding-box;
+      }
+
+      nav [data-scroll-reveal]:not([data-scrolling])::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
+
+      nav [data-scroll-reveal]::-webkit-scrollbar-thumb:active {
+        background-color: var(--scrollbar-thumb-active);
+      }
     }
   }
 }

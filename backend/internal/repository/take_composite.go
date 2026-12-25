@@ -36,7 +36,7 @@ func inheritLineage(params json.RawMessage, base string) (json.RawMessage, error
 	if err := json.Unmarshal(params, &to); err != nil {
 		return nil, fmt.Errorf("decode composite parameters: %w", err)
 	}
-	for _, key := range []string{"world_state_version", "references", "routing"} {
+	for _, key := range []string{"world_state_version", "references", "routing", "last_frame", "aspect_ratio"} {
 		if v, ok := from[key]; ok {
 			to[key] = v
 		}
@@ -89,4 +89,31 @@ func (r *TakeRepository) CreateComposite(ctx context.Context, nc NewComposite) (
 		return "", fmt.Errorf("create composite take: %w", err)
 	}
 	return takeID, nil
+}
+
+// MarkAIPick makes the Take the AI pick of its Shot (take.status = ai_pick). The AI pick of the
+// Shot before it goes back to candidate; a Take the user selected or rejected is left alone.
+// It returns ErrNotFound when the Take does not belong to the Shot.
+func (r *GenerationRepository) MarkAIPick(ctx context.Context, shotID, takeID string) error {
+	err := r.db.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE take SET status = ? WHERE status = ? AND prompt_version_id IN (SELECT id FROM prompt_version WHERE shot_id = ?)`,
+			domain.TakeCandidate, domain.TakeAIPick, shotID); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx,
+			`UPDATE take SET status = ? WHERE id = ? AND status IN (?, ?) AND prompt_version_id IN (SELECT id FROM prompt_version WHERE shot_id = ?)`,
+			domain.TakeAIPick, takeID, domain.TakeCandidate, domain.TakeAIPick, shotID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("mark ai pick: %w", err)
+	}
+	return nil
 }

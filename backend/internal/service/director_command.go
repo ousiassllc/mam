@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -154,4 +155,95 @@ func (s *DirectorService) commitMessages(ctx context.Context, projectID string, 
 	}
 	s.publishCreated(projectID, msgs)
 	return nil
+}
+
+// Fork makes count Branches at the Shot for a direction of the chat ("このカットから別展開を3つ作って")
+// and reports what happened, one line per Branch. directions are the developments the user named;
+// the AI proposes the rest (the NEXT candidates of Continue). With generation configured every
+// Branch gets its first Shot planned and generated (one the AI could propose no development for is
+// left to its own choice); without it the Branches are made empty. count is capped at domain.MaxBranchesPerRequest.
+func (s *BranchService) Fork(ctx context.Context, ref repository.ShotRef, typ domain.BranchPointType, count int, directions []string) ([]string, error) {
+	count = min(max(count, 1), domain.MaxBranchesPerRequest)
+	if !typ.Valid() {
+		typ = domain.BranchAtShot
+	}
+	directions = append([]string{}, directions[:min(len(directions), count)]...)
+	for i := range directions {
+		directions[i] = clipInstruction(directions[i]) // the chat's text is not a form field: cut, as the single-Shot commands do
+	}
+	if len(directions) < count && s.canContinue() {
+		// the Branches continue from the fork: the Shot proposed from is the last one at or before it, and
+		// later Shots of the series are not part of their story
+		in, err := s.continues.branchInput(ctx, ref, typ, ref.Scene.BranchID)
+		if err != nil {
+			return nil, err
+		}
+		proposal, err := s.continues.agent.Propose(ctx, in)
+		if err != nil {
+			return nil, aiError(err)
+		}
+		for _, c := range proposal.Candidates {
+			if len(directions) == count {
+				break
+			}
+			directions = append(directions, clipInstruction(c))
+		}
+	}
+	if s.canContinue() {
+		// the directions the AI proposed too: a forbidden one stops the request before the first Branch
+		if err := s.checkDirections(ctx, ref.ProjectID, directions...); err != nil {
+			return nil, err
+		}
+	}
+	var lines []string
+	for i := range count {
+		in := BranchInput{PointType: typ}
+		if i < len(directions) {
+			if s.canContinue() {
+				in.Direction = directions[i]
+			} else {
+				in.Name = domain.TruncateBranchName(directions[i]) // nothing can be generated: the direction only names the Branch (cut to length like a Direction)
+			}
+		}
+		d, err := s.create(ctx, ref.Shot.ID, in, s.canContinue())
+		if err != nil {
+			line, fatal := forkFailure(err)
+			if fatal != nil {
+				return lines, fatal
+			}
+			lines = append(lines, line)
+			continue
+		}
+		lines = append(lines, forkLine(d))
+	}
+	return lines, nil
+}
+
+// checkDirections returns ErrBrandViolation when a direction contains a forbidden expression of a
+// LOCK Brand constraint (spec §23: before anything is generated or made).
+func (s *BranchService) checkDirections(ctx context.Context, projectID string, directions ...string) error {
+	return checkBrandTexts(ctx, s.brands, projectID, directions...)
+}
+
+func forkLine(d BranchDetail) string {
+	line := fmt.Sprintf("Branch「%s」を %s から作成しました。", d.Branch.Name, d.Branch.PointText())
+	if d.Started {
+		return line + "最初の Shot の生成を始めました。"
+	}
+	return line
+}
+
+// forkFailure turns an error of one Branch into a line for the thread, or returns it as fatal when
+// the user cannot act on it.
+func forkFailure(err error) (string, error) {
+	var ai *AIError
+	switch {
+	case errors.As(err, &ai):
+		return ai.Reason, nil
+	case errors.Is(err, ErrBudgetExceeded):
+		return "予算上限を超えるため、Branch の最初の Shot は生成しませんでした（Branch は作成済みです）。", nil
+	case errors.Is(err, ErrBusy), errors.Is(err, ErrUnavailable):
+		return "Branch の最初の Shot を生成できませんでした（Branch は作成済みです）。", nil
+	}
+	return "", err
 }

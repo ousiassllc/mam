@@ -76,6 +76,7 @@ type ProjectPolicy struct {
 	// ProjectBudgetCeiling and ShotBudgetCeiling are in USD; nil means no ceiling.
 	ProjectBudgetCeiling, ShotBudgetCeiling *float64
 	Limits                                  PolicyLimits
+	Draft                                   bool // Takes are drafts at a low resolution, to be promoted (Issue #1305)
 }
 
 // Effective resolves the overrides against the defaults of the Quality Policy.

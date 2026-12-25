@@ -85,7 +85,7 @@
 | カードの中の入れ子の面（§4「カード」。#1266） | エラー・コマンドの `<pre>`（`modelmgr` のエンジン・ランタイムの失敗内容、FaceFusion の手順のコマンド）の地は `bg-bone`（カードの `--surface` と同色にしない）。Light は白のカードの上に bone、Dark は `--surface` の上に `--bone` | 〃 |
 | ボタン（O7） | `font-semibold`・`rounded-md`・無効は不透明度 .4（`disabled:opacity-40`・`disabled:cursor-not-allowed`。リンク型ボタン `LinkButton` / `LinkButtonFor`・Lit の行のボタン・`modelpick` の入力風のボタンも）・小は高さ 32（`min-h-8`）・標準は 40（`min-h-10`）。種類は主（`TonePrimary`）・サブ（`ToneNeutral`。透明＋ `border-border`）・ゴースト（`ToneGhost`）・危険（`ToneDanger`）。`<label>` でファイル選択を開くものなど、ボタンに見える `<button>` でない要素は `atoms.ButtonClass` / `SmallButtonClass` の class を使う |
 | アコーディオン（O8） | native の `<details>`。見出し `<summary>` は SemiBold・`text-sm text-ink`・フォーカスの輪の 1 つの class（`atoms.SummaryClass`）。`<summary>` は配置の class だけを足し、太さ・色は足さない（`a11y/texttest/typography_test` が、`<summary>` が `atoms.SummaryClass` を使うかを見る） |
-| スクロール領域（B1〜B6） | スクロールバーは `static/src/css/scrollbar.css` の 1 つの規則（幅・高さ 8px・矢印なし・丸い `--mute` のつまみ。強制カラー時は OS の標準）。スクロールする領域に、フォーカスできる要素が中に無い（読み取り専用・ボタンが出ない・文字だけ）ことがありうるときは、`tabindex="0"`・名前（`role="region"` と `aria-label`。ログは `role="log"`）・`focus-visible:focus-ring` を付ける。キーボードの ↑ ↓ PageUp PageDown Space Home End で動かせるようにするため（`SettingsTable` の囲み・`#chat-thread`・結果の比較表・Take の比較表・値の選択表・コマンドの `<pre>`） |
+| スクロール領域（B1〜B6） | スクロールバーは `static/src/css/scrollbar.css` の 1 つの規則（幅・高さ 8px・矢印なし・丸い `--mute` のつまみ。強制カラー時は OS の標準。例外はサイドメニューのたたんだレールだけで、つまみはスクロール中にだけ出る。[side-menu.md](side-menu.md) §2）。スクロールする領域に、フォーカスできる要素が中に無い（読み取り専用・ボタンが出ない・文字だけ）ことがありうるときは、`tabindex="0"`・名前（`role="region"` と `aria-label`。ログは `role="log"`）・`focus-visible:focus-ring` を付ける。キーボードの ↑ ↓ PageUp PageDown Space Home End で動かせるようにするため（`SettingsTable` の囲み・`#chat-thread`・結果の比較表・Take の比較表・値の選択表・コマンドの `<pre>`） |
 | 独自ウィジェット（Lit。P3） | `mam-timeline-editor`・`mam-take-comparator`・`mam-mask-paint` は共通ガイドに無い独自ウィジェットで、見た目・状態表示・操作・文言は案件ガイド [lit-widgets-guide.md](lit-widgets-guide.md) が決める（ボタン・入力・バッジ・通知・数値は上の表と同じ部品を使う） |
 
 ### 商用利用の可否（Issue #928）
@@ -340,6 +340,7 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 | 0.55 | 2026-12-24 | §1 に 13px の段（`text-th`。表の列の見出しだけ）を足し、列の見出しを 13px・Regular・`--mute` にした。トーストの 3 秒の持ち場所を書いた | #1222 |
 | 0.56 | 2026-12-24 | §1 にスイッチ（`atoms.Switch`。チェックボックスとの使い分け）・欄の名前（12px・`--mute`）・左の 2px の縦線（引用と現在地だけ。お知らせバナーから外す）・選択の色と ON の色の行を足した | #1220: スイッチ・選択の色・欄の名前・左の縦線の規定 |
 | 0.57 | 2026-12-24 | §1 のフォーカスの輪の太さを部品の種類で 3px / 2px にし、即時に出すこと（M1）と、予算のメーターを常に `--accent` の塗りにして上限の文を出すことを書いた | #1221 |
+| 0.58 | 2026-12-25 | §1 のスクロール領域の行に、例外（サイドメニューのたたんだレールは、つまみをスクロール中にだけ出す）を足した | #1315 |
 
 ## 8. オーナーへの確認事項と決定（2026-10-25: すべて推奨する既定で決定）
 

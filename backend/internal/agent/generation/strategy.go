@@ -13,6 +13,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
@@ -35,6 +36,8 @@ type Strategy struct {
 	Routing domain.RoutingDecision
 	// Models says whether the models are the assignment's or were chosen because they match the Shot (modelroute), and why; the Takes record it.
 	Models modelroute.Selected
+	// Mark is the stage of the Takes (Issue #1305): a draft, or the promotion of one.
+	Mark draft.Mark
 }
 
 // Decide chooses the strategy for a Shot of the given duration.

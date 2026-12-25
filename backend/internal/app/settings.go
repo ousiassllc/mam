@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"path/filepath"
 
+	"github.com/ousiassllc/mam/backend/internal/app/decisionwire"
+
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/app/restartwork"
 	"github.com/ousiassllc/mam/backend/internal/chatgpt"
@@ -31,6 +33,7 @@ func newSettings(cfg config.Config, services *service.Services, gpt *chatgpt.Ser
 	modelFile, modelPinned := cfg.ModelSettingsFile()
 	settings := settingsroutes.New(llmFile, llmPinned, modelFile, modelPinned)
 	settings.LocalModels = services.LocalModels
+	settings.Decisions = decisionwire.Settings(cfg.DataDir)
 	var pending *restartpending.Registry
 	var codexSvc *codex.Service
 	if gpt != nil {

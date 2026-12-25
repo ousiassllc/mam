@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Planner is the Prompt Planner Agent.
@@ -53,6 +54,8 @@ type Input struct {
 	// Notes are the production notes the Planner may use as context (spec/spec.md §9.4). The caller
 	// records their versions in prompt_version.note_refs.
 	Notes []domain.NoteView
+	// Memory is what past repairs of the Project came to (repairmemory.Text); "" when there is none.
+	Memory string
 }
 
 // strategyDirectives tell the Planner what a Prompt Candidate puts first. Every strategy keeps the
@@ -86,7 +89,8 @@ Return ONLY one JSON object with this shape (omit keys that do not apply):
 }
 
 Rules:
-- Write every value in English, even when the input is Japanese. Translate names of people, products and places into romaji or their English name; keep text that must appear on screen (a product label) exactly as given.
+- Write every value in English, even when the input is Japanese. Translate names of people, products and places into romaji or their English name.
+- Never ask the video model to draw text: captions, prices, calls to action, PR marks and other ad copy are laid over the video in editing, so write none of them into any value, quoted or not. "product.label" holds only the lettering physically printed on the product, as given and only when it is in Latin letters (the reference images reproduce any other).
 - "duration" is exactly the shot duration given in the input.
 - "acting" beats are in seconds from the start of the shot, in order, without gaps or overlaps, and end at the shot duration. Describe only what is visible: one action per beat.
 - "framing" is one of: extreme close-up, close-up, medium close-up, medium, medium wide, wide, extreme wide.
@@ -105,6 +109,7 @@ func (p *Planner) Plan(ctx context.Context, in Input) (domain.ShotSpec, error) {
 		return domain.ShotSpec{}, fmt.Errorf("prompt planner: %w", err)
 	}
 	spec.Duration = domain.FormatDuration(in.Shot.Duration)
+	stripOnScreenText(&spec, onScreenTexts(in))
 	if in.Current != nil {
 		spec = domain.PreserveParts(spec, *in.Current, in.Fixed)
 	}
@@ -154,6 +159,9 @@ func userPrompt(in Input) string {
 	if in.Current != nil && len(in.Manual) > 0 {
 		b.WriteString("\n## Parts the user specified himself (keep them unless the instruction explicitly changes them)\n" + partNames(in.Manual) + "\n")
 	}
+	if texts := in.Brief.RequiredTexts; len(texts) > 0 {
+		b.WriteString("\n## Texts laid over the video in editing (never write them into the spec)\n" + textel.FormatRequired(texts) + "\n")
+	}
 	if section := in.Brand.PromptSection(); section != "" {
 		b.WriteString("\n## Brand / Safety constraints (the spec MUST follow every LOCKED one; follow ADVISORY ones where possible)\n" + section)
 	}
@@ -162,6 +170,9 @@ func userPrompt(in Input) string {
 		for _, r := range in.References {
 			fmt.Fprintf(&b, "- %s%s\n", r.Kind, nameSuffix(r.Name))
 		}
+	}
+	if in.Memory != "" {
+		b.WriteString("\n## Past repairs in this project (issues of earlier takes and what fixed them: plan so that they do not happen, using what worked)\n" + in.Memory)
 	}
 	if t := domain.NotesText(in.Notes); t != "" {
 		b.WriteString("\n## Production notes (context only: the world state, the constraints and the director's instruction win over them)\n" + t)

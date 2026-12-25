@@ -15,6 +15,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing/constraint"
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing/declined"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Extractor turns free text into the Brief items it mentions. Items not found stay empty.
@@ -79,6 +80,7 @@ func (RuleExtractor) Extract(text string) domain.Brief {
 	var b domain.Brief
 	b.Subject = statedSubject(text)
 	b.AdditionalInstruction = instruction(text)
+	b.RequiredTexts = textel.StatedRequired(text)
 	pos, _ := positiveSide(text)
 	b.ContentType = firstRule(pos, contentTypeRules)
 	b.Objective = cmp.Or(labelled(pos, domain.BriefObjective), objective(pos))

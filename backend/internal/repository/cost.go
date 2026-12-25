@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -128,6 +129,64 @@ func (r *CostRepository) AddCost(ctx context.Context, e domain.CostEntry) error 
 	}
 	if err != nil {
 		return fmt.Errorf("add cost: %w", err)
+	}
+	return nil
+}
+
+// NewTake is a finished generation: the Take row, the asset row of its video file and the
+// estimated cost, written together.
+type NewTake struct {
+	ProjectID       string
+	ShotID          string
+	PromptVersionID string
+	Model           domain.ModelName
+	Parameters      json.RawMessage
+	Asset           domain.Asset // Type video; ID and FilePath are set by the caller
+	EstimatedCost   float64
+	ActualCost      *float64 // reported by the vendor; nil when it is not
+}
+
+// CreateTake stores a Take (status candidate) with its video asset and cost ledger entry and
+// returns the Take ID.
+func (r *GenerationRepository) CreateTake(ctx context.Context, nt NewTake) (string, error) {
+	takeID := domain.NewID()
+	params := string(nt.Parameters)
+	if params == "" {
+		params = "{}"
+	}
+	now := FormatTime(r.now())
+	err := r.db.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		if err := insertAsset(ctx, tx, nt.Asset, now); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO take (id, prompt_version_id, model_name, model_parameters, file_path, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			takeID, nt.PromptVersionID, nt.Model, params, nt.Asset.FilePath, domain.TakeCandidate, now); err != nil {
+			return fmt.Errorf("insert take: %w", err)
+		}
+		return insertCost(ctx, tx, domain.CostEntry{
+			ProjectID: nt.ProjectID, ShotID: nt.ShotID, TakeID: takeID, Provider: nt.Model, EstimatedCost: nt.EstimatedCost, ActualCost: nt.ActualCost,
+		}, now)
+	})
+	if err != nil {
+		return "", fmt.Errorf("create take: %w", err)
+	}
+	return takeID, nil
+}
+
+// AddCost appends an entry to the cost ledger for a paid output that no Take or Pack row holds:
+// the provider has charged, so the spend stays on the ledger.
+func (r *GenerationRepository) AddCost(ctx context.Context, c domain.CostEntry) error {
+	now := FormatTime(r.now())
+	return r.db.Write(ctx, func(ctx context.Context, tx *sql.Tx) error { return insertCost(ctx, tx, c, now) })
+}
+
+func insertCost(ctx context.Context, tx *sql.Tx, c domain.CostEntry, now string) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO cost_ledger_entry (id, project_id, shot_id, take_id, provider, estimated_cost, actual_cost, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		domain.NewID(), c.ProjectID, nullIfEmpty(c.ShotID), nullIfEmpty(c.TakeID), c.Provider, c.EstimatedCost, c.ActualCost, now)
+	if err != nil {
+		return fmt.Errorf("insert cost: %w", err)
 	}
 	return nil
 }

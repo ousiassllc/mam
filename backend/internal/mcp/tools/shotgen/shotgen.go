@@ -33,6 +33,12 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	mcpkit.Write(r, "build_reference_pack",
 		"Shot の Reference Pack を（再）生成する。job_id を返す / (Re)build the Reference Pack of a Shot.",
 		buildPack(r, svc.Generation), mcpkit.OpenWorld())
+	mcpkit.Write(r, "generate_shot_frame",
+		"Shot の開始フレーム（frame=start）か終了フレーム（frame=end）だけを作る・作り直す。job_id を返す（種別は build_reference_pack と同じ）。開始フレームが無い Shot は validation / (Re)make the start or end frame of a Shot.",
+		buildFrame(r, svc.Generation), mcpkit.OpenWorld())
+	mcpkit.Write(r, "set_shot_frame",
+		"Shot の開始・終了フレームを既にある画像に差し替える、または終了フレームを外す。source=library（reference_id の画像）/ next_shot（次の Shot の開始フレームを終了フレームにする）/ none（終了フレームを外す）。新しく作るのは generate_shot_frame / Replace or remove the start or end frame of a Shot.",
+		setFrame(svc.Reference))
 	mcpkit.Write(r, "cancel_shot_generation",
 		"Shot の実行中・順番待ちの生成・Repair（generate_shot・generate_shot_candidates・build_reference_pack・repair_take など）を、その Shot の分だけ取り消す。ComfyUI のそのジョブを ID 指定で止め、Shot を PLANNING に戻す。ほかの Shot のジョブは動き続ける。できた Take は残る。取り消せるジョブが無ければ conflict / Cancel the running or queued generation or repair of one Shot.",
 		cancelGeneration(svc.Generation))

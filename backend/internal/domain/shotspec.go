@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
+	"github.com/ousiassllc/mam/backend/internal/domain/refreview"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // ShotSpec is the Canonical Shot Spec (spec/spec.md §7.1): the model-independent description of one Shot. It is stored as JSON in shot.shot_spec,
@@ -137,19 +139,10 @@ func (s ShotSpec) Validate(duration float64) error {
 	if err != nil {
 		return err
 	}
-	if hasCJK(string(raw)) {
+	if textel.HasCJK(string(raw)) {
 		return fmt.Errorf("the spec must be written in English (Japanese or Chinese characters found)")
 	}
 	return nil
-}
-
-func hasCJK(s string) bool {
-	for _, r := range s {
-		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
-			return true
-		}
-	}
-	return false
 }
 
 // CanonicalSpec returns the Canonical Shot Spec stored in the Shot and whether it has one.
@@ -214,11 +207,12 @@ const (
 	RefStyle     ReferenceKind = "style"
 	RefLighting  ReferenceKind = "lighting"
 	RefKeyframe  ReferenceKind = "keyframe"
+	RefEndFrame  ReferenceKind = "end_frame" // the frame a clip ends on (package frames); only the Shots that need one have it
 )
 
 // ReferenceKinds lists every kind in priority order.
 func ReferenceKinds() []ReferenceKind {
-	return []ReferenceKind{RefCharacter, RefProduct, RefLocation, RefStyle, RefLighting, RefKeyframe}
+	return []ReferenceKind{RefCharacter, RefProduct, RefLocation, RefStyle, RefLighting, RefKeyframe, RefEndFrame}
 }
 
 // Valid reports whether k is a known kind.
@@ -234,19 +228,31 @@ func (k ReferenceKind) Valid() bool {
 // ModelUse is the model a generation used, its route and why it was chosen (#1113).
 type ModelUse = modelreg.Use
 
+// SheetDetail marks the second image of a Product, its logo and text detail sheet. Reference.Sheet is "" for every other image,
+// the shape and scale sheet of a Product included (so a Pack made before the two sheets reads as it did).
+const SheetDetail = "detail"
+
 // Reference is one image of a Shot's Reference Pack (the "references" key of shot.shot_spec): its asset, the English prompt and the image model
 // that made it, and how that model was chosen (Use; nil before #1113). LibraryItem is the Library entry it was taken from: a rebuild keeps such a reference.
 type Reference struct {
 	Kind        ReferenceKind `json:"kind"`
 	Name        string        `json:"name,omitempty"` // e.g. the character or product name
+	Sheet       string        `json:"sheet,omitempty"`
 	AssetID     string        `json:"asset_id"`
 	Prompt      string        `json:"prompt"`
 	Model       ModelName     `json:"model"`
 	LibraryItem string        `json:"library_item,omitempty"`
 	Use         *ModelUse     `json:"model_use,omitempty"`
+	// Chosen marks a frame the user picked from outside the Library (the next Shot's start frame): a rebuild keeps it.
+	Chosen bool `json:"chosen,omitempty"`
+	// Source is the supplied photo asset a Product Reference was made from ("" when none).
+	Source string `json:"source,omitempty"`
+	// Review is what the quality gate found (nil: not reviewed).
+	Review *refreview.Review `json:"review,omitempty"`
 }
 
-// References returns the Reference Pack stored in the Shot, in priority order of kind.
+// References returns the Reference Pack stored in the Shot, in priority order of kind; the shape sheet of a Product comes before
+// its detail sheet, so that a model that takes fewer images keeps the shape.
 func (s Shot) References() []Reference {
 	var doc struct {
 		References []Reference `json:"references"`
@@ -257,9 +263,11 @@ func (s Shot) References() []Reference {
 	refs := doc.References
 	out := make([]Reference, 0, len(refs))
 	for _, k := range ReferenceKinds() {
-		for _, r := range refs {
-			if r.Kind == k {
-				out = append(out, r)
+		for _, sheet := range []string{"", SheetDetail} {
+			for _, r := range refs {
+				if r.Kind == k && r.Sheet == sheet {
+					out = append(out, r)
+				}
 			}
 		}
 	}

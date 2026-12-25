@@ -626,10 +626,28 @@ PRODUCT REFERENCE
 LOCATION REFERENCE
 STYLE REFERENCE
 LIGHTING REFERENCE
-KEYFRAME
+KEYFRAME（開始フレーム）
+END FRAME（終了フレーム。必要な Shot だけ）
 ```
 
 これらをShot Generation時に自動利用する。
+
+### Character / Product のシート
+
+- **Product は 2 枚**: 「形状・尺度シート」（正面・斜め・側面・背面・上面を同じ縮尺で並べる）と「ロゴ・文字ディテールシート」（ロゴ・ラベル・印字の拡大）。World State の `geometry_reference` / `label_reference` に対応し、それぞれに割り当てた画像は対応するシートとして生成せずに使う。ディテールシートは形状・尺度シートを入力にして作る（2 枚が別の商品にならないようにする）。Pack の中では `sheet` が `detail` の参照がディテールシートで、`sheet` の無い参照が形状・尺度シート（この区別より前の 1 枚の Pack はそのまま読め、作り直すまで変わらない）。
+- **Character は 1 枚のシート**: 1 人の全身の正面と背面、表情を変えた顔の寄り。`face_reference` の画像があればそれを Character 参照として使い、`face_reference` / `body_reference` はシート生成の入力にする。
+- **キャラクター・商品と背景は混ぜない**: Character / Product の参照は無地の背景で作り、場所は Location Reference だけに描く。Keyframe はこれまでどおり合成した 1 枚の画にする。
+- **動画モデルの参照枚数の上限**: 優先順は Character → Product の形状・尺度シート → Product のディテールシート → Location → Style → Lighting。上限が小さいモデルでは後ろから落とす（2 枚なら Character と形状・尺度シート、Character が無く 1 枚なら形状・尺度シート）。
+
+### 開始・終了フレーム
+
+Shot の動画が始まる絵（開始フレーム = Keyframe）と終わる絵（終了フレーム）を、動画を生成する前に静止画で確定できる。
+
+- 開始フレームは Reference Pack と一緒に必ず作る。終了フレームは**自動では作らず**、必要な Shot だけユーザーが作る（Shot Inspector の「開始・終了フレーム」、チャットの Keyframe カードの下の操作、MCP `generate_shot_frame` / `set_shot_frame`）。終了フレームの無い Shot の生成は変わらない
+- 終了フレームの作り方: ①開始フレームを画像編集モデルで編集する（入力の 1 枚目が開始フレーム、続けて Character / Product / Location の参照。Shot Spec の目的・最後の演技・カメラの動きを指示する） ②次の Shot の開始フレームを使う ③Reference Library の画像に差し替える。開始フレームも同じ操作で作り直し・差し替えができる。終了フレームは外せる
+- 作り直しは Reference Pack の画像と同じ経路（モデル選択・予算の予約・コスト台帳・チャットのカード）で 1 枚だけ作り、Pack のほかの画像は変えない。生成・Repair・Judge 中の Shot は変えられない（409）
+- 保存先は Reference Pack の役割 `end_frame`（`shot.shot_spec.references[]`。`keyframe` が開始フレーム）。Reference Library には登録しない。Reference Pack の再生成は開始フレームを作り直し、終了フレームは残す（合わなくなったら作り直すか外す）。Repair の参照の作り直し（§13 Reference Rebuild）だけは、利用者が選んだフレーム（Library の画像・次の Shot の開始フレーム）を残し、生成した終了フレームは新しい開始フレームから作り直す
+- 生成の前の確認は待たない（AUTO MODE の自動進行は §4.3 のまま）。確認してから生成したい場合は、生成の前に操作する
 
 ## 10.1 Reference Library（M2）
 
@@ -646,8 +664,8 @@ Reference Pack の素材を Shot・Scene をまたいで再利用するための
 
 ### 再利用
 
-- **Shot への追加（ピン留め）**: ライブラリの画像を Shot の Reference Pack に加える。同じ種別・同じ名前の参照が Pack にあれば置き換える。ただし Pack には Style と Lighting が各 1 枚なので、この 2 種別は名前に関係なく種別だけで置き換える（Art Director の Style は名前を持たない）。ピン留めした参照は Reference Pack の再生成でも残り、再生成しない（Art Director が同じ種別・名前の参照（Style / Lighting は種別だけ）を計画しても新たに生成せず、ピン留めした画像を使う。コストは発生しない）
-- **World State への割り当て**: Character の `face_reference` / `body_reference`、Product の `geometry_reference` / `label_reference`、Location の `layout_reference` に、同じ種別のライブラリ画像を割り当てる。割り当てた画像は、同じ名前の Character / Product / Location の Reference Pack 生成で（`face` / `geometry` / `layout` を）新たに生成せずに使い、AI Video Judge の顔参照と画像生成の入力にも使う。対応する LOCK（後述）が掛かっている項目への割り当ては拒否する
+- **Shot への追加（ピン留め）**: ライブラリの画像を Shot の Reference Pack に加える。同じ種別・同じ名前の参照が Pack にあれば置き換える。Product は同じシート（形状・尺度／ロゴ・文字ディテール）だけを置き換える。ディテールシートは名前の末尾に「（ラベル）」を付けてライブラリに登録し、この名前の Product の画像はディテールシートとしてピン留めする。ただし Pack には Style と Lighting が各 1 枚なので、この 2 種別は名前に関係なく種別だけで置き換える（Art Director の Style は名前を持たない）。ピン留めした参照は Reference Pack の再生成でも残り、再生成しない（Art Director が同じ種別・名前の参照（Style / Lighting は種別だけ）を計画しても新たに生成せず、ピン留めした画像を使う。コストは発生しない）
+- **World State への割り当て**: Character の `face_reference` / `body_reference`、Product の `geometry_reference` / `label_reference`、Location の `layout_reference` に、同じ種別のライブラリ画像を割り当てる。割り当てた画像は、同じ名前の Character / Product / Location の Reference Pack 生成で（`face` / `geometry` / `label` / `layout` を）新たに生成せずに使い、AI Video Judge の顔参照と画像生成の入力にも使う。対応する LOCK（後述）が掛かっている項目への割り当ては拒否する
 - **削除**: ライブラリから外す。画像そのものと、すでに Shot に付いた参照は残る
 
 Series をまたぐ再利用は F-29 の範囲（本節は Project 内）。
@@ -655,6 +673,24 @@ Series をまたぐ再利用は F-29 の範囲（本節は Project 内）。
 ### World State の LOCK との対応（M2）
 
 `face_reference` / `body_reference` は `identity`、`geometry_reference` は `geometry`、`label_reference` は `label`、`layout_reference` は `layout_reference` の LOCK に従う。
+
+## 10.2 支給写真（Creative Brief に添付した画像）
+
+Creative Brief に添付した画像（支給写真）は、商品の形・ラベル・ロゴの原本として扱う。扱いは Project の設定「支給写真の扱い」で選ぶ（設定画面、MCP `set_supplied_photo_mode`）。
+
+| モード | Product Reference の決まり方 |
+|--------|------------------------------|
+| **厳格**（`strict`。既定） | 形状・尺度シートは、ピン留めしたライブラリ画像 → World State の `geometry_reference` → **支給写真そのもの**（生成しない）の順。使った支給写真は World State の同名の Product の `geometry_reference`（空で LOCK されていないときだけ）と Reference Library（`source=uploaded`）に登録する。ロゴ・文字ディテールシートは、支給写真が形状・尺度シートのときは描き直さない: ピン留め → `label_reference` → Art Director がロゴ・文字の寄りとして番号を指定した別の支給写真（`label_reference` と Library に登録する）の順で、どれも無ければディテールシートを持たない（支給写真自体が本物のラベルを写している） |
+| **アレンジ**（`arrange`） | ピン留め → World State の `geometry_reference`（ディテールシートは `label_reference`。支給写真でないもの） → 支給写真を入力にして 2 枚とも生成し直す |
+
+- どの写真を使うかは Art Director が決める。支給写真（最大 4 枚。World State の参照枠にある画像はその役割を添える）は画像として Art Director に渡し、計画の `use_uploaded` / `source_image` で指定する。画像を受け付けないモデルには、画像なしでもう一度依頼する
+- 支給写真を使うと計画されなかった参照には適用しない。指定の番号がなければ 1 枚目を使う
+- **仕分け**（判断モデル `asset_classifier` に割り当てがあるとき。Issue #1309）: 支給画像を正面／生活シーン／ロゴ／その他に分ける。分類は Art Director に渡す写真のキャプションに添え、正面の写真を先頭にする（指定の番号がないときの商品参照になる）。結果は起動中だけ覚える
+- **品質ゲート**（`reference_gate` に割り当てがあり、商品を写した支給写真があるとき）: 生成した Product Reference（2 シートそれぞれ）・Keyframe・開始/終了フレームを支給写真と照合する（同じ商品か、形・色・ロゴ・ラベル）。照合と差し替えに使うのは、商品の参照の元になった支給写真（Art Director が `use_uploaded` / `source_image` で指定したもの、または支給写真そのものを商品参照にしたもの）だけで、無ければ審査しない（人物・場所などの写真を商品の正解にしない）。不合格は不一致の項目を書き添え、支給写真を入力に加えて**最大 2 回**作り直す。それでも不合格（作り直しが失敗した場合を含む）なら支給写真をその参照にする。Keyframe とフレームは商品が写らないカットを不合格にしない。confidence が 0.6 未満は通して「確信度が低い」と記録し、モデルを呼べないときは審査せず通して記録する。結果はチャットの画像カードと Generation Trace の References に出す。作り直した画像の費用はすべてコスト台帳に載る
+- AI Video Judge には、生成した参照に加えて支給写真（最大 4 枚）を渡し、`product_geometry`・`product_accuracy`・`logo_text_accuracy` は支給写真を基準に採点させる。プロバイダーが要求を拒んだとき（400 / 413 / 422）は、支給写真を外してもう一度依頼する
+- 支給写真（商品参照になったものを含む。Judge には参照画像も同じ扱い）をモデル（Art Director・仕分け・品質ゲート・Judge・Repair の前段選別）に見せるときは、長辺 1024px まで（3MB を超えるものも）に縮小した JPEG を送る。画像生成の入力と商品参照には原寸を使う
+- 画像モデルへの参照画像は、1 枚ごとに役割（全体の参照）を付けて渡す。ローカルの `img2img` のワークフローで Style・Lighting・Keyframe を作るときは強度 0.5（構図を写し取らない）、前処理のない `controlnet`（ポーズ画・深度などの制御画像を取る）には写真を渡さない
+- 支給写真の無い Project の生成は、モードに関係なく変わらない
 
 ---
 
@@ -680,9 +716,9 @@ Previous Final Frame / Target First / Last Frame は、現状では次のよう�
 
 - **First Frame**: Reference Pack の Keyframe（Art Director が用意した生成画像）だけを動画モデルの First Frame として渡す。ユーザーが選んだ画像を First Frame にする経路は無い。Model Adapter がモデルごとに送信する（Kling 3.0 `image`、Seedance 2.0 `first_frame`）。Seedance 2.0 の API は First Frame（と Last Frame）と自由な参照画像（`reference_image`、上限 9 枚）を同じリクエストに混在させられない（排他のシナリオ）ので、Keyframe があるときは First Frame だけを送り、Reference Pack の他画像は送らない。Reference Reinforcement だけは Keyframe を外して他画像（`reference_image`）を送る。Kling 3.0 と Runway Gen-4.5 は自由な参照画像を受け取らないので、First Frame だけを送る（Last Frame は送らない。下の Last Frame の項）。Generation Orchestrator のモデル選択は、Keyframe があるとき First Frame に対応するモデルを適合（fit）で優先する。
 - **Previous Final Frame**: 前の Shot の最終フレームを ffmpeg で取り出して次の Shot の First Frame にする処理は行わない。`continuity.start_from_previous_final_state: true` は、Prompt に「前の Shot の最終状態から始まる」という文を加え、World State（前 Shot までの変化）と Judge の `scene_continuity` 評価で連続性を担保する。また、この指定がある Shot ではモデル選択の Continuity 軸の重みを上げる。
-- **Last Frame**: モデル側（Kling 3.0 `image_tail`・Seedance 2.0 `last_frame`）は送信に対応しているが、Shot Spec に Last Frame 指定の項目がないため、現状は渡さない。
+- **Last Frame**: 終了フレーム（§10「開始・終了フレーム」）がある Shot は、それを Last Frame として渡す。Last Frame を受け取れないモデル（フォールバック先を含む）には First Frame だけを渡し、エラーにしない。First Frame が付かない（Keyframe が無い・読めない）ときは Last Frame も渡さない。Reference Reinforcement で参照画像を優先するモデルには、First / Last Frame の両方を渡さない。Gemini Omni Flash の 2 フレームは 10 秒までという既存の検査はそのまま適用する。Last Frame を必須とするローカルの FLF2V ワークフローは、終了フレームのある Shot でだけ使う（無い Shot では割り当てにあっても外して、もう一方の主 / 代替を使う。使えるものが無ければ理由を示して断る。利用者が固定した Video Model がそれなら断る）。終了フレームの無い Shot のモデル選択は変わらない。使ったかは `prompt_version.model_adapter_output.requests.<model>.last_frame` と Take の `model_parameters.last_frame`（Generation Trace の「終了フレーム」、MCP `get_take_trace` の `last_frame`）に記録する
 
-前の Shot の最終フレームを First Frame にする機能、Last Frame の指定、および First / Last Frame のユーザー指定画像は未実装（将来の拡張）。`kind=keyframe` の画像を Reference Library へ登録することはできない（§10.1）。
+前の Shot の最終フレームを First Frame にする機能は未実装（将来の拡張）。`kind=keyframe` / `end_frame` の画像を Reference Library へ登録することはできない（§10.1）。
 
 出力：
 
@@ -692,6 +728,20 @@ Take B
 Take C
 ...
 ```
+
+## 11.9 ドラフト生成と仕上げ（Draft → Select → Promote、Issue #1305）
+
+高解像度で複数テイクを作る時間と費用を抑えるための 2 段階の生成。**既定はオフ**（従来どおり 1 段階）で、プロジェクトの設定画面か MCP（`set_draft_generation`）で切り替える。
+
+- **Draft**: Quality Policy の割り当て（Multi-model routing の候補を含む）の解像度を、そのモデルが対応する最も低い解像度に下げて作る。単価が分かるモデルは、単価のある解像度だけを選ぶ（単価の無い解像度を無料と見積もらない）。解像度が 1 つだけのモデルは変わらない。生成・Candidate・Repair の撮り直し・AUTO の見積りに同じ規則がかかる。
+- **Select**: 利用者が Take を選ぶか、AI Video Judge の結果で選ぶ。仕上げる Take を指定しないときは、採用中のドラフト、無ければ使えるドラフトのうち Judge の最良の Take。仕上げは利用者の操作で始まり、自動では始まらない。
+- **Promote**: 選んだ Take だけを仕上げる。仕上げた Take はその Shot の採用 Take になり、AI Video Judge が評価する。元のドラフトは残る。作成済みの編集タイムラインは書き換えないので、Rough Cut の作り直しをスレッドで案内する。
+- **合成した Take**: ドラフトの区間を含む合成 Take（部分利用、Partial Regeneration の splice）もドラフトとして扱う。作り直すと合成した内容が失われるので、仕上げ方はアップスケールだけ。ドラフトでない Take につなぎ込む Partial Regeneration は、ドラフト生成がオンでも通常の解像度で作る。
+  - **再生成**: 同じモデル・同じ Shot Spec（元の Take の Prompt version）・同じ Reference で、Quality Policy の解像度に作り直す。予算上限が効く。動画モデルへ seed を渡さないため、同じ絵になるとは限らない。
+  - **アップスケール**: ローカルの動画アップスケール（SeedVR2）で拡大し、指定すれば RIFE でフレームを 2 倍にする。大きさは Quality Policy の解像度（それがドラフト以下なら 1080p、ドラフトが 1080p 以上なら 2 倍）で、ワークフローの出力上限まで。API 費用は無い。モデルが使えないときは選べず、理由を出して再生成を案内する。Topaz（有料クラウド）はここでは使わない。
+- **記録**: `take.model_parameters` に `stage`（`draft` / `final`。区別の無い Take は持たない）・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds`。
+- **見積り**: 費用はモデルの単価、時間は同じモデル・解像度（アップスケールは同じ方法）の過去の Take の所要時間の中央値で、実績が無ければ「不明」。設定画面（ドラフトと再生成の 1 本あたり）、生成の開始時のスレッドのお知らせ、AUTO の生成開始の告知（全 Shot を 1 本ずつ再生成する場合の額）、Take 比較の各ドラフト（仕上げ方ごと）に出す。
+- 仕上げは生成と同じ Shot のジョブで、同じキュー・ベンダーの同時実行制御（ローカル ComfyUI の直列化）・Shot の占有・失敗の通知を使う。
 
 ---
 
@@ -782,9 +832,41 @@ Judge の Face / Character Identity 評価を補うローカル計測。Shot 間
 - **閾値**: 警告 / FAIL は、その Character の参照画像同士の類似度分布から決める（ソースコードの固定値では決めない）。顔が取れた参照が 2 枚以上あり、参照同士の平均コサイン類似度がキャリブレーション下限（Judge 設定 `min_calibration_similarity`）以上のとき、警告閾値は平均 × `calibration_warn_scale`、FAIL 閾値は平均 × `calibration_fail_scale` とする（スケールは Judge 設定で、閾値そのものは分布から出る）。参照が 1 枚、または分布が使えない（参照が 2 枚未満、または平均が下限未満）ときは数値の警告 / FAIL を出さない（`calibrated = false`、`evaluated = false`）。類似度は記録し、合否は定性評価に任せる
 - **LOCK 連動**: Character Identity が LOCK のとき、FAIL 閾値を割った Take は総合スコアに関係なく FAIL とする（§13）
 - **Repair**: `face_identity_drift` は Reference Reinforcement を優先候補とする
+- **Reference Rebuild（参照の作り直し。Issue #1309）**: 参照そのものが別物のとき、判断モデル `repair_router` に割り当てがあれば選べる（`spec/architecture/model-adapters.md` §11）
 - **Series**: Episode をまたいでも Series 正本の `face_reference` を基準に計測する（F-29）
 - **実行**: ローカル実行。顔画像は外部へ送信しない。YuNet / SFace と ONNX Runtime（purego、CGO なしの Go 単一バイナリ）は M1 で検証済み（`spec/architecture/model-adapters.md` §10.1）。残る確認は SFace の学習データの権利関係（同 §8）。Windows のインストーラーは ONNX Runtime の DLL を同梱しており数値評価が動く。DLL かモデルが無いとき（ポータブル版・モデル未配置）は定性評価にフォールバックする（`spec/requirements/non-functional.md` §1、`spec/architecture/model-adapters.md` §10.1）
 - **単発生成の「画像から似せる」への利用**: 生成した画像の顔と参考の顔のコサイン類似度を、LLM の似てる度に重み付きで混ぜられる（設定 `models.json` の `gentest.match_face`。既定は混ぜない。顔が取れないときは LLM の点だけ。`spec/architecture/gentest/prompt-match.md`）。この用途の閾値は上の Character 別の較正とは別で、固定の写し方（`floor` / `ceil`）を使う
+
+
+## 12.6 拡張機能の切り替え（Project ごと）
+
+次の 3 つは Project の設定画面「Judge と Repair の拡張」と MCP `set_judge_features` で切り替える。**どれも既定はオフ**で、オフの項目は Judge・Repair・Prompt Planner・World State の更新が何も変わらない。変更はスレッドに記録する。
+
+| 項目 | 内容 |
+|------|------|
+| 音声の評価 | §12.8 |
+| 後続カットの修正案 | §12.7 |
+| 修正履歴の再利用 | §13.1 |
+
+## 12.7 後続カットの再計画（Replan）
+
+Shot の採用 Take（`shot.selected_take_id`）が決まる・変わると、Take のフレーム（最大 8 枚）と Judge の指摘を、生成元の Shot Spec と突き合わせ、後続の Shot の前提（服装・持ち物・位置・起きた出来事・所要時間）が崩れていれば修正案を作る（Agent は `video_judge` のモデル割り当てを使う）。
+
+- **World State の項目 LOCK を守る**。Shot Spec の `character` / `product` / `location` / `lighting` / `camera` のうち、指している対象の LOCK 中の属性（identity・服装・髪型・形・ラベル・時刻・天気・照明の状態・レンズなど）を変える案は提案にも承認時の反映にも含めず、LOCK のある対象は別の対象に差し替えない。自由文（絵コンテ・目的・演技）は機械では判定しないので、Agent に LOCK 中の属性を伝える。
+
+- 直せるのは Scene の目的、Shot の目的・尺・絵コンテ（説明・アクション・台詞・構図）・Shot Spec（`shot_objective` / `character` / `product` / `location` / `acting` / `camera` / `lighting` / `style`）。
+- **LOCK と MANUAL の項目は提案に含めない**（Story（Project）は台詞・目的・説明、Prompt は Shot 全体、Editing は尺、Camera / Acting / Dialogue / Lighting / Character Identity / Product Geometry は対応する項目）。Brand の LOCK 制約に反する値と、尺に合わない Shot Spec も含めない。
+- 修正案はチャットの承認カードで出す。Project は止めない。**承認するまで後続の Shot は変わらない**。「修正を依頼」は却下。
+- 後続に生成・Repair の最中の Shot があるときは、それが終わってから確認する。
+- 承認時にもう一度 LOCK・MANUAL を確かめ、提案後に値が変わった項目・生成や Repair の最中の Shot・採用 Take が替わった提案は反映しない（反映しなかった項目は返答に出す）。
+- 1 つの採用 Take につき 1 回だけ確認する。機能をオンにする前に採用した Take は対象外。同じ Shot に新しい提案ができると古いカードは閉じる。作れなかったときはチャットに知らせ、同じ Take では繰り返さない。
+- State Extractor（§9.3）の入力は変えない（World State は今までどおり Shot Spec から推定する）。
+
+## 12.8 映像と音声の統合評価
+
+音声の評価がオンの Take では、動画の音声トラックを 16kHz モノラルの WAV にして、フレーム・Shot Spec・絵コンテの台詞と一緒に Reasoning LLM に渡し、`audio_visual_match`（効果音・BGM・ナレーション・声が映像とタイミング・雰囲気で合うか）と `audio_content`（Shot が求める内容が聞こえるか）の軸を足す。`lip_sync` も聞こえた内容で評価する。Final QC（F-26）の決定的な検査はそのまま。
+
+`metrics.audio` に結果を残す: `status`（`evaluated` / `no_track` / `unreadable` / `not_heard`）、`has_track`、`seconds`、`loudness_lufs`、`transcript`。`not_heard` は音声を受け取れないモデル（現状、音声を送るのは Google のモデルだけ）か、モデルが聞けなかったと答えた場合。`evaluated` 以外では音声の 2 軸の指摘は捨てる。音声が読めなくても Judge は失敗しない。
 
 ---
 
@@ -814,6 +896,10 @@ Judge
       ↓
 PASS
 ```
+
+## 13.1 修正履歴の記憶と再利用
+
+修正履歴の再利用（§12.6）がオンの Project では、`repair_action` と、それが作った Take の最新の Judge 結果を組にして「指摘の種類 × 戦略」ごとに直った回数・直らなかった回数と修復指示をまとめ（重大度 medium 以上、直近 200 件、最大 12 行）、次の Shot の Prompt Planner（生成・Repair の Spec 改訂）と Repair Agent の戦略選びに渡す。Take がまだ Judge されていない Repair は数えない。新しい表は持たない。
 
 ### Retry Policy
 
@@ -961,7 +1047,7 @@ Branch作成時ではなく分岐点（Branch Point）のWorld StateをSnapshot�
 
 1 つの Project の中に案を持つ形（Branch の `branch_id` を使う形）を採らない理由: 企画の状態が Project 単位に固定されているため。`project.state`（§22）は 1 つ、Script は `(project_id, version_number)` の 1 本の履歴で、Orchestrator の計画の段・自動の生成開始（`generation_launch`）・確認カード・AI Editor の自動の Rough Cut → 音声 → Final QC・Export は、どれもトランク（`branch_id` が NULL）だけを見る。案を Project 内に置くには、これら全部を案ごとに分けることになる。Project を分ければ既存のパイプライン・予算上限・キャンセル・バンドルがそのまま使える。代わりに、素材・Brand 制約の**コピーは生成を選んだ時点のもの**で、あとの元 Project の変更は同期しない。
 
-variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・World State と Story / Music の LOCK・Brand 制約・Quality / Cost Policy の上書き（Max retries・最低スコアなど）・クローンした声（`voice_clone`）をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
+variant Project は、元の Project の確認レベル・Production Template・Quality Policy・予算上限・ドラフト生成・支給写真の扱い・Judge の拡張設定（§12.6）・Brief・素材（ファイルは共有）・Reference Library・Character / Product / Location・World State と Story / Music の LOCK・Brand 制約・Quality / Cost Policy の上書き（Max retries・最低スコアなど）・クローンした声（`voice_clone`）をコピーし、MODE は AUTO、状態は VISUAL_DESIGN から、脚本 v1 が案の内容で始まる。制作メモと Series への所属はコピーしない。
 
 ### 提案
 
@@ -1332,9 +1418,11 @@ EXPORTED
 | Question | Brief の Subject の質問・食い違いの確認・Brief 全体の確認（「この内容でよいですか？」。生成の承認ではない）・Continue の次の方向の確認。DIRECTOR MODE の曖昧な指示の聞き返し（対象 Shot が決まらないなど）は Question カードにせず通常のテキストで返し、ユーザーは Take カードへの返信か「Scene 1 の Shot 2」のような次の発言で答える | 選択肢ボタン / 自由入力 /「AIに任せる」（Subject と Brief の確認カードには出ない） |
 | Approval | 確認ポイントの成果物（脚本・Rough Cut・Final）。v0.1.34 が出した旧「生成の承認」カードは読めるまま残る（§4.3。#1115 以降は新しく出さない）。M2 では Notes の World State 昇格提案（§9.4）も同じカードで提示する。昇格提案は非ブロッキング | 承認 / 修正を依頼（昇格提案では「修正を依頼」は却下） |
 | Keyframe | Keyframe / Reference Pack 画像 | 拡大、返信で修正指示 |
-| Take | 動画プレーヤー（Judge の Issue を時間軸のマーカーで表示）と生成の要約（モデル・解像度・秒数）。スレッドは追記のみなので、Judge が結果を保存するとサーバーはその Take のカードの更新（`card.updated`）を通知して、ライブ中のスレッドでもマーカーを描き直す。Judge 要約と Take 状態（AI Pick / 採用 / 除外）はカードには載せず、Judge が結果を保存するたびに別の発言として投稿する（「Shot N · Take X の Judge 結果: PASS/FAIL（信頼度）」と、AI Pick が変わったときの「AI Pick: Take X を採用/おすすめ」）。Take ごとの最新の状態は Take 比較で確認する | 再生、返信で指示、Take比較を開く |
+| Take | 動画プレーヤー（Judge の Issue を時間軸のマーカーで表示）と生成の要約（モデル・解像度・秒数）。スレッドは追記のみなので、Judge が結果を保存するとサーバーはその Take のカードの更新（`card.updated`）を通知して、ライブ中のスレッドでもマーカーを描き直す。Judge 要約と Take 状態（AI Pick / 採用 / 除外）はカードには載せず、Judge が結果を保存するたびに別の発言として投稿する（「Scene X · Shot Y · Take N の Judge 結果: PASS/FAIL（信頼度）」と、AI Pick が変わったときの「AI Pick: Take X を採用/おすすめ」）。Take ごとの最新の状態は Take 比較で確認する | 再生、返信で指示、Take比較を開く |
 | Progress | 生成・Repair の進捗（Judge の進捗は Shot カード側、結果は発言で通知） | なし（自動更新） |
 | Escalation | Retry Policy 上限到達などで AI が判断を求める内容。回答（選択肢ボタン / 自由入力）は記録されるだけで自動実行されない。回答後は（Project がこの回答待ちで AWAITING_APPROVAL にいたとき）REPAIRING に戻り、AI は「この判断は自動では実行されません」と返すので、ユーザーが設定の変更・Take の採用・Shot の指示の修正を画面から行う。ボタンが操作を持つ Escalation（`option_actions`）は、押すとその操作を実行して「判断を受け付けて、実行しました。」と答える。操作が実行できないとき（対象がもう無い・検査で断られるなど）は、実行した旨を答えずエラー（422）で理由を返し、**カードは開いたまま・Project の状態も変えず・この発言も記録しない**（もう一度答えられる）。同じカードへの返信は 1 件ずつ処理し、処理中に同じカードへ届いた 2 件目は 409（`ErrConflict`。操作を二重に実行しないため） | 選択肢ボタン / 自由入力 |
+
+チャットの発言・カードが Shot を指すときは、Editor・Inspector と同じ「Scene X · Shot Y」で書く（Branch の Shot は前に Branch 名が付く。#1314）。過去に保存された「Shot N」の発言・Take カードのタイトルは書き換えない。
 
 ## 23.3 補助ビュー
 

@@ -74,7 +74,7 @@
 
 - 今使える（上の判定）。成人向けモデルでない。ライセンスが「不可」でなく、「商用 OK のモデルだけを使う」設定（[model-license.md](model-license.md)）を通る
 - 用途: 画像は `edit_reference` なら参照画像を受け取れるモデルだけ。入力の画像がないと動かないワークフローは、画像には自動では選ばない（すべての画像に入力があるとは限らないため）。動画は動画モデルだけ
-- 入力: Shot に Keyframe（First Frame）があるなら First Frame を受け取れる動画モデルだけ（音声つきの Shot の S2V は Keyframe を参照画像として受ける。下の「音声つきの Shot」）。First Frame を必須とするワークフローは Keyframe があるときだけ。Last Frame・参照画像・**音声ファイル**（Wan 2.2 S2V 14B など。Issue #1153）を必須とするワークフローは、**音声のない Shot には自動では選ばない**（理由は「mam が渡さない入力（最後のフレーム・参照画像・音声）が必須」。音声ファイルを入力にするのは、Shot に音声を結び付けたときだけ。Audio Director の声の生成は別の機能）
+- 入力: Shot に Keyframe（First Frame）があるなら First Frame を受け取れる動画モデルだけ（音声つきの Shot の S2V は Keyframe を参照画像として受ける。下の「音声つきの Shot」）。First Frame を必須とするワークフローは Keyframe があるときだけ。Last Frame を必須とするワークフロー（FLF2V 専用）は終了フレーム（`spec/spec.md` §10）のある Shot だけ（無ければ理由は「最後のフレーム（終了フレーム）が必須（この Shot にはない）」。割り当てにあっても、もう一方の主 / 代替を使い、routing の候補にも入れない）。参照画像・**音声ファイル**（Wan 2.2 S2V 14B など。Issue #1153）を必須とするワークフローは、**音声のない Shot には自動では選ばない**（理由は「mam が渡さない入力（参照画像・音声）が必須」。音声ファイルを入力にするのは、Shot に音声を結び付けたときだけ。Audio Director の声の生成は別の機能）
 - 解像度・長さ: Quality Policy の解像度に対応し、最長のクリップが Shot の長さ以上の動画モデルだけ
 - Quality Policy: 解像度は Quality Policy が決める（上の「解像度」）。Policy ごとに別の割り当てを持つので、切り替えは Policy の経路が使えないときだけ働く
 
@@ -116,7 +116,7 @@
 
 **同じ失敗をまとめる（Issue #1112）**: 使えるモデルが全滅したときは起動前に 1 度だけ断る（上）。起動後に同じ原因で失敗する場合（ジョブが待つあいだにキーが消えた、サービスが止まったなど）に、Shot ごと・画像ごとに同じ文を繰り返さない。
 
-- 同じ Project の生成ジョブが積まれて終わるまでを 1 つのまとまりとして、同じ原因（利用者に見せる文）の失敗は、まとまりの中の最初の 1 件だけを「Shot N の〜に失敗しました: 原因と対処」としてチャットに書く。まとまりの最後のジョブが終わったときに、同じ原因で失敗したほかの Shot を 1 件のお知らせ（「先にお知らせした失敗と同じ原因で、ほかにも失敗しました（N 件）: Shot …」）にまとめる。まとまりのあとに起きた失敗（利用者の再試行）はまた書く。原因を特定できない失敗（エラー ID を持つもの）は、ID が違うので 1 件ずつ書く
+- 同じ Project の生成ジョブが積まれて終わるまでを 1 つのまとまりとして、同じ原因（利用者に見せる文）の失敗は、まとまりの中の最初の 1 件だけを「Scene X · Shot Y の〜に失敗しました: 原因と対処」としてチャットに書く。まとまりの最後のジョブが終わったときに、同じ原因で失敗したほかの Shot を 1 件のお知らせ（「先にお知らせした失敗と同じ原因で、ほかにも失敗しました（N 件）: Shot …」）にまとめる。まとまりのあとに起きた失敗（利用者の再試行）はまた書く。原因を特定できない失敗（エラー ID を持つもの）は、ID が違うので 1 件ずつ書く
 - 1 つの Reference Pack の複数の画像が同じ原因で失敗したときは、ジョブのエラー・ログに同じ文を 1 度だけ残す
 - 失敗したジョブを自動では再試行しない（ジョブは再開しない。生成は課金されうるため）。AUTO の自動の開始は、失敗した Shot を記録して自動では進めない（[spec.md](../spec.md) §4.3）
 
@@ -166,6 +166,28 @@ Jev の利用ルール:
 - **送信範囲**: Issue の構造化フィールドのみ。Brief・脚本・画像・動画は送らない。API キーは `internal/credential` で管理する
 - **バージョン固定**: `jev-latest` は使わず、具体バージョンを指定する。モデル更新で選別結果が変わることを避けるため
 - **導入手順**: M1 では Repair Agent の LLM 判断のみで動かし、Jev を並走（シャドー）実行して LLM の選択との一致率・confidence 分布・遅延・コストを記録する。許容水準に達した場合のみ前段選別を有効化する。閾値と許容水準は実測で決定する（仕様では固定しない）
+
+## 4.6 判断モデル（Decision Model。Issue #1309。`internal/agent/decision`）
+
+型付きの質問（yes/no・選択）に画像と構造化データで答えるモデル。ロールごとに primary / fallback（プロバイダーとモデル）を `decision.json`（データディレクトリ）に持ち、設定画面「テキスト生成（LLM）」の「判断モデル」と MCP `get_decision_models`・`set_decision_models` で変える。保存は次の呼び出しから反映する。**割り当てが無いロールは何も呼ばず、これまでどおり動く**（VLM へ暗黙には切り替えない。費用が出る呼び出しを利用者が選んでいないのに増やさないため）。
+
+| ロール | 使うところ | 割り当てが無いとき |
+|---|---|---|
+| `reference_gate` | 参照・Keyframe・開始/終了フレームの品質ゲート（`spec/spec.md` §10.2） | 審査しない |
+| `asset_classifier` | 支給画像の正面／生活シーン／ロゴの仕分け | 仕分けない |
+| `repair_router` | Repair の戦略の前段選別（§11） | Repair Agent の LLM と Jev のシャドー実行（これまでどおり） |
+
+| プロバイダー | 呼び出し | API キー（資格情報） |
+|---|---|---|
+| `typesafe` | `POST https://api.typesafe.ai/v1/systemone`。画像は `assets`（base64。state から参照）と `TypeSafe-Danger-Zone-Images: true` ヘッダー（TypeSafe の画像入力は Danger Zone で、形式が変わりうる）。モデルは固定版のみ（[images](https://docs.typesafe.ai/images)） | `typesafe` |
+| `cloudflare` | `@cf/cloudflare/clef…` は `POST https://api.cloudflare.com/client/v4/accounts/<account>/ai/run/<model>`。本文の `model` はモデル名の末尾（`clef-2`）、画像は Clef の拡張 `images`（data URL）。`typesafe/jev…` は `…/ai/run` に `{model, input}`（AI Gateway）。応答は `result` に包まれる場合も受ける（[clef-2](https://developers.cloudflare.com/workers-ai/models/clef-2/)） | `cloudflare` |
+| `openrouter`（中継） | `POST https://openrouter.ai/api/v1/systemone`。画像は `assets`。応答の `usage.cost` を実費にする | `openrouter` |
+| `local-systemone` | 利用者が指定した System One 互換サーバーの `/v1/systemone`（オープンウェイトの Clef のローカル実行）。キーなし。モデル名に `clef` を含むときは `images`、それ以外は `assets` | なし |
+| LLM の各プロバイダー（`anthropic`・`openai`・`google`・`chatgpt-*`・`local`） | 既存の Reasoning LLM Adapter で同じ質問を JSON で答えさせる（`local` はローカル VLM） | 各 LLM と同じ |
+
+- **ローカル制限**: ほかのモデルと同じく「選んだものだけを呼ぶ」。外部へ出さないときは、各ロールの primary / fallback を `local`・`local-systemone` にする（判定だけを外部へ許す別の設定は置かない）。
+- **失敗**: primary が失敗（通信・HTTP エラー・キー未設定・答えが選択肢に無い）したら fallback を呼ぶ。両方失敗しても生成・Repair は止めない（審査なしで通して記録する／仕分けない／Repair Agent が選ぶ）。
+- **コスト**: 呼び出しごとに `cost_ledger_entry`（`provider` はモデル名）へ記録する。見積りは入力トークン × 公開単価（Jev $0.042・Clef 2 $0.24 / 100 万。VLM は LLM の単価表。単価を確かめていないモデルは 0）、実費は応答が返すプロバイダーだけ。予算の事前予約はしない（1 回の費用が画像 1 枚より 2 桁以上小さいため）。
 
 ## 5. 音声（Audio Director）
 
@@ -299,7 +321,7 @@ API キーは `credential.Store` のベンダー名（`google` / `openai` / `flu
 
 ### 9.3 動作
 
-- **Canonical Shot Spec → モデル固有プロンプト（F-07）**: `Prepare` が Shot Spec を英語のプロンプトへ変換する。モデルごとに対応する長さ（Kling 3.0 は 5/10 秒〔API プロバイダー経由は 3〜15 秒の整数秒で、キーもそのプロバイダーのもの。§9.6〕、Seedance 2.0 は 4〜12 秒、Kling 4.0 は 3〜30 秒、Seedance 2.5 は 4〜30 秒、MiniMax H3 は 4〜15 秒・H3 Max は 5〜15 秒、Wan 3.0 は 2〜30 秒、Luma Ray 3.2 は 5/10 秒（フレームがあるときは 5 秒に固定。10 秒はフレームと一緒に送れない）。要求を満たす最短の長さ）、First/Last Frame、参照画像の上限（Seedance 2.0 は 9 枚、Seedance 2.5 は 30 枚、MiniMax H3 は 5 枚・H3 Max は 2 枚、Wan 3.0 は 10 枚、Luma Ray 3.2 は無し）に合わせて入力を絞る。First Frame と自由な参照画像は同じリクエストに入れない（Seedance は両方を別のシナリオとして拒否する。2.5・MiniMax・Wan 3.0 も同じ。First Frame を優先し、Reference Reinforcement のときだけ参照を優先する）。Negative Prompt を持たないモデルでは本文へ折り込む。プロンプトは英語のみ（`non-functional.md` §9）。プロンプトの長さの上限（文字数は rune）は、Kling 3.0 が本文 2400 文字・ネガティブプロンプト 400 文字（Avoid の項目を `, ` で連結して 400 文字で切る）、Runway Gen-4.5 が 1000 文字、Kling 4.0 が 26000 文字（公式の英語だけの入力の上限。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、MiniMax H3 / H3 Max が 7000 文字（公式の `text` 1 つの上限。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、Luma Ray 3.2 が 6000 文字（公式の `prompt` の 1〜6,000 文字。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、Wan 3.0 が 20000 文字（公式の `prompt` の上限。超えた分は API が黙って切り捨てるので、Constraints と Avoid 文を守るために Nefos Video が先に収める。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、ネガティブプロンプトを持たないその他のモデル（Seedance 2.0・2.5・Gemini Omni Flash など）が 2400 文字。超えるときは、末尾の Constraints 文（ネガティブプロンプトを持たないモデルでは続く「Avoid:」文も）を丸ごと残し、Shot の描写（本文）の末尾側を削って収める（LOCK 由来の制約・ブランド制約を生成に届けるため）。末尾の文だけで上限を超えるときは、その末尾の文を上限で切る
+- **Canonical Shot Spec → モデル固有プロンプト（F-07）**: `Prepare` が Shot Spec を英語のプロンプトへ変換する。モデルごとに対応する長さ（Kling 3.0 は 5/10 秒〔API プロバイダー経由は 3〜15 秒の整数秒で、キーもそのプロバイダーのもの。§9.6〕、Seedance 2.0 は 4〜12 秒、Kling 4.0 は 3〜30 秒、Seedance 2.5 は 4〜30 秒、MiniMax H3 は 4〜15 秒・H3 Max は 5〜15 秒、Wan 3.0 は 2〜30 秒、Luma Ray 3.2 は 5/10 秒（フレームがあるときは 5 秒に固定。10 秒はフレームと一緒に送れない）。要求を満たす最短の長さ）、First/Last Frame、参照画像の上限（Seedance 2.0 は 9 枚、Seedance 2.5 は 30 枚、MiniMax H3 は 5 枚・H3 Max は 2 枚、Wan 3.0 は 10 枚、Luma Ray 3.2 は無し）に合わせて入力を絞る。First Frame と自由な参照画像は同じリクエストに入れない（Seedance は両方を別のシナリオとして拒否する。2.5・MiniMax・Wan 3.0 も同じ。First Frame を優先し、Reference Reinforcement のときだけ参照を優先する）。Negative Prompt を持たないモデルでは本文へ折り込む。プロンプトは英語のみ（`non-functional.md` §9）。プロンプトの長さの上限（文字数は rune）は、Kling 3.0 が本文 2400 文字・ネガティブプロンプト 400 文字（Avoid の項目を `, ` で連結して 400 文字で切る）、Runway Gen-4.5 が 1000 文字、Kling 4.0 が 26000 文字（公式の英語だけの入力の上限。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、MiniMax H3 / H3 Max が 7000 文字（公式の `text` 1 つの上限。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、Luma Ray 3.2 が 6000 文字（公式の `prompt` の 1〜6,000 文字。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、Wan 3.0 が 20000 文字（公式の `prompt` の上限。超えた分は API が黙って切り捨てるので、Constraints と Avoid 文を守るために Nefos Video が先に収める。ネガティブプロンプトの欄は無く Avoid は本文へ折り込む）、ネガティブプロンプトを持たないその他のモデル（Seedance 2.0・2.5・Gemini Omni Flash など）が 2400 文字。超えるときは、末尾の Constraints 文（ネガティブプロンプトを持たないモデルでは続く「Avoid:」文も）を丸ごと残し、Shot の描写（本文）の末尾側を削って収める（LOCK 由来の制約・ブランド制約を生成に届けるため）。末尾の文だけで上限を超えるときは、その末尾の文を上限で切る Constraints には Shot Spec の内容に関係なく「文字を描かない（商品に印刷された文字は除く）」と「上下の端に被写体の要点を置かない」を必ず足し、Avoid には `captions`・`overlaid text` を含める（Issue #1310）。
 - **打ち切り（Issue #1301）**: 生成は、時間がかかっただけでは打ち切らない。打ち切るのは次のときだけで、理由は `get_job` の `failure` とチャットに出る。
   - **応答がない**（`provider_unresponsive`）: 受付後のジョブの状態確認が、ベンダーの `timeout_seconds` のあいだ一度も答えを返さない（`modeladapter/liveness`）。答えが返るたびに数え直す。状態を照会しない呼び出し（受付のリクエストや同期の応答）は、従来どおり `timeout_seconds` が呼び出し全体の上限（`timeout`）。
   - **進みが止まった**（`provider_stalled`）: 同じ状態（`queued`・`processing` など）のまま `max(timeout_seconds, 1 時間)` が過ぎた。ベンダーは生成の間ずっと 1 つの状態を返すので、この上限は生成全体の上限を兼ねる。
@@ -310,9 +332,10 @@ API キーは `credential.Store` のベンダー名（`google` / `openai` / `flu
 - **ベンダー応答の URL の扱い**: API キーを付けるリクエストは、ベンダーのベース URL と同じスキーム・ポートで、同じホスト（FLUX だけは、公式がリージョンのホストで答えるため、ベースホストの親ドメイン配下の例 `api.bfl.ai` → `api.eu.bfl.ai` も）の URL にだけ送る。親ドメインの規則を使うのは FLUX だけで、`googleapis.com` のように親ドメインを他者と共有するベンダー（Google）には使わない（`storage.googleapis.com` のバケットなどへキーを送らないため）。FLUX の `polling_url` がそれ以外を指すときは、キーを送らずエラーにする。API キーを付けるダウンロード（Gemini Omni Flash）は、ダウンロード先をベース URL から組み立て、リダイレクトされたときはベンダーのホスト以外ではキーのヘッダーを外す（§9.4）。生成結果のダウンロード（Sync Labs の `outputUrl` を含む。登録した接続先の例外は次の項目）は https の URL だけを受け付け、公開インターネットのアドレス以外へは接続しない（許可リスト型。`localhost`、ループバック、リンクローカル（クラウドのメタデータサービス `169.254.169.254` など）、プライベート、未指定、マルチキャストに加え、IANA の特殊用途範囲 — キャリアグレード NAT `100.64.0.0/10`・`0.0.0.0/8`・ドキュメント用・ベンチマーク用・予約済みクラス E・6to4 リレー anycast・Teredo など — は全て拒否する。IPv4 互換・6to4・NAT64 の IPv6 アドレスは埋め込まれた IPv4 アドレスで判定する。ホスト名の解決後のアドレスも検査する。リダイレクト先も同じ規則。プロキシ設定は使わない）。ローカルの常駐アプリがベンダー応答を経由して内部ネットワークを読み出さないための制限である。ベンダー API を呼ぶ既定の HTTP クライアント（LLM・Model Adapter・Audio Director・Jev 共通、`internal/httpclient`）は、別ホストへのリダイレクトと https から http へのリダイレクトを拒否し（独自ヘッダーの API キーを別ホストへ転送しない）、接続・TLS ハンドシェイク・レスポンスヘッダーの待ちにタイムアウトを持つ。ベンダーの JSON 応答は 64 MiB まで読み、超えると失敗扱いにする（画像は base64 で JSON に入って返るため）。生成動画のダウンロード（上限 300 MB）は本文をメモリに載せずアセットディレクトリ配下の一時ファイル（`<assets>/.staging/`）へストリーム書き込みし、保存時にアセットのパスへリネームする（失敗・サイズ超過時は一時ファイルを削除し、異常終了で残った分は起動時に掃除する）。画像は小さいためメモリ上で扱う
 - **登録した接続先（ローカルモデル）の URL の扱い**: 組み込みベンダーの規則をゆるめるのは、登録した接続先の `base_url` と**同じスキーム・ホスト・ポート**の URL に対してだけで、http・`localhost`・プライベート・`100.64.0.0/10` へ接続できる。それ以外の URL（第三者ベンダーの応答 URL を含む）は上の規則のまま拒否する。ホスト違いと https から http へのリダイレクトは拒否し、API キーは接続先の `base_url` 配下にだけ付ける。**リンクローカル（`169.254.0.0/16`、`fe80::/10`）は登録した接続先でも常に拒否**し、判断は接続時に解決した IP（ダイヤラの `Control`）で行う（DNS リバインディング対策。`local-models.md` §6）
 - **同時実行数（`non-functional.md` §4）**: ベンダーごとの上限を Model Adapter が持つ。429 を受けると上限を半分（最小 1）にし、成功が上限回数続くごとに 1 ずつ戻す。上限を超える呼び出しはスロットが空くまで待つ。Prompt Candidate Generation（F-08）が Candidate を並列に生成しても、外部 API への同時呼び出し数はこの上限（Runway は既定 2）で抑えられる
-- **Generation Orchestrator（F-12）**: Quality Policy でモデル・解像度・Take 数を決め（その前に、割り当てのモデルが使えるかを確認し、既定の割り当てが使えなければ条件に合うモデルへ切り替える。§3.1）、(1) Shot が主モデルの最長クリップを超え代替モデルなら収まる場合は入れ替え、(2) Shot/Project の予算上限（残額）に Take 数が収まらなければ Take 数を減らし、主モデルが 1 Take も収まらず代替なら収まるなら代替を主にし、(3) 1 Take も収まらなければ 402 で開始しない。決定理由は `prompt_version.model_adapter_output`（`reasons`）に残る。Take は並列に生成し、1 つ以上成功すれば成功とする
+- **Generation Orchestrator（F-12）**: Quality Policy でモデル・解像度・Take 数を決め（その前に、割り当てのモデルが使えるかを確認し、既定の割り当てが使えなければ条件に合うモデルへ切り替える。§3.1）、(1) Shot が主モデルの最長クリップを超え代替モデルなら収まる場合は入れ替え（代替が今使えないときは主モデルを代替にも使い、入れ替えない）、(2) Shot/Project の予算上限（残額）に Take 数が収まらなければ Take 数を減らし、主モデルが 1 Take も収まらず代替なら収まるなら代替を主にし、(3) 1 Take も収まらなければ 402 で開始しない。決定理由は `prompt_version.model_adapter_output`（`reasons`）に残る。Take は並列に生成し、1 つ以上成功すれば成功とする
 - **Prompt Autopilot（F-06）**: Prompt Planner（Reasoning LLM）が Shot の指示と World State・直前 Shot の Spec・Reference Pack から Canonical Shot Spec（JSON、英語）を作る。検証（目的・フレーミングあり、Acting が Shot 内で時系列順、日本語などを含まない）に失敗した回答は保存しない。既存 Spec は、追加指示がある場合だけ改訂し、無ければ再利用する。生成のたびに `prompt_version` が 1 行増え、`shot_spec_snapshot` に保存時点の Spec、`model_adapter_output` に各モデルへ渡す内容（プロンプト・解像度・参照枚数）を記録する
-- **Reference Pack（F-11）**: Art Director（Reasoning LLM）が Character/Product/Location/Style/Lighting/Keyframe の各画像のプロンプトを決め、画像 Model Adapter が生成する。Character/Product/Location/Style/Lighting を先に並列生成し、Keyframe は先行する 3 種を入力にして最後に生成する。全画像が揃ったときだけ `shot.shot_spec.references` を置き換え（途中で失敗したら旧 Pack を残し、作成済みファイルも削除する）。Keyframe は動画生成の First Frame になる。画像モデルへ入力として渡す参照画像は、Brief に添付したアップロード素材も、World State の参照（Character の顔・体、Product の形・ラベル、Location のレイアウト）も、種類ごとに読み込めた先頭の 4 枚までで、5 枚目以降は通知なしで使われない。1 枚 20 MiB を超える保存済み画像は入力にせず、警告ログを残すだけで除外する（AI Video Judge に渡す参照画像も同じ 20 MiB で、超えるものは黙って渡さない）
+- **Reference Pack（F-11）**: Art Director（Reasoning LLM）が Character/Product/Location/Style/Lighting/Keyframe の各画像のプロンプトを決め、画像 Model Adapter が生成する。Character/Product/Location/Style/Lighting を先に並列生成し、Product のロゴ・文字ディテールシート（`sheet=detail`）は形状・尺度シートを入力にして次に生成し、Keyframe は先行する Character/Product/Location を入力にして最後に生成する（`spec/spec.md` §10）。全画像が揃ったときだけ `shot.shot_spec.references` を置き換え（途中で失敗したら旧 Pack を残し、作成済みファイルも削除する）。Keyframe は動画生成の First Frame になる。画像モデルへ入力として渡す参照画像は、Brief に添付したアップロード素材も、World State の参照（Character の顔・体、Product の形・ラベル、Location のレイアウト）も、種類ごとに読み込めた先頭の 4 枚までで、5 枚目以降は通知なしで使われない。1 枚 20 MiB を超える保存済み画像は入力にせず、警告ログを残すだけで除外する（AI Video Judge に渡す参照画像も同じ 20 MiB で、超えるものは黙って渡さない）
+- **参照画像の受け渡しと支給写真**（`spec/spec.md` §10.2）: Reference Pack の画像生成は `Inputs` と同じ並びで `Options.Refs`（役割は全体の参照）を渡す（`reference_mode` のあるローカルワークフローは、説明の無い画像を使わない）。どの画像で参照を埋めるか・どの画像をモデルに渡すかは `agent/generation/refslot` の 1 箇所で決める。
 - **ジョブ**: 生成・Reference Pack 作成は `job.kind = generate` の非再開ジョブ（課金を伴うため、異常終了後と、シャットダウン（Ctrl+C など）で実行中に中断された場合は、キューに戻さず失敗として扱い、Shot を PLANNING へ戻す）。開始時に Shot を GENERATING にし、同じ Shot の二重実行は 409 とする。進捗は `/ws/shots/:id`、チャットの進捗カードと Take/Keyframe カードで通知する
 
 ### 9.4 追加の動画モデル（Gemini Omni Flash・Kling 4.0・Seedance 2.5・MiniMax H3 / H3 Max・Wan 3.0・Luma Ray 3.2）
@@ -502,6 +525,8 @@ M1（F-14、Issue #10）で実装する Repair / Retake Loop の判断部分。�
 - **決定的ルール（Jev を経由しない）**: (1) Retry Policy の上限判定（Max retries per Shot・Max cost per Shot・Project 予算。`domain.EffectivePolicy.CanRetry`）、(2) LOCK 違反・Critical constraints（LOCK 違反のある Take は点数に関係なく不合格。`JudgeResult.Accepted`）、(3) 実行できない戦略の除外（`repair.Candidates`: Prompt が LOCK なら Prompt Repair / Partial Regeneration は除外、Reference が無ければ Reference Reinforcement、別モデルが無ければ Different Model、時間範囲を切れない Issue・high の Issue・LOCK 違反があれば Edit-Level Repair を除外。すでに試した戦略は繰り返さないが Full Retake は毎回新しい生成なので残す）、(4) `face_identity_drift` があり Reference Reinforcement が候補にあれば、それを選ぶ（`repair.Rule`）。候補が 1 つのときもルールで決める
 - **Repair Agent（Reasoning LLM、`llm.AgentRepair`）**: ルールで決まらないときだけ、残った候補の中から選ぶ。候補外の答えは採用しない。LLM が答えられないとき（キー無し・レート制限・不正な出力）は、Judge の `repair_strategy` が候補にあればそれを、無ければ Full Retake を使う。誰が決めたかは `repair_action.instructions.decided_by`（`rule` / `llm`）に残す
 - **不合格の判定**: Judge の結果が `fail`、LOCK 違反あり、または Judge が点数（`judge_result.scores`）を付けていて Minimum acceptance score（総合。Production Template の重みで軸別点数を平均）か軸別の最低点（Production Template の各軸）に届かないときに Repair の対象になる
+
+`repair_router`（§4.6）に割り当てがあるときは、決定的ルールより前にそのモデルへ候補を渡し、confidence が 0.6 以上なら採用する（`repair_action.instructions.decided_by` は `router`）。送るのは Issue の構造化された項目と、支給写真があるときは支給写真と Keyframe。低い・失敗は従来どおり。割り当てがあり Reference Pack がある Shot は、候補に **Reference Rebuild（`reference_rebuild`、参照の作り直し）** が加わる: 支給写真・利用者が固定した Library の画像（開始フレームを含む）・利用者が選んだ終了フレーム・World State に割り当てた画像以外の Reference Pack を作り直し（生成した終了フレームは新しい開始フレームから作り直す）てから、同じ Shot Spec で Take を作る。
 
 ### 11.2 Retry Policy と Escalation
 

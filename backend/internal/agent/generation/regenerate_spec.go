@@ -75,7 +75,7 @@ func (o *Orchestrator) reviseSpec(ctx context.Context, ref repository.ShotRef, p
 	spec, err := o.planner.Plan(ctx, promptplanner.Input{
 		Brief: brief, Template: policy.Template, Scene: ref.Scene, Shot: ref.Shot,
 		Instruction: instruction, World: world, Previous: previousSpec(shots, ref.Shot.ID), References: ref.Shot.References(),
-		Current: &current, Fixed: fixed, Manual: locks.PartsWith(domain.LockManual), Notes: notes, Brand: brand,
+		Current: &current, Fixed: fixed, Manual: locks.PartsWith(domain.LockManual), Notes: notes, Brand: brand, Memory: o.repairMemory(ctx, ref.ProjectID),
 	})
 	return spec, domain.NoteRefs(notes), err
 }

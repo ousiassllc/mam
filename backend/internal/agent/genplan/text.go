@@ -31,12 +31,15 @@ func (c Cost) Text() string {
 func (p Plan) AnnounceText() string {
 	var b strings.Builder
 	b.WriteString("AUTO のため、承認を待たずに生成を始めます（AUTO を選ぶことが、生成を始める同意です）。Reference Pack → Shot 生成を自動で進めます。有料の生成が含まれ、費用がかかります。\n")
-	fmt.Fprintf(&b, "・対象: Shot %d 件（%s）\n", len(p.Lines), p.shotNumbers())
+	fmt.Fprintf(&b, "・対象: Shot %d 件（%s）\n", len(p.Lines), labels(p.Lines))
 	b.WriteString(p.packText())
 	for _, g := range p.videoGroups() {
 		fmt.Fprintf(&b, "・動画: %s\n", g)
 	}
 	b.WriteString(p.routesText())
+	if p.Draft {
+		fmt.Fprintf(&b, "・ドラフト生成: 上の動画は低解像度のドラフトです。仕上げは Take 比較で選んだ Take だけです。全 Shot を 1 本ずつ再生成で仕上げる場合の見積: %s（上の費用には含みません。アップスケールは API 費用なし）\n", p.PromoteCost().Text())
+	}
 	fmt.Fprintf(&b, "・費用の見積: %s（Reference Pack %s、動画 %s）\n", p.Total().Text(), p.PackCost().Text(), p.VideoCost().Text())
 	// With a ceiling the notice names the models and says that the ceiling does not count them, so the list is not given again and the risk line is the short one (the scope of
 	// the ceiling, below, is the same for every plan). Without a ceiling the list and the whole risk line stand.
@@ -59,12 +62,13 @@ func (p Plan) AnnounceText() string {
 	return b.String()
 }
 
-func (p Plan) shotNumbers() string {
-	nums := make([]int, len(p.Lines))
-	for i, l := range p.Lines {
-		nums[i] = l.Number
+// labels writes the names of the Shots of the lines in a row.
+func labels(lines []Line) string {
+	names := make([]string, len(lines))
+	for i, l := range lines {
+		names[i] = l.Label
 	}
-	return "Shot " + numbers(nums)
+	return strings.Join(names, "、")
 }
 
 func (p Plan) packText() string {
@@ -72,24 +76,20 @@ func (p Plan) packText() string {
 	if len(pack) == 0 {
 		return "・Reference Pack: 作りません（Keyframe がある Shot、または Reference Pack を始めた Shot だけです）\n"
 	}
-	nums := make([]int, len(pack))
-	for i, l := range pack {
-		nums[i] = l.Number
-	}
 	// The models and their route are said once: below, in the list of routes, when the plan has one.
 	models := ""
 	if !p.namesImageRoutes() {
 		models = "。画像モデル: " + p.PackImageModels
 	}
-	return fmt.Sprintf("・Reference Pack を作る Shot: %d 件（Shot %s）%s。1 Shot あたり最大 %d 枚（何枚作るかは Art Director が実行時に決めます）\n",
-		len(pack), numbers(nums), models, packImages)
+	return fmt.Sprintf("・Reference Pack を作る Shot: %d 件（%s）%s。1 Shot あたり最大 %d 枚（何枚作るかは Art Director が実行時に決めます）\n",
+		len(pack), labels(pack), models, packImages)
 }
 
 // videoGroups lists the Shots that share a video model, resolution and number of Takes, in the order of their first Shot.
 func (p Plan) videoGroups() []string {
 	type group struct {
 		line  Line
-		shots []int
+		shots []Line
 	}
 	var groups []*group
 	for _, l := range p.Lines {
@@ -103,20 +103,20 @@ func (p Plan) videoGroups() []string {
 			g = &group{line: l}
 			groups = append(groups, g)
 		}
-		g.shots = append(g.shots, l.Number)
+		g.shots = append(g.shots, l)
 	}
 	out := make([]string, len(groups))
 	for i, g := range groups {
 		if g.line.VideoModel == "" {
-			out[i] = fmt.Sprintf("Shot %s: 使うモデルを決められません（費用は「不明」）", numbers(g.shots))
+			out[i] = fmt.Sprintf("%s: 使うモデルを決められません（費用は「不明」）", labels(g.shots))
 			continue
 		}
 		how := "1 回の生成"
 		if p.Candidates {
 			how = "Prompt Candidate Generation（Judge が最良の Take を選ぶ）"
 		}
-		out[i] = fmt.Sprintf("Shot %s は %s（%s）、%s で Shot あたり最大 %d 本（1 本およそ %.1f 秒）、合計最大 %d 本",
-			numbers(g.shots), g.line.VideoModel, g.line.Resolution, how, g.line.Takes, g.line.ClipSeconds, g.line.Takes*len(g.shots))
+		out[i] = fmt.Sprintf("%s は %s（%s）、%s で Shot あたり最大 %d 本（1 本およそ %.1f 秒）、合計最大 %d 本",
+			labels(g.shots), g.line.VideoModel, g.line.Resolution, how, g.line.Takes, g.line.ClipSeconds, g.line.Takes*len(g.shots))
 	}
 	return out
 }

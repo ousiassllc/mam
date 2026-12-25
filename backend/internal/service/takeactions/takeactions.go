@@ -8,18 +8,19 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/takeaction"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
 // Marks are the answers for one Shot.
 type Marks struct {
-	// Repairable holds the Takes (by ID) whose Repair is accepted now (domain.CheckRepair).
+	// Repairable holds the Takes (by ID) whose Repair is accepted now (takeaction.CheckRepair).
 	Repairable map[string]bool
 	// Candidates is whether the card's 生成 starts Prompt Candidate Generation (the Quality Policy calls
 	// for it, generation.Orchestrator.UsesCandidates) instead of a single generation.
 	Candidates bool
-	// Judgeable holds the unjudged Takes (by ID) whose Judge run is accepted now (domain.CheckJudge).
+	// Judgeable holds the unjudged Takes (by ID) whose Judge run is accepted now (takeaction.CheckJudge).
 	Judgeable map[string]bool
 	// Queued is whether the generate or repair job of the GENERATING / REPAIRING Shot still waits for a worker.
 	Queued bool
@@ -33,7 +34,7 @@ type Shot struct {
 }
 
 // Marker answers "may this Take be repaired / judged now" for the pages that draw a Repair or a
-// Judge button. The decisions are domain.CheckRepair and domain.CheckJudge, the ones the server refuses
+// Judge button. The decisions are takeaction.CheckRepair and takeaction.CheckJudge, the ones the server refuses
 // by (POST /takes/:id/repair and /judge are 409 otherwise), so that a button is drawn exactly when the
 // server accepts the request.
 type Marker struct {
@@ -102,7 +103,7 @@ func (r Marker) Mark(ctx context.Context, projectID string, shots []Shot) error 
 			case !errors.Is(err, repository.ErrNotFound):
 				return err
 			}
-			if domain.CheckRepair(latest, policy.Effective(), policy.Template, s.State) == domain.RepairAllowed {
+			if takeaction.CheckRepair(latest, policy.Effective(), policy.Template, s.State) == takeaction.RepairAllowed {
 				if m.Repairable == nil {
 					m.Repairable = map[string]bool{}
 				}
@@ -115,7 +116,7 @@ func (r Marker) Mark(ctx context.Context, projectID string, shots []Shot) error 
 			if err != nil {
 				return err
 			}
-			if domain.CheckJudge(t, pending, s.State) == domain.JudgeAllowed {
+			if takeaction.CheckJudge(t, pending, s.State) == takeaction.JudgeAllowed {
 				if m.Judgeable == nil {
 					m.Judgeable = map[string]bool{}
 				}

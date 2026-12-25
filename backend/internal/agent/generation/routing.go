@@ -7,7 +7,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/axisweight"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/refimage"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/frames"
 )
 
 // RoutingInput is what Multi-model routing weighs besides the configuration
@@ -32,9 +34,15 @@ func hasKeyframe(refs []domain.Reference) bool {
 	return slices.ContainsFunc(refs, func(r domain.Reference) bool { return r.Kind == domain.RefKeyframe })
 }
 
+// hasEndFrame reports whether the references hold an end frame: the last frame of the clip (decide passes only one that is given to a model).
+func hasEndFrame(refs []domain.Reference) bool {
+	_, ok := frames.Find(refs, frames.End)
+	return ok
+}
+
 // fit is the share of what the Shot asks of a video model that the model can do (§12.3): to hold the
 // Shot in one clip, to take a first frame when the Reference Pack has a Keyframe, and to take free
-// reference images when it has other references. It is 1 when the Shot asks for nothing.
+// reference images when it has other references, and to take a last frame when it has an end frame. It is 1 when the Shot asks for nothing.
 func fit(cfg modeladapter.Config, m domain.ModelName, seconds float64, refs []domain.Reference) float64 {
 	caps, ok := cfg.VideoCaps(m)
 	if !ok {
@@ -50,9 +58,15 @@ func fit(cfg modeladapter.Config, m domain.ModelName, seconds float64, refs []do
 			met++
 		}
 	}
-	if slices.ContainsFunc(refs, func(r domain.Reference) bool { return r.Kind != domain.RefKeyframe }) {
+	if slices.ContainsFunc(refs, func(r domain.Reference) bool { _, frame := frames.Of(r.Kind); return !frame }) {
 		asked++
 		if caps.MaxReferenceImages > 0 {
+			met++
+		}
+	}
+	if hasEndFrame(refs) {
+		asked++
+		if caps.LastFrame {
 			met++
 		}
 	}
@@ -70,7 +84,8 @@ func route(cfg modeladapter.Config, policy domain.QualityPolicy, seconds float64
 	// Candidates: the primary (anchor) first, then the others of the policy, one per model.
 	targets := []modeladapter.VideoTarget{s.Primary}
 	for _, t := range rc.Candidates[policy] {
-		if !slices.ContainsFunc(targets, func(o modeladapter.VideoTarget) bool { return o.Model == t.Model }) {
+		// A model that cannot run without a last frame is a candidate only for a Shot with an end frame.
+		if !slices.ContainsFunc(targets, func(o modeladapter.VideoTarget) bool { return o.Model == t.Model }) && (hasEndFrame(in.References) || !modelroute.NeedsLastFrame(cfg, t.Model)) {
 			targets = append(targets, t)
 		}
 	}

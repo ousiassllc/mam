@@ -102,27 +102,6 @@ func submitAttrs(decision string) templ.Attributes {
 	return templ.Attributes{"type": "submit", "name": "decision", "value": decision, "data-testid": "approval-" + decision}
 }
 
-// approvalLabel names what the approval card asks to confirm.
-func approvalLabel(m domain.ChatMessage) string {
-	if m.RefType == domain.RefNotePromotion {
-		return "World State への反映の提案"
-	}
-	if cp, ok := domain.CheckpointForRefType(m.RefType); ok {
-		return "確認: " + cp.Label()
-	}
-	return "確認"
-}
-
-func approvalBadge(s domain.ApprovalStatus) (atoms.BadgeTone, string) {
-	switch s {
-	case domain.ApprovalApproved:
-		return atoms.BadgeOK, "承認済み"
-	case domain.ApprovalChangesRequested:
-		return atoms.BadgeWarn, "修正依頼済み"
-	}
-	return atoms.BadgeInfo, "確認待ち"
-}
-
 // progressView is the text and tone of a progress card for the live job status.
 func progressView(job *domain.Job) (atoms.BadgeTone, string, bool) {
 	if job == nil {

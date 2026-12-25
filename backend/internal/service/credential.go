@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
+	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/jev"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
@@ -28,6 +29,7 @@ var CredentialProviders = []struct{ ID, Label string }{
 	{string(modeladapter.VendorOpenRouter), "OpenRouter"}, {string(modeladapter.VendorFal), "fal.ai"}, {string(modeladapter.VendorReplicate), "Replicate"},
 	{topaz.CredentialProvider, "Topaz Labs（Topaz Video API）"}, {audiodirector.CredentialProvider, "ElevenLabs"},
 	{audiodirector.SyncCredentialProvider, "Sync Labs"}, {jev.CredentialProvider, "TypeSafe（Jev）"},
+	{decision.ProviderCloudflare, "Cloudflare（Workers AI）"},
 }
 
 // CredentialStatus is whether the key of a provider is set. It never carries the key.

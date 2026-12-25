@@ -6,6 +6,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/mainline"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/approvallabel"
 	"github.com/ousiassllc/mam/backend/internal/web/selector"
 )
 
@@ -21,8 +22,8 @@ templ ApprovalCard(m domain.ThreadMessage) {
 	@MessageFrame(m) {
 		<div data-testid="approval-card" data-approval-status={ string(m.ApprovalStatus) }>
 			<p class="mb-1 flex items-center gap-2">
-				<span class="text-xs text-mute">{ approvalLabel(m.ChatMessage) }</span>
-				{{ tone, label := approvalBadge(m.ApprovalStatus) }}
+				<span class="text-xs text-mute">{ approvallabel.Label(m.ChatMessage) }</span>
+				{{ tone, label := approvallabel.Badge(m.ApprovalStatus) }}
 				@atoms.Badge(tone, label)
 			</p>
 			<p class="whitespace-pre-wrap break-words" data-testid="approval-summary">{ m.Content }</p>

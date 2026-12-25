@@ -1,0 +1,83 @@
+package framepanel
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/frames"
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// Section is the start and end frame of the Shot with their actions. Every action answers with this section.
+templ Section(d Data) {
+	<section aria-label="開始・終了フレーム" class="flex flex-col gap-2" data-frame-panel>
+		if d.Card == "" {
+			<h3 class="text-sm font-semibold">開始・終了フレーム</h3>
+			<p class="text-sm text-ink">Shot の動画が始まる絵と終わる絵です。生成の前に確認し、作り直しや差し替えができます。終了フレームは必要な Shot だけに作ります（最後のフレームを受け取れないモデルは開始フレームだけで生成します）。</p>
+		}
+		if d.Busy {
+			<p class="text-sm text-ink" data-frames-busy>生成・Repair・Judge 中です。フレームは終わってから変えられます。</p>
+			<div>
+				@atoms.Button(atoms.ToneNeutral, "状態を更新", templ.Attributes{"type": "button", "hx-get": d.url(""), "hx-target": "closest [data-frame-panel]", "hx-swap": "outerHTML"})
+			</div>
+		}
+		if !d.hasStart() {
+			<p class="text-sm text-ink" data-frames-none>開始フレーム（Keyframe）はまだありません。Reference Pack を作成してください。</p>
+		}
+		for _, f := range d.shown() {
+			@frameBlock(d, f)
+		}
+	</section>
+}
+
+templ frameBlock(d Data, f frames.Frame) {
+	{{ r := d.find(f) }}
+	<div class="flex flex-col gap-2" data-frame={ string(f) }>
+		if f != d.Card {
+			<h4 class="text-sm">{ f.Label() }</h4>
+			if r != nil {
+				<a href={ molecules.AssetURL(d.ProjectID, r.AssetID) } target="_blank" rel="noopener">
+					<img src={ string(molecules.AssetURL(d.ProjectID, r.AssetID)) } alt={ f.Label() } loading="lazy" class="max-h-80 rounded-md border border-border"/>
+				</a>
+			} else if f == frames.End {
+				<p class="text-sm text-mute">終了フレームはありません。</p>
+			}
+		}
+		if !d.Busy && d.hasStart() {
+			<div class="flex flex-wrap items-center gap-2">
+				@atoms.Button(atoms.ToneNeutral, makeLabel(f, r != nil), templ.Attributes{"type": "button", "hx-post": d.url(f), "hx-target": "closest [data-frame-panel]", "hx-swap": "outerHTML", "hx-disabled-elt": "this"})
+				if f == frames.End {
+					<form hx-put={ d.url(f) } hx-target="closest [data-frame-panel]" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
+						<input type="hidden" name="source" value="next_shot"/>
+						@atoms.Button(atoms.ToneNeutral, "次の Shot の開始フレームを使う", templ.Attributes{"type": "submit"})
+					</form>
+					if r != nil {
+						@atoms.Button(atoms.ToneNeutral, "終了フレームを外す", templ.Attributes{"type": "button", "hx-delete": d.url(f), "hx-confirm": "この Shot の終了フレームを外しますか？（画像は残ります）", "hx-target": "closest [data-frame-panel]", "hx-swap": "outerHTML"})
+					}
+				}
+			</div>
+			if len(d.Library) > 0 {
+				<form hx-put={ d.url(f) } hx-target="closest [data-frame-panel]" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" class="flex flex-wrap items-center gap-2">
+					<input type="hidden" name="source" value="library"/>
+					<label for={ d.selectID(f) } class="text-xs text-mute">ライブラリの画像で{ f.Label() }を差し替え</label>
+					@atoms.Select(atoms.FieldSm, "", templ.Attributes{"id": d.selectID(f), "name": "reference_id", "required": true}) {
+						for _, it := range d.Library {
+							<option value={ it.ID }>{ it.Kind.Label() + " / " + it.Name }</option>
+						}
+					}
+					@atoms.Button(atoms.ToneNeutral, "差し替える", templ.Attributes{"type": "submit"})
+				</form>
+			}
+		}
+		if d.Card != "" {
+			<a href={ templ.SafeURL(paths.Shot(d.ShotID)) } class="text-sm text-mute underline hover:text-ink">Shot の画面で開く</a>
+		}
+	</div>
+}
+
+// Placeholder is where the Shot Inspector holds the section until it is read (GET /shots/:id/frames), so that what is typed in its other forms is not touched.
+templ Placeholder(shotID string) {
+	<section aria-label="開始・終了フレーム" class="flex flex-col gap-2" hx-get={ paths.Shot(shotID, "frames") } hx-trigger="load" hx-swap="outerHTML">
+		<h3 class="text-sm font-semibold">開始・終了フレーム</h3>
+		<p class="text-sm text-mute">読み込んでいます…</p>
+	</section>
+}

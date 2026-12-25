@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/avsync"
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -65,6 +67,8 @@ type Input struct {
 	Previous, Next *domain.ShotSpec
 	// References are shown to the Reasoning LLM (identity, product and look).
 	References []RefImage
+	// Supplied are the photos the client supplied (suppliedphotos.Load): what the product has to look like.
+	Supplied []llm.Image
 	// FaceSubjects are the Characters whose face similarity is measured, with their reference images.
 	FaceSubjects []FaceSubject
 	// Locked are the LOCKed dimensions: any Issue of at least medium severity in one of them is a
@@ -77,6 +81,8 @@ type Input struct {
 	// check the Take against them; a broken LOCK constraint fails the Take whatever the score is,
 	// a broken Advisory one is only a low severity warning.
 	Brand domain.BrandConstraints
+	// Sound is the sound of the Take (avsync.Source); nil: the sound is not evaluated.
+	Sound *avsync.Sound
 }
 
 // Evaluate judges a Take. The returned result has no ID, TakeID or CreatedAt yet.
@@ -93,7 +99,10 @@ func (j *Judge) Evaluate(ctx context.Context, in Input) (domain.JudgeResult, err
 		return domain.JudgeResult{}, err
 	}
 
-	ans, err := llm.CompleteJSON[answer](ctx, j.llm, llm.AgentVideoJudge, j.request(in, review, metrics))
+	ans, err := suppliedphotos.Ask(j.logger, in.Supplied, func(photos []llm.Image) (answer, error) {
+		in.Supplied = photos
+		return llm.CompleteJSON[answer](ctx, j.llm, llm.AgentVideoJudge, j.request(in, review, metrics))
+	})
 	if err != nil {
 		return domain.JudgeResult{}, err
 	}
@@ -109,6 +118,7 @@ func (j *Judge) Evaluate(ctx context.Context, in Input) (domain.JudgeResult, err
 	result.Issues = append(result.Issues, faceIssues...)
 	result.Issues = append(result.Issues, specBrandIssues(in)...)
 	result.Metrics = metrics
+	result.Metrics.Audio, result.Issues = in.Sound.Result(ans.Audio, result.Issues)
 	Decide(&result, ans.verdict())
 	return result, nil
 }

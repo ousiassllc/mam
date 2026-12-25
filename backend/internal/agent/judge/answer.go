@@ -5,6 +5,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/judge/avsync"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
@@ -18,6 +19,8 @@ type answer struct {
 	// Scores are 0-100 per axis of the Production Template (optional). Values are kept untyped so that
 	// a malformed score is dropped instead of invalidating the whole judgement.
 	Scores map[string]any `json:"scores"`
+	// Audio is asked for only when the request carried the sound of the Take.
+	Audio *avsync.Answer `json:"audio"`
 }
 
 type answerIssue struct {
@@ -68,7 +71,7 @@ func (a answer) result(clip Clip, in Input, skipFaceDrift bool) (domain.JudgeRes
 			continue
 		}
 		issue := domain.JudgeIssue{Type: typ, Severity: sev, CharacterID: ai.CharacterID, Description: strings.TrimSpace(ai.Description)}
-		if d := domain.JudgeDimension(identifier(ai.Dimension)); d.Valid() {
+		if d := domain.JudgeDimension(identifier(ai.Dimension)); d.Valid() || in.Sound.Dimension(d) {
 			issue.Dimension = d
 		}
 		if from, to, err := domain.ParseTimeRange(ai.TimeRange); err == nil && to > from && from < clip.Duration {

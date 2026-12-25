@@ -20,6 +20,15 @@ const (
 	jpegQuality  = 88
 )
 
+// Fit is Prepare for a picture that is sent either way: one that cannot be decoded goes as it is.
+func Fit(mimeType string, data []byte) (string, []byte) {
+	img, err := Prepare(data)
+	if err != nil {
+		return mimeType, data
+	}
+	return img.MimeType, img.Data
+}
+
 // Prepare makes a picture ready for the LLM: one that is small enough is sent as it is, a larger one is scaled down to 1024 pixels
 // on its long side and sent as JPEG. The type is detected from the bytes.
 func Prepare(data []byte) (Image, error) {

@@ -16,6 +16,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/orchestrator"
 	"github.com/ousiassllc/mam/backend/internal/agent/orchestrator/genstage"
 	"github.com/ousiassllc/mam/backend/internal/agent/repair"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/router"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/bgwork"
 	"github.com/ousiassllc/mam/backend/internal/characterdraft"
@@ -24,9 +25,11 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/previewcache"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
+	"github.com/ousiassllc/mam/backend/internal/repository/suppliedrepo"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
 	"github.com/ousiassllc/mam/backend/internal/service/ffgate"
 	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
+	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
@@ -159,7 +162,7 @@ func (w *wiring) wirePlan() {
 		Hold: func(ctx context.Context, p domain.Project, has bool) (bool, error) {
 			return w.variants.Hold(ctx, p, has)
 		},
-		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger,
+		LLM: d.LLM, Notes: w.r.notes, Drafts: characterdraft.New(w.c.projects, w.c.assets, w.r.world, w.logger), Facts: mainwait.Reader{Plans: w.c.plans, References: w.c.references, World: w.r.world}.Facts, Logger: w.logger, MaxClip: modelroute.MaxClip(d.Models, w.r.policies),
 	})
 	d.Jobs.Register(domain.JobPlan, w.c.pipeline.Handle, true)
 }
@@ -179,6 +182,7 @@ func (w *wiring) wireJudge() {
 		Takes: w.r.takes, Projects: w.c.projects, Brands: w.r.brands,
 		Judge:     judge.New(d.LLM, d.Frames, d.Faces, cfg, w.logger),
 		AssetsDir: d.AssetsDir, Logger: w.logger,
+		Sound:      w.features().Sound(d.Media),
 		Notify:     w.notifyProgress,
 		TakeJudged: w.chat.TakeJudged,
 	})
@@ -199,8 +203,9 @@ func (w *wiring) wireGeneration() {
 	w.progress = progress
 	w.generations.gen = generation.New(generation.Deps{
 		Generations: w.r.gens, World: w.r.world, Notes: w.r.notes, Projects: w.c.projects, Policies: w.r.policies, FreeBytes: d.FreeBytes, Assets: w.c.assets, Chat: w.chat, Jobs: d.Jobs,
-		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media,
+		Repairs: w.r.repairs, LLM: d.LLM, Adapter: d.Models, AssetsDir: d.AssetsDir, Logger: w.logger, Judge: w.takeJudge, Brands: w.r.brands, Media: d.Media, Supplied: suppliedrepo.New(d.DB), Decisions: d.Decisions,
 		Notify: progress.Notify,
+		Select: func(ctx context.Context, id string) error { _, err := w.takes.Select(ctx, id); return err },
 	})
 	d.Jobs.Register(domain.JobGenerate, progress.Wrap(w.generations.gen.Handle), false) // not resumable: a generation costs money, so an interrupted one is failed
 	w.c.takeActions.Gen = w.generations.gen
@@ -217,11 +222,13 @@ func (w *wiring) wireRepair() {
 	repairDeps := repair.Deps{
 		Generations: w.r.gens, Judges: w.r.judges, Repairs: w.r.repairs, JobRepo: w.c.jobs, Policies: w.r.policies, Projects: w.c.projects, Takes: w.r.takes,
 		Regenerator: w.generations.gen, Chat: w.chat, Jobs: d.Jobs, LLM: d.LLM, Shadow: d.Jev, Logger: w.logger,
+		Memory: w.features().Memory,
 		Notify: w.progress.Notify,
 	}
 	if d.Media != nil { // splicing a Partial Regeneration into its Take needs ffmpeg
 		repairDeps.Splicer, repairDeps.Judge = ffgate.Splicer{Splicer: w.takes, Tools: d.Media}, w.judges.runner
 	}
+	repairDeps.Router = &router.Front{Decisions: d.Decisions, Look: w.generations.gen.ReviewImages, Logger: w.logger}
 	w.repairs.agent = repair.New(repairDeps)
 	// Not resumable: a repair costs money, so an interrupted one is failed, not repeated.
 	d.Jobs.Register(domain.JobRepair, w.progress.Wrap(w.repairs.agent.Handle), false)
@@ -263,7 +270,7 @@ func (w *wiring) wireEditor() {
 	// Without a Reasoning LLM the Editor Judge runs its deterministic checks alone.
 	w.editors = &EditorService{
 		core: w.c, editors: repository.NewEditorRepository(d.DB), shots: w.r.gens, generation: w.generations, policies: w.r.policies, takes: w.r.takes, locks: w.r.locks, chatSvc: w.chat, tools: d.Media,
-		judge: editor.NewJudge(d.LLM), brands: w.r.brands, judges: w.r.judges,
+		judge: editor.NewJudge(d.LLM), guard: judgeguard.New(d.DB, w.r.policies, modelroute.MaxClip(d.Models, w.r.policies)), brands: w.r.brands, judges: w.r.judges,
 		voices: repository.NewVoiceRepository(d.DB), cloner: d.Audio.Cloner, voiceRef: w.voiceRef, prefs: d.AudioSettings,
 	}
 	w.editors.resume = bgwork.NewWorker(w.logger, "editor resume", w.editors.resumeAll)
@@ -307,5 +314,6 @@ func (w *wiring) watchJobs() {
 		}
 		// A finished generation / judge job may complete an additional Shot of the Editor → Reshoot Loop.
 		w.editors.ResumeEditing()
+		w.c.replans.Wake() // a Take may have been adopted
 	})
 }

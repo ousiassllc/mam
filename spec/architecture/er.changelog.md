@@ -108,3 +108,9 @@
 | 1.101 | 2026-11-16 | `asset.type` に `audio` を足した（`asset` を作り直すマイグレーション `20261116100000_asset_type_audio.sql`。「アセットの種別」の項を §4 に追加。音声のアセットは Brief に入れず、単発生成と Shot の音声入力にだけ使う）。`shot.shot_spec` の `audio` キー（`{"audio": {"asset_id": ...}}`）と `take.model_parameters.audio_asset_id` を足した | Issue #1153 |
 | 1.102 | 2026-12-24 | `project_policy.max_generation_seconds` を Take の生成全体の天井（任意。画面・MCP は 3600〜86400 秒、CHECK は 10〜86400）に改めた（マイグレーション `20261224230100_project_policy_generation_ceiling.sql`）。3600 未満の保存値は上限なしとして読む | 経過時間だけで正常な生成を打ち切らないため（#1301） |
 | 1.103 | 2026-12-24 | `variant_set`・`variant`（複数案。マイグレーション `20261224120000_plan_variants.sql`）を足した | Issue #1302 |
+| 1.104 | 2026-12-24 | `edit_timeline_version.timeline` のクリップに `texts`（テキスト要素と安全領域）を足した | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
+| 1.105 | 2026-12-25 | `project.supplied_photo_mode`（`20261224080000_supplied_photo_mode.sql`）を足した | Issue #1308 |
+| 1.106 | 2026-12-25 | `brief.content` に `required_texts`、`shot.shot_spec` の `storyboard` に `texts` を足した（マイグレーションなし） | Issue #1310 |
+| 1.107 | 2026-12-25 | `project_judge_feature`・`replan_proposal`（`20261224060000_judge_features_replan.sql`）と `judge_result.metrics.audio` を足した | Issue #1306 |
+| 1.108 | 2026-12-25 | `project.draft_generation`（`20261224050000_draft_generation.sql`）と、`take.model_parameters` の `stage`・`promoted_from`・`promote_method`・`interpolated`・`generation_seconds` を足した | Issue #1305 |
+| 1.109 | 2026-12-25 | `repair_action.action_type` に `reference_rebuild`、`decided_by` に `router` を足し、判断モデルの呼び出しを `cost_ledger_entry` に記録することを書いた。テーブルの追加はない | Issue #1309 |

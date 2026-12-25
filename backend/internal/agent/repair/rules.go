@@ -14,10 +14,14 @@ type Situation struct {
 	Tried []domain.RepairAction
 	// HasReferences is true when the Shot has a Reference Pack to reinforce.
 	HasReferences bool
+	// CanRebuild is true when the Shot has a Reference Pack and a repair router is assigned.
+	CanRebuild bool
 	// PromptLocked is true when the Shot's Prompt is LOCKed: its Shot Spec may not be rewritten.
 	PromptLocked bool
 	// OtherModel is true when Different Model has another video model to go to (and it fits the budget).
 	OtherModel bool
+	// Memory is what past repairs of the Project came to (repairmemory.Text); "" when there is none.
+	Memory string
 }
 
 // Candidates are the strategies that may be used, in the order of spec/spec.md §13. This is a
@@ -41,6 +45,8 @@ func Candidates(s Situation) []domain.RepairAction {
 		case (a == domain.RepairPrompt || a == domain.RepairPartialRegeneration) && s.PromptLocked:
 			continue
 		case a == domain.RepairReferenceReinforce && !s.HasReferences:
+			continue
+		case a == domain.RepairReferenceRebuild && !s.CanRebuild:
 			continue
 		case a == domain.RepairDifferentModel && !s.OtherModel:
 			continue
@@ -92,38 +98,4 @@ func Fallback(s Situation, candidates []domain.RepairAction) (domain.RepairActio
 		return rs.Action, "the Repair Agent could not decide: the Judge's recommendation is used"
 	}
 	return domain.RepairFullRetake, "the Repair Agent could not decide: full retake"
-}
-
-// Scored is a judged Take reduced to what Beats compares.
-type Scored struct {
-	Score    float64
-	HasScore bool
-	Lock     bool // the result has a LOCK violation
-	High     int  // the number of high-severity Issues
-}
-
-// Rank reduces a Judge result to a Scored under the Production Template.
-func Rank(r domain.JudgeResult, t domain.ProductionTemplate) Scored {
-	sc := Scored{Lock: r.HasLockViolation()}
-	sc.Score, sc.HasScore = r.Score(t)
-	for _, is := range r.Issues {
-		if is.Severity == domain.SeverityHigh {
-			sc.High++
-		}
-	}
-	return sc
-}
-
-// Beats reports whether a is strictly a better Take to repair from than b: no LOCK violation first,
-// then the higher overall score, then fewer high-severity Issues.
-func (a Scored) Beats(b Scored) bool {
-	switch {
-	case a.Lock != b.Lock:
-		return !a.Lock
-	case a.HasScore != b.HasScore:
-		return a.HasScore
-	case a.HasScore && a.Score != b.Score:
-		return a.Score > b.Score
-	}
-	return a.High < b.High
 }

@@ -28,10 +28,12 @@ func TestScrollbarCSS_IsTheGuidesDesign(t *testing.T) {
 		"width: 8px;", "height: 8px;", "background: transparent;", "display: none;",
 		"background: var(--scrollbar-thumb);", "border-radius: 999px;",
 		"::-webkit-scrollbar-thumb:hover", "var(--scrollbar-thumb-hover)", "::-webkit-scrollbar-thumb:active", "var(--scrollbar-thumb-active)",
+		// #1315: the rail hides its thumb at rest, inside the same guards, so the OS bar of forced colours is never hidden.
+		"nav[data-folded=\"true\"] [data-scroll-reveal]:not([data-scrolling])::-webkit-scrollbar-thumb",
 	} {
 		assert.Contains(t, chromium, want)
 	}
-	assert.NotContains(t, css, "scrollbar-width: none", "a scrollbar is never hidden")
+	assert.NotContains(t, css, "scrollbar-width: none", "a scrollbar is never taken away: the rail only hides its thumb at rest (#1315)")
 	for _, want := range []string{
 		"--scrollbar-thumb: var(--mute);",
 		"--scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 35%, var(--mute));",

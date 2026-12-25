@@ -24,5 +24,5 @@ func (a *Agent) WithinPolicy(ctx context.Context, shot repository.ShotRef, eff d
 
 // Decide exposes decide to the tests.
 func (a *Agent) Decide(ctx context.Context, s Situation, candidates []domain.RepairAction) (domain.RepairAction, string, domain.RepairDecider, []string) {
-	return a.decide(ctx, s, candidates)
+	return a.decide(ctx, repository.ShotRef{}, s, candidates)
 }

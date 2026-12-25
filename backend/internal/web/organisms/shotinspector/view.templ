@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/web/atoms"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules"
 	"github.com/ousiassllc/mam/backend/internal/web/molecules/commercial"
@@ -13,6 +14,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/web/organisms"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/locktoggles"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/shotinspector/audiopanel"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/shotinspector/framepanel"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
 
@@ -73,7 +75,7 @@ templ ReferencePackSection(d Data) {
 			<ul class="flex flex-col gap-1 text-sm">
 				for _, r := range d.Pack {
 					<li class="flex items-center gap-2">
-						@atoms.Badge(atoms.BadgeNeutral, r.Kind.Label())
+						@atoms.Badge(atoms.BadgeNeutral, r.Label())
 						<span>{ r.Name }</span>
 						if r.LibraryItem != "" {
 							<span class="text-xs text-mute">（ライブラリから追加）</span>
@@ -118,7 +120,7 @@ func (d Data) versionHistory(oob bool) organisms.VersionHistoryData {
 templ View(d Data) {
 	<div id="shot-inspector" class="flex flex-col gap-6">
 		<header>
-			<h2 class="text-lg font-semibold">{ fmt.Sprintf("Scene %d / Shot %d", d.Scene.OrderIndex+1, d.Shot.OrderIndex+1) }</h2>
+			<h2 class="text-lg font-semibold">{ shotref.Ref{Scene: d.Scene, Shot: d.Shot}.Label() }</h2>
 			<p class="mt-1 text-sm">{ d.Shot.Objective }</p>
 			<p class="text-sm text-mute">
 				{ domain.FormatDuration(d.Shot.Duration) }
@@ -136,6 +138,7 @@ templ View(d Data) {
 		</section>
 		@SpecSection(d)
 		@ReferencePackSection(d)
+		@framepanel.Placeholder(d.Shot.ID)
 		@audiopanel.Placeholder(d.Shot.ID)
 		<section aria-label="演出指示" class="flex flex-col gap-2">
 			<h3 class="text-sm font-semibold">演出指示</h3>

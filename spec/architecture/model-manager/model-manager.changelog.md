@@ -112,3 +112,4 @@
 | 2.05 | 2026-12-23 | §4.2: 一般向けの画像モデル 6 件（`krea2-turbo-int8`・`z-image-turbo`・`anima-turbo`・`flux3-image-klein`・`moss-image-sft`・`ming-image-02-design`）とテンプレート 5 本を足した。§4.6: `krea2-turbo-int8` に macOS の欄。§11 に未確認を追記。[model-filter.md](model-filter.md)・[../model-license.md](../model-license.md) も更新 | Issue #1289〜#1294 |
 | 2.06 | 2026-12-24 | §4.2・§11: `flux3-image-klein` に参照画像（最大 10 枚）を使う編集のワークフロー `flux3-image-klein-edit`（テンプレート `edit-flux3-klein`）を足した | Issue #1296 |
 | 2.07 | 2026-12-24 | [local-runtime.md](local-runtime.md) §16.2 を「実装しない」から「CI で wheel を自前ビルドして出す（まだ出していない）」に書き換えた。wheel をビルドする手動の workflow `gptsovits-macos-wheels.yml` と、固定したソース（`scripts/gptsovits-macos/`）を足した。macOS は対応外のまま | Issue #1080 |
+| 2.08 | 2026-12-24 | §4.2: ローカルの MiniMax H3（16GB 向け）2 件 `minimax-h3-16gb`・`minimax-h3-ref2va-16gb` を足した（[local-models.md](../local-models.md) §4.14。実機は未検証） | Issue #1307 |

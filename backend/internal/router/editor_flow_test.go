@@ -269,7 +269,7 @@ func TestEditor_EachBranchKeepsItsOwnTimelineAndCaptionsSurviveTheSave(t *testin
 	assert.InDelta(t, trunk.Duration, stillTrunk.Duration, 1e-9)
 
 	// A caption over the limit is refused and nothing is saved.
-	tooLong := strings.Replace(body, "  朝が来た ", strings.Repeat("あ", domain.MaxCaptionRunes+1), 1)
+	tooLong := strings.Replace(body, "  朝が来た ", strings.Repeat("あ", 61), 1)
 	rec = e.request(http.MethodPut, edited.SaveURL, []byte(tooLong), "application/json", false)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 	unchanged, _ := e.timelineOn(branchID)

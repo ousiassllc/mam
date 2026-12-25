@@ -264,6 +264,17 @@ openai-compat:lmstudio/flux-schnell
 - **停止を確認できないとき**: 打ち切り・取り消しのあと、`GET /queue` から自分の `prompt_id` が消えたこと（またはサーバーが動いていないこと = 接続できないこと）を確認できなければ、この PC の接続先では GPU の実行枠を止めたまま取り消しを送り続ける（`comfyui/promptqueue.Stop`・`gpugate.Hold`）。後ろの生成は順番待ちのままで、LLM サーバーも起動しない。接続先の `unresponsive_seconds` が過ぎたら同梱の ComfyUI を再起動し、さらに同じ時間が過ぎても確認できなければ、順番待ちと新しい生成は `gpu_stuck` で失敗する（ジョブが消えれば元に戻る）。応答不能で打ち切ったジョブは、取り消しの完了を待たずに失敗にする（上限の時間内に Shot が `PLANNING` に戻る）。この場合は同梱をすぐ再起動し、`unresponsive_seconds` が過ぎたら順番待ちを失敗にする。
 - **取り消し**: Shot の生成（生成・候補・Reference Pack）と Repair は Shot 単位で取り消せる（MCP `cancel_shot_generation`、Shot カードの「生成を取り消す」（Repair 中は「Repair を取り消す」）、`POST /shots/:id/generate/cancel`）。順番待ち・実行中のどちらでもよい。実行中の呼び出しは context を打ち切り、ComfyUI のそのジョブ（`prompt_id`）だけを上の「取り消し」の手順で止める。ジョブは `failed`（理由「利用者が取り消しました」、`get_job` は `cancelled`。Take ができたあとの取り消しでも同じ）、Shot は `PLANNING`。できた Take は残る。アプリの終了で打ち切るときは、ComfyUI の取り消しを 1 回だけ送り（最長 3 秒）、止まったことの確認はしない。
 
+### 4.14 MiniMax H3（ローカル。16GB の VRAM 向け。Issue #1307）
+
+カタログ `minimax-h3-16gb`（T2V・I2V・FL2VA）と `minimax-h3-ref2va-16gb`（Ref2VA）が入れるモデルと、組み込みテンプレート `txt2video-minimax-h3`（ワークフロー名 `minimax-h3-16gb-t2v`）・`img2video-minimax-h3`（`-i2v`）・`flf2v-minimax-h3`（`-flf2v`）・`ref2video-minimax-h3`（`minimax-h3-ref2va-16gb`）。クラウド API の `minimax-h3`（[model-adapters.md](model-adapters.md) §9.4）とは別のモデルの扱い。
+
+- **配布元**: Comfy-Org の再パッケージ `Comfy-Org/MiniMax-H3`（コミット固定）。拡散モデルは pruned W6A8、テキストエンコーダーは Qwen3-VL-32B の NVFP4、VAE は映像 int8・音声 fp32、T2V / I2V / FL2VA は 8 ステップの Turbo LoRA（`lightx2v/Minimax-h3-Turbo` の写し）。Ref2VA は公式の既定と同じく LoRA なしの 20 ステップ。
+- **ノード**: コアノードだけ（`MiniMaxH3ImageToVideo`・`MiniMaxH3ReferenceToVideo`・`VAEDecodeAudio`）。公式の文書は H3 が ComfyUI 0.30.0 以上、W6A8 が 0.38.0 以上と書き、同梱の v0.42.1 で足りる。ワークフローは Comfy 公式の `video_minimax_h3_t2v`・`_i2v`・`_r2v` を API 形式にした（潜在のアップスケール・Context Windows・切り替えの部分は除いた）。
+- **値**: 24fps。`frames` は秒×24 を入れ、ノードが 17k+5 に切り上げる（`frames_step` は使わない）。幅と高さは 32 の倍数。長さは 5・6・8 秒（学習の範囲は約 5〜15 秒）。ウェイトの記法は読まない（`prompt_weight: unsupported`）。ネガティブプロンプトは無い（`BasicGuider`）。Ref2VA のプロンプトは参照画像を `<Picture 1>` と書いて指す。
+- **ライセンス**: 米国・EU・英国・韓国では使えない（[model-license.md](model-license.md)）。
+- **採らなかった構成**: W4A8・INT4 の拡散モデルと小型のテキストエンコーダー（Qwen3-VL 4B と ClipProj）は第三者の配布で、公式の再パッケージに無いため入れていない。
+- **未検証**: 16GB の実機の VRAM・メモリの使用量、生成時間、音声の品質。GPU ではどのテンプレートも実行していない。
+
 ## 5. 接続テスト
 
 ComfyUI は `GET /system_stats`（バージョンを返す）、OpenAI 互換は `GET /v1/models`（先頭 20 件のモデル ID を返す）。互換サーバーが 404/405 を返したら「到達できる。`/v1/models` は提供されていない」を注意付きの成功とする。

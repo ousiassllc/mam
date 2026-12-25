@@ -187,7 +187,7 @@ func (r *ReferenceRepository) Pin(ctx context.Context, shotID, itemID string) er
 		spec := json.RawMessage(raw)
 		refs := domain.Shot{ShotSpec: spec}.References()
 		kept := make([]domain.Reference, 0, len(refs)+1)
-		pinned := domain.Reference{Kind: item.Kind, Name: item.Name, AssetID: item.AssetID, LibraryItem: item.ID}
+		pinned := item.Reference()
 		for _, ref := range refs {
 			if domain.SameReference(ref, pinned) {
 				continue

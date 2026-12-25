@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/candidatepick"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/fanout"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/agegate"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -42,25 +43,25 @@ func (r *candidateRun) plan(ctx context.Context, strategy domain.CandidateStrate
 
 // take generates a Take for the spec, has the Judge evaluate it and records the outcome. A Take
 // the Judge could not evaluate is kept, without a verdict.
-func (r *candidateRun) take(ctx context.Context, s Strategy, strategy domain.CandidateStrategy, spec domain.ShotSpec, number int) (judged, error) {
+func (r *candidateRun) take(ctx context.Context, s Strategy, strategy domain.CandidateStrategy, spec domain.ShotSpec, number int) (candidatepick.Judged, error) {
 	o := r.o
 	job, err := videoJob(ctx, r.sc.images, spec, r.sc.brief, r.ref.Shot, r.sc.references)
 	if err != nil {
-		return judged{}, err
+		return candidatepick.Judged{}, err
 	}
 	record, err := recordOf(s, job, strategy)
 	if err != nil {
-		return judged{}, err
+		return candidatepick.Judged{}, err
 	}
 	pv, err := o.gens.SaveCandidateSpec(ctx, r.ref.Shot.ID, spec, record, domain.NoteRefs(r.sc.notes))
 	if err != nil {
-		return judged{}, err
+		return candidatepick.Judged{}, err
 	}
-	takeID, err := o.makeTake(ctx, r.ref, pv, s, job, domain.TakeLineage{WorldStateVersion: r.sc.world.Version, References: r.sc.references}, fmt.Sprintf("Shot %d · Take %d", r.ref.Shot.OrderIndex+1, number), r.sc.policy.Effective().MaxGenerationTime, strategy)
+	takeID, err := o.makeTake(ctx, r.ref, pv, s, job, domain.TakeLineage{WorldStateVersion: r.sc.world.Version, References: r.sc.references}, fmt.Sprintf("%s · Take %d", r.ref.Label(), number), r.sc.policy.Effective().MaxGenerationTime, strategy)
 	if err != nil {
-		return judged{}, err
+		return candidatepick.Judged{}, err
 	}
-	out := judged{takeID: takeID, number: number, strategy: strategy, spec: spec}
+	out := candidatepick.Judged{TakeID: takeID, Number: number, Strategy: strategy, Spec: spec}
 	r.mu.Lock()
 	r.outcomes = append(r.outcomes, out)
 	made := len(r.outcomes)
@@ -72,10 +73,10 @@ func (r *candidateRun) take(ctx context.Context, s Strategy, strategy domain.Can
 		o.logger.Warn("judge candidate failed", "take_id", takeID, "err", err)
 		return out, nil
 	}
-	out.result = &res
+	out.Result = &res
 	r.mu.Lock()
 	for i := range r.outcomes {
-		if r.outcomes[i].takeID == takeID {
+		if r.outcomes[i].TakeID == takeID {
 			r.outcomes[i] = out
 		}
 	}
@@ -114,7 +115,7 @@ func (r *candidateRun) balanced(ctx context.Context, s Strategy, eff domain.Effe
 		if err != nil {
 			return []error{err}
 		}
-		if out.result == nil || out.result.Result == domain.JudgePass {
+		if out.Result == nil || out.Result.Result == domain.JudgePass {
 			return nil // it is good, or it cannot be judged and nothing more is spent on it
 		}
 	}
@@ -133,7 +134,7 @@ func (r *candidateRun) economy(ctx context.Context, s Strategy, eff domain.Effec
 		if err != nil {
 			return []error{err}
 		}
-		if out.result == nil || !severe(*out.result) {
+		if out.Result == nil || !candidatepick.Severe(*out.Result) {
 			return nil
 		}
 		var ok bool
@@ -186,21 +187,21 @@ func (r *candidateRun) stop(reason string) {
 // user. The Takes exist and cost money, so a failure to store the pick is logged and never fails
 // the job. It returns the Take the run continues from (the Best Take, or the first one when none
 // could be judged).
-func (r *candidateRun) finish(ctx context.Context, mode domain.GenerationMode) judged {
+func (r *candidateRun) finish(ctx context.Context, mode domain.GenerationMode) candidatepick.Judged {
 	o, shot := r.o, r.ref.Shot
 	bg := context.WithoutCancel(ctx)
 	// Concurrent Takes finish in any order: list them in Take order.
-	all := append([]judged(nil), r.outcomes...)
-	slices.SortFunc(all, func(a, b judged) int { return a.number - b.number })
+	all := append([]candidatepick.Judged(nil), r.outcomes...)
+	slices.SortFunc(all, func(a, b candidatepick.Judged) int { return a.Number - b.Number })
 
 	eff, template := r.sc.policy.Effective(), r.sc.policy.Template
-	pick, judgedAny := bestTake(all, func(res domain.JudgeResult) bool { return res.Accepted(eff, template) })
+	pick, judgedAny := candidatepick.Best(all, func(res domain.JudgeResult) bool { return res.Accepted(eff, template) })
 	if !judgedAny {
 		pick = all[0]
-	} else if err := o.gens.MarkAIPick(bg, shot.ID, pick.takeID); err != nil {
-		o.logger.Warn("mark ai pick failed", "take_id", pick.takeID, "err", err)
+	} else if err := o.gens.MarkAIPick(bg, shot.ID, pick.TakeID); err != nil {
+		o.logger.Warn("mark ai pick failed", "take_id", pick.TakeID, "err", err)
 	}
-	if err := o.gens.AdoptSpec(bg, shot.ID, pick.spec); err != nil {
+	if err := o.gens.AdoptSpec(bg, shot.ID, pick.Spec); err != nil {
 		o.logger.Warn("adopt candidate spec failed", "shot_id", shot.ID, "err", err)
 	}
 	notice := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: r.summary(mode, all, pick, judgedAny)}
@@ -211,27 +212,27 @@ func (r *candidateRun) finish(ctx context.Context, mode domain.GenerationMode) j
 }
 
 // summary is the chat notice that closes a run: every Take with its verdict and the Best Take.
-func (r *candidateRun) summary(mode domain.GenerationMode, all []judged, pick judged, judgedAny bool) string {
+func (r *candidateRun) summary(mode domain.GenerationMode, all []candidatepick.Judged, pick candidatepick.Judged, judgedAny bool) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Shot %d: %s で %d 件の Take を生成しました。", r.ref.Shot.OrderIndex+1, mode.Label(), len(all))
+	fmt.Fprintf(&b, "%s: %s で %d 件の Take を生成しました。", r.ref.Label(), mode.Label(), len(all))
 	for _, j := range all {
 		verdict := "未評価"
-		if j.result != nil {
+		if j.Result != nil {
 			verdict = "FAIL"
-			if j.result.Result == domain.JudgePass {
+			if j.Result.Result == domain.JudgePass {
 				verdict = "PASS"
 			}
-			verdict += fmt.Sprintf("（信頼度 %.2f）", j.result.OverallConfidence)
+			verdict += fmt.Sprintf("（信頼度 %.2f）", j.Result.OverallConfidence)
 		}
-		fmt.Fprintf(&b, "\n・Take %d %s: %s", j.number, j.strategy.Label(), verdict)
+		fmt.Fprintf(&b, "\n・Take %d %s: %s", j.Number, j.Strategy.Label(), verdict)
 	}
 	switch {
 	case !judgedAny:
 		b.WriteString("\nJudge で評価できた Take がないため、最良の Take は選べませんでした。Judge を実行して選んでください。")
-	case pick.result.Result == domain.JudgePass:
-		fmt.Fprintf(&b, "\nJudge の結果、Take %d（%s）を最良の Take として推奨します。", pick.number, pick.strategy.Label())
+	case pick.Result.Result == domain.JudgePass:
+		fmt.Fprintf(&b, "\nJudge の結果、Take %d（%s）を最良の Take として推奨します。", pick.Number, pick.Strategy.Label())
 	default:
-		fmt.Fprintf(&b, "\n基準を満たす Take はありませんでした。最も問題の少ない Take %d（%s）を推奨します。", pick.number, pick.strategy.Label())
+		fmt.Fprintf(&b, "\n基準を満たす Take はありませんでした。最も問題の少ない Take %d（%s）を推奨します。", pick.Number, pick.Strategy.Label())
 	}
 	r.mu.Lock()
 	stopped := r.stopped

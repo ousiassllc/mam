@@ -41,6 +41,7 @@ func ReferenceItems(items []domain.ReferenceItem) []ReferenceItem {
 type PackReference struct {
 	Kind        string `json:"kind"`
 	Name        string `json:"name,omitempty"`
+	Sheet       string `json:"sheet,omitempty" jsonschema:"product の 2 枚目（ロゴ・文字ディテールシート）は detail。形状・尺度シートと他の種別は省略"`
 	AssetID     string `json:"asset_id"`
 	Prompt      string `json:"prompt,omitempty"`
 	Model       string `json:"model,omitempty"`
@@ -52,7 +53,7 @@ func PackReferences(refs []domain.Reference) []PackReference {
 	out := make([]PackReference, 0, len(refs))
 	for _, r := range refs {
 		out = append(out, PackReference{
-			Kind: string(r.Kind), Name: r.Name, AssetID: r.AssetID, Prompt: r.Prompt, Model: string(r.Model), LibraryItem: r.LibraryItem,
+			Kind: string(r.Kind), Name: r.Name, Sheet: r.Sheet, AssetID: r.AssetID, Prompt: r.Prompt, Model: string(r.Model), LibraryItem: r.LibraryItem,
 		})
 	}
 	return out

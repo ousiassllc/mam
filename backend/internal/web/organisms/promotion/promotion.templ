@@ -1,0 +1,116 @@
+// Package promotion draws draft generation (Issue #1305): the setting of a Project and the promotion of the draft Takes of a Shot.
+package promotion
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
+	"github.com/ousiassllc/mam/backend/internal/web/atoms"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/pick"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// Form turns draft generation on or off, with the estimate of one clip of each stage. A change is saved at once.
+templ Form(s draft.Setting) {
+	<form
+		id="draft-generation-form"
+		class="flex flex-col gap-3"
+		hx-put={ paths.Project(s.ProjectID, "draft-generation") }
+		hx-trigger="change"
+		hx-target="this"
+		hx-swap="outerHTML"
+	>
+		<fieldset class="flex flex-col gap-3">
+			<legend class="sr-only">ドラフト生成</legend>
+			@pick.Card(templ.Attributes{"type": "radio", "name": "draft_generation", "value": "off", "checked": !s.Enabled}, "flex flex-col gap-1 rounded-lg bg-panel p-3") {
+				<span class="text-sm">使わない（1 段階）</span>
+				<span class="text-sm text-mute-on-soft">最初から Quality Policy の解像度で作ります。</span>
+			}
+			@pick.Card(templ.Attributes{"type": "radio", "name": "draft_generation", "value": "on", "checked": s.Enabled}, "flex flex-col gap-1 rounded-lg bg-panel p-3") {
+				<span class="text-sm">ドラフトで作ってから仕上げる（2 段階）</span>
+				<span class="text-sm text-mute-on-soft">低い解像度で候補を作り、Take 比較で選んだ Take だけを再生成かアップスケールで仕上げます。</span>
+			}
+		</fieldset>
+		if e := s.Estimate; e != nil {
+			<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+				<dt>ドラフト（{ e.Model }・{ e.Draft.Resolution }・5 秒 1 本）</dt>
+				<dd>費用 { e.Draft.Cost } / 時間 { e.Draft.Time }</dd>
+				<dt>仕上げ（再生成・{ e.Full.Resolution }）</dt>
+				<dd>費用 { e.Full.Cost } / 時間 { e.Full.Time }</dd>
+				<dt>仕上げ（アップスケール）</dt>
+				<dd>API 費用なし（この PC で実行）</dd>
+			</dl>
+		}
+	</form>
+}
+
+// Panel is the promotion of the draft Takes of a Shot under the Take comparison; message says what was just started. A Shot of a Project
+// without drafts has no panel.
+templ Panel(s draft.ShotTakes, message string) {
+	if s.Enabled || s.HasDrafts {
+		<section id="take-promotion" class="flex flex-col gap-3" aria-label="ドラフトの仕上げ">
+			<h3 class="text-base font-semibold">ドラフトの仕上げ</h3>
+			if message != "" {
+				<p class="text-sm text-success" role="status">{ message }</p>
+			}
+			if !s.HasDrafts {
+				<p class="text-sm text-ink">仕上げられるドラフト Take はまだありません。</p>
+			}
+			<ul class="flex flex-col gap-3">
+				for _, t := range s.Takes {
+					if t.Stage != "" {
+						@row(s.ShotID, t)
+					}
+				}
+			</ul>
+		</section>
+	}
+}
+
+templ row(shotID string, t draft.TakeOption) {
+	<li class="flex flex-col gap-2 rounded-lg bg-panel p-3">
+		<p class="text-sm">
+			Take { t.Label } · { t.StageLabel } · { t.Resolution } · { t.ModelName }
+			if t.PromotedFrom != "" {
+				· Take { t.PromotedFrom } から{ t.Method }
+			}
+			if t.Selected {
+				· 採用中
+			}
+			if t.Recommended {
+				· おすすめ
+			}
+		</p>
+		if c := t.Regenerate; c != nil {
+			<form class="flex flex-wrap items-center gap-3" hx-post={ paths.Shot(shotID, "promotion") } hx-target="#take-promotion" hx-swap="outerHTML" hx-disabled-elt="find button" hx-sync="this:drop">
+				<input type="hidden" name="take_id" value={ t.ID }/>
+				<input type="hidden" name="method" value="regenerate"/>
+				@atoms.Button(atoms.ToneNeutral, "再生成で仕上げる", templ.Attributes{"type": "submit", "disabled": !c.Available})
+				@estimate(*c)
+			</form>
+		}
+		if c := t.Upscale; c != nil {
+			<form class="flex flex-wrap items-center gap-3" hx-post={ paths.Shot(shotID, "promotion") } hx-target="#take-promotion" hx-swap="outerHTML" hx-disabled-elt="find button" hx-sync="this:drop">
+				<input type="hidden" name="take_id" value={ t.ID }/>
+				<input type="hidden" name="method" value="upscale"/>
+				@atoms.Button(atoms.ToneNeutral, "アップスケールで仕上げる", templ.Attributes{"type": "submit", "disabled": !c.Available})
+				@estimate(*c)
+				if i := t.Interpolate; i != nil && c.Available {
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" name="interpolate" value="on" disabled?={ !i.Available }/>
+						フレーム補間（RIFE）
+					</label>
+					if !i.Available {
+						<span class="text-sm text-mute-on-soft">{ i.Reason }</span>
+					}
+				}
+			</form>
+		}
+	</li>
+}
+
+templ estimate(c draft.Choice) {
+	if c.Available {
+		<span class="text-sm">{ c.Resolution }・費用 { c.Cost }・時間 { c.Time }</span>
+	} else {
+		<span class="text-sm text-mute-on-soft">{ c.Reason }</span>
+	}
+}

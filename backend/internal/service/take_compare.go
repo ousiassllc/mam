@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
 // TakeView is a Take of the comparison.
@@ -19,7 +20,7 @@ type TakeView struct {
 // Comparison is the Takes of a Shot side by side.
 type Comparison struct {
 	Project domain.Project
-	Shot    domain.Shot
+	Shot    repository.ShotRef
 	Takes   []TakeView
 	// PartialUse tells whether Partial Take Use is offered: ffmpeg is installed and a Take can be cut.
 	PartialUse bool
@@ -40,7 +41,7 @@ func (s *TakeService) Compare(ctx context.Context, shotID string) (Comparison, e
 	if err != nil {
 		return Comparison{}, notFound(err)
 	}
-	out := Comparison{Project: project, Shot: ref.Shot, Takes: make([]TakeView, len(takes))}
+	out := Comparison{Project: project, Shot: ref, Takes: make([]TakeView, len(takes))}
 	for i, t := range takes {
 		v := TakeView{TakeInfo: t, Label: domain.TakeLabel(i)}
 		if abs := s.assetPath(t.FilePath); s.tools.Available() && abs != "" {

@@ -155,8 +155,8 @@ func TestBranchTree_NestsABranchMadeAtAShotOfAnotherBranch(t *testing.T) {
 	for i, s := range tree.Shots {
 		labels[i] = s.Label
 	}
-	assert.Contains(t, labels, "Scene 1 / Shot 1")
-	assert.Contains(t, labels, "彼女がドアを開ける: Scene 1 / Shot 1", "a Shot of a Branch is labelled with its Branch")
+	assert.Contains(t, labels, "Scene 1 · Shot 1")
+	assert.Contains(t, labels, "彼女がドアを開ける: Scene 1 · Shot 1", "a Shot of a Branch is labelled with its Branch")
 	_, err = f.svc.Branch.Tree(context.Background(), "missing")
 	assert.ErrorIs(t, err, service.ErrNotFound)
 }
@@ -171,7 +171,7 @@ func TestChat_DirectorModeMakesSeveralBranchesFromAFreeDirection(t *testing.T) {
 	msg := ws.Messages[len(ws.Messages)-1].Content
 	assert.Equal(t, 3, f.count(t, `SELECT COUNT(*) FROM branch WHERE project_id = ?`, f.projectID))
 	assert.Contains(t, msg, "ドアを開ける")
-	assert.Contains(t, msg, "Scene 1 / Shot 1 の後")
+	assert.Contains(t, msg, "Scene 1 · Shot 1 の後")
 	assert.Equal(t, 1, f.count(t, `SELECT COUNT(*) FROM branch WHERE name = ?`, "ドアを開ける"), "named directions come first")
 	assert.Equal(t, 3, f.count(t, `SELECT COUNT(*) FROM branch WHERE name IN (?, ?, ?, ?)`, "ドアを開ける", "彼女がドアを開ける", "背後から声が聞こえる", "突然照明が消える"),
 		"the team proposes the developments the director left open")

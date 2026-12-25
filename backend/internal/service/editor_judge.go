@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -83,7 +82,7 @@ func (s *EditorService) runJudge(ctx context.Context, project domain.Project, ve
 		s.backTo(ctx, project.ID, domain.StateEditing)
 		return domain.EditorJudgeResult{}, aiError(err)
 	}
-	res, err := s.editors.SaveEditorJudge(ctx, ver.ID, verdict, findings)
+	res, err := s.guard.Save(ctx, project.ID, ver.ID, verdict, findings)
 	if err != nil {
 		s.backTo(ctx, project.ID, domain.StateEditing)
 		return domain.EditorJudgeResult{}, err
@@ -96,8 +95,13 @@ func (s *EditorService) runJudge(ctx context.Context, project domain.Project, ve
 // change that fails puts the Project back in EDITING.
 func (s *EditorService) afterJudge(ctx context.Context, project domain.Project, ver domain.EditTimelineVersion, res domain.EditorJudgeResult) (EditorView, error) {
 	projectID := project.ID
-	switch res.Verdict {
-	case domain.EditorNeedShot:
+	held, err := s.guard.Ask(ctx, s.chatSvc, ver, res)
+	switch {
+	case err != nil:
+		s.backTo(ctx, projectID, domain.StateEditing)
+		return EditorView{}, err
+	case held: // the user decides
+	case res.Verdict == domain.EditorNeedShot:
 		auto := project.Mode == domain.ModeAuto && s.generation.gen != nil
 		next := "編集画面の「追加 Shot を要求」から Director に追加 Shot を要求してください。"
 		if auto {
@@ -107,7 +111,7 @@ func (s *EditorService) afterJudge(ctx context.Context, project domain.Project, 
 		if auto {
 			return s.requestShots(ctx, ver, res)
 		}
-	case domain.EditorReEdit:
+	case res.Verdict == domain.EditorReEdit:
 		if err := s.projects.Transition(ctx, projectID, domain.StateEditing); err != nil {
 			return EditorView{}, err
 		}
@@ -139,14 +143,4 @@ func (s *EditorService) passRoughCut(ctx context.Context, projectID string, ver 
 	return nil
 }
 
-func describeFindings(findings []domain.EditorFinding) string {
-	lines := make([]string, len(findings))
-	for i, f := range findings {
-		where := "全体"
-		if f.ClipIndex > 0 {
-			where = fmt.Sprintf("クリップ %d", f.ClipIndex)
-		}
-		lines[i] = fmt.Sprintf("・%s: %s → %s", where, f.Issue, f.Action)
-	}
-	return strings.Join(lines, "\n")
-}
+var describeFindings = editor.DescribeFindings

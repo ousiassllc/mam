@@ -19,7 +19,7 @@ func TestUSDTextWritesAnAmountTheWayTheSettingsScreenDoes(t *testing.T) {
 
 func TestAnnounceText_AnUnpricedModelWithACeilingIsToldOnceNotThreeTimes(t *testing.T) {
 	plan := genplan.Plan{
-		Lines:          []genplan.Line{{ShotID: "s1", Number: 1}},
+		Lines:          []genplan.Line{{ShotID: "s1", Label: "Scene 1 · Shot 1"}},
 		Unpriced:       []string{"動画: kling-3.0"},
 		ProjectCeiling: usd(3),
 	}
@@ -35,7 +35,7 @@ func TestAnnounceText_AnUnpricedModelWithACeilingIsToldOnceNotThreeTimes(t *test
 }
 
 func TestAnnounceText_AnUnpricedModelWithoutACeilingKeepsTheListAndTheRiskLine(t *testing.T) {
-	plan := genplan.Plan{Lines: []genplan.Line{{ShotID: "s1", Number: 1}}, Unpriced: []string{"動画: kling-3.0"}}
+	plan := genplan.Plan{Lines: []genplan.Line{{ShotID: "s1", Label: "Scene 1 · Shot 1"}}, Unpriced: []string{"動画: kling-3.0"}}
 
 	text := plan.AnnounceText()
 
@@ -50,7 +50,7 @@ func TestAnnounceText_NamesTheRouteOfEachModelAndWhyTheAssignmentWasPassedOver(t
 		return modelroute.AssignedModel{Model: m, RouteKind: modelreg.RouteAPI, UnavailableMessage: "API キーが登録されていません"}
 	}
 	plan := genplan.Plan{
-		Lines: []genplan.Line{{ShotID: "s1", Number: 1, Pack: true}},
+		Lines: []genplan.Line{{ShotID: "s1", Label: "Scene 1 · Shot 1", Pack: true}},
 		Routes: []modelroute.RouteReport{
 			{
 				Media: "image", Key: "new_reference", Status: modelroute.StatusCondition, Reason: "既定の割当が使えないため、条件に合う利用可能なモデルを選びました",
@@ -80,7 +80,7 @@ func TestAnnounceText_NamesTheRouteOfEachModelAndWhyTheAssignmentWasPassedOver(t
 
 // The models of the Reference Pack are told once: in the list of routes when the plan has one, on the Reference Pack's line when it has none.
 func TestAnnounceText_TheModelsOfTheReferencePackAreToldOnce(t *testing.T) {
-	lines := []genplan.Line{{ShotID: "s1", Number: 1, Pack: true}}
+	lines := []genplan.Line{{ShotID: "s1", Label: "Scene 1 · Shot 1", Pack: true}}
 	route := modelroute.RouteReport{Media: "image", Key: "new_reference", Use: &modelroute.Candidate{Model: "nano-banana", Route: modelreg.RouteAPI, Basis: modelreg.CostPriced}}
 
 	with := genplan.Plan{Lines: lines, PackImageModels: "nano-banana / nano-banana", Routes: []modelroute.RouteReport{route}}.AnnounceText()
@@ -92,7 +92,7 @@ func TestAnnounceText_TheModelsOfTheReferencePackAreToldOnce(t *testing.T) {
 }
 
 func TestAnnounceText_WithoutRoutesNamesNone(t *testing.T) {
-	assert.NotContains(t, genplan.Plan{Lines: []genplan.Line{{ShotID: "s1", Number: 1}}}.AnnounceText(), "現在の割当で使う見込み")
+	assert.NotContains(t, genplan.Plan{Lines: []genplan.Line{{ShotID: "s1", Label: "Scene 1 · Shot 1"}}}.AnnounceText(), "現在の割当で使う見込み")
 }
 
 type reporter struct{}

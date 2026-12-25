@@ -5,6 +5,9 @@ import {
   moveClip,
   removeClip,
   setCaption,
+  addText,
+  updateText,
+  removeText,
   setTransition,
   setTrim,
   timelineSeconds,
@@ -15,7 +18,13 @@ import {
   type EditLimits,
 } from './edit-model';
 
-const limits: EditLimits = { min_clip_seconds: 0.5, max_transition_seconds: 2, max_caption_runes: 10 };
+const limits: EditLimits = {
+  min_clip_seconds: 0.5,
+  max_transition_seconds: 2,
+  max_caption_runes: 10,
+  max_texts: 8,
+  max_text_runes: 60,
+};
 
 function clip(shot: string, inPoint: number, outPoint: number, over: Partial<EditClip> = {}): EditClip {
   return {
@@ -109,6 +118,7 @@ describe('save', () => {
       'out_point',
       'shot_id',
       'take_id',
+      'texts',
       'transition',
     ]);
     expect(payload.clips[0]!.transition).toEqual({ type: 'cut', seconds: 0 }); // the new first clip
@@ -148,5 +158,23 @@ describe('caption and clip kind', () => {
   it('is dirty when only a caption changed', () => {
     const saved = three();
     expect(isDirty(saved, setCaption(saved, 0, 'こんにちは', limits))).toBe(true);
+  });
+});
+
+describe('text elements', () => {
+  it('adds, changes and removes the elements of a clip, and saves only those with text', () => {
+    const saved = three();
+    const added = addText(addText(saved, 0, limits), 0, limits);
+    expect(isDirty(saved, added)).toBe(false);
+
+    const typed = updateText(updateText(added, 0, 0, { text: 'PR' }), 0, 0, { role: 'pr' });
+    expect(toPayload(typed).clips[0]!.texts).toEqual([{ role: 'pr', text: 'PR', position: 'top', align: 'center' }]);
+    expect(isDirty(saved, typed)).toBe(true);
+    expect(removeText(typed, 0, 0)[0]!.texts).toHaveLength(1);
+  });
+
+  it('adds no more than the limit', () => {
+    const full = addText(three(), 0, { ...limits, max_texts: 1 });
+    expect(addText(full, 0, { ...limits, max_texts: 1 })).toBe(full);
   });
 });

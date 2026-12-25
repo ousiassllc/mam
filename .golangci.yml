@@ -36,6 +36,9 @@ linters:
             - github.com/ousiassllc/mam/backend/internal/domain/bundlepath # depends on nothing; domain's own sub-package
             - github.com/ousiassllc/mam/backend/internal/domain/modelreg # depends on nothing; the models of registered endpoints
             - github.com/ousiassllc/mam/backend/internal/domain/voiceref # depends on nothing; the reference voice of a Character
+            - github.com/ousiassllc/mam/backend/internal/domain/textel # depends on nothing; the texts drawn over a clip
+            - github.com/ousiassllc/mam/backend/internal/domain/avmetric # depends on nothing; what the Judge records about the sound
+            - github.com/ousiassllc/mam/backend/internal/domain/refreview # depends on nothing; what the quality gate found about a Reference
           deny:
             - pkg: github.com/ousiassllc/mam/backend/internal
               desc: domain MUST NOT depend on any other layer

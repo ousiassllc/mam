@@ -16,6 +16,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/credential/credentialtest"
 	"github.com/ousiassllc/mam/backend/internal/credential/probe"
 	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/decisionsettings"
 	"github.com/ousiassllc/mam/backend/internal/service/modelsettings"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/settings/credentials"
 	view "github.com/ousiassllc/mam/backend/internal/web/organisms/settings/credentials"
@@ -85,6 +86,27 @@ func TestPanel_TheProviderChoiceIsAtTheTopAndTheOfficialCardsStayByDefault(t *te
 	assert.NotContains(t, got, "fal")
 	assert.NotContains(t, got, "replicate")
 	assert.Contains(t, body, `hx-put="/settings/api-provider"`)
+}
+
+func TestPanel_AnAggregatorADecisionModelUsesShowsItsKeyUnderTheOfficialProvider(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	decisions := decisionsettings.New(filepath.Join(t.TempDir(), decisionsettings.FileName))
+	require.NoError(t, decisions.Update(func(c *decisionsettings.Config) {
+		c.Roles = map[decisionsettings.Role]decisionsettings.Route{"reference_gate": {Primary: decisionsettings.Target{Provider: "openrouter", Model: "typesafe/jev-1.16"}}}
+	}))
+	engine := gin.New()
+	engine.GET("/panel", func(c *gin.Context) {
+		c.Header("Content-Type", "text/html")
+		k := credentials.Keys{Svc: service.NewCredentialService(credentialtest.New()), Decisions: decisions}
+		_ = view.Panel(credentials.Data(c, k)).Render(c.Request.Context(), c.Writer)
+	})
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/panel", nil))
+
+	got := providers(rec.Body.String())
+	assert.Contains(t, got, "openrouter")
+	assert.NotContains(t, got, "fal")
+	assert.Contains(t, got, "kling", "the official provider's cards stay")
 }
 
 func TestPanel_AnAggregatorShowsItsOwnKeyFirstAndHidesTheMakersKlingKeys(t *testing.T) {

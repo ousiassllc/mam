@@ -52,7 +52,7 @@ type boardAnswer struct {
 // Draw returns the storyboard: Shots[i][j] is the frame of Plan.Scenes[i].Shots[j].
 func (s *Storyboarder) Draw(ctx context.Context, in BoardInput) (domain.Storyboard, error) {
 	user := "## Creative Brief\n" + briefText(in.Brief, in.Template) +
-		"\n## 脚本\n" + mustJSON(in.Script) + "\n\n## Scene / Shot 計画\n" + mustJSON(in.Plan) + "\n"
+		"\n## 脚本\n" + mustJSON(in.Script) + "\n\n## Scene / Shot 計画\n" + mustJSON(in.Plan) + "\n" + requiredSection(in.Brief.RequiredTexts)
 	ans, err := llm.CompleteJSON[boardAnswer](ctx, s.llm, llm.AgentStoryboard, llm.Request{System: storyboardSystem, User: user})
 	if err != nil {
 		return domain.Storyboard{}, fmt.Errorf("storyboard: %w", err)
@@ -67,6 +67,7 @@ func (s *Storyboarder) Draw(ctx context.Context, in BoardInput) (domain.Storyboa
 			return domain.Storyboard{}, fmt.Errorf("storyboard: %w", invalidf("scene %d: %d frames drawn for %d planned shots", i+1, len(sc.Shots), planned))
 		}
 		for j := range sc.Shots {
+			sc.Shots[j].Texts = placedTexts(sc.Shots[j].Texts, in.Brief.RequiredTexts)
 			sc.Shots[j].Description = strings.TrimSpace(sc.Shots[j].Description)
 			if sc.Shots[j].Description == "" {
 				return domain.Storyboard{}, fmt.Errorf("storyboard: %w", invalidf("scene %d shot %d has no description", i+1, j+1))

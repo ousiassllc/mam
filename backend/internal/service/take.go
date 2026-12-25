@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/keylock"
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -130,7 +132,7 @@ func (s *TakeService) UsePartial(ctx context.Context, shotID string, in PartialI
 	}
 
 	if _, err := s.composeTake(ctx, ref, takes, segs, composeOptions{
-		Title: fmt.Sprintf("Shot %d · 部分採用 Take", ref.Shot.OrderIndex+1),
+		Title: ref.Label() + " · 部分採用 Take",
 	}); err != nil {
 		return ShotFragment{}, err
 	}
@@ -171,6 +173,11 @@ func (s *TakeService) composeTake(ctx context.Context, ref repository.ShotRef, t
 	if err != nil {
 		return "", mediaError(s.logger, "what.compose", err)
 	}
+	resolution := fmt.Sprintf("%dp", info.Height)
+	var stage draft.Stage // a Take with any draft part is a draft: it can be promoted (by upscaling)
+	if slices.ContainsFunc(segs, func(seg domain.TakeSegment) bool { return byID[seg.TakeID].Stage == string(draft.StageDraft) }) {
+		stage, resolution = draft.StageDraft, fmt.Sprintf("%dp", min(info.Width, info.Height)) // as the video models name it: the short side
+	}
 	params, err := json.Marshal(struct {
 		Kind              string               `json:"kind"`
 		Source            string               `json:"source,omitempty"`
@@ -178,7 +185,8 @@ func (s *TakeService) composeTake(ctx context.Context, ref repository.ShotRef, t
 		Resolution        string               `json:"resolution"`
 		DurationSeconds   float64              `json:"duration_seconds"`
 		Segments          []domain.TakeSegment `json:"segments"`
-	}{domain.PartialTakeKind, o.Source, o.RegeneratedTakeID, fmt.Sprintf("%dp", info.Height), info.Duration, segs})
+		Stage             draft.Stage          `json:"stage,omitempty"`
+	}{domain.PartialTakeKind, o.Source, o.RegeneratedTakeID, resolution, info.Duration, segs, stage})
 	if err != nil {
 		_ = os.Remove(dst)
 		return "", err
@@ -259,7 +267,7 @@ func (s *TakeService) SpliceRegenerated(ctx context.Context, shotID, baseTakeID,
 		return "", nil
 	}
 	return s.composeTake(ctx, ref, takes, segs, composeOptions{
-		Title:     fmt.Sprintf("Shot %d · 部分再生成 Take", ref.Shot.OrderIndex+1),
+		Title:     ref.Label() + " · 部分再生成 Take",
 		Candidate: true, Source: "partial_regeneration", RegeneratedTakeID: regeneratedTakeID,
 	})
 }

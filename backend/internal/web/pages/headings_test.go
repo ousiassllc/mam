@@ -11,12 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/editorpanel"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/gentest"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/sceneshot"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/settings/overview"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/shotinspector"
+	"github.com/ousiassllc/mam/backend/internal/web/organisms/takecompare"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
 )
 
@@ -30,7 +32,7 @@ func TestAuxiliaryPages_HaveOneH1(t *testing.T) {
 	}{
 		{"global settings", pages.GlobalSettingsPage("tok", pages.GlobalSettingsPageData{Title: "設定", Body: pages.SettingsOverviewBody(overview.Data{})}), "設定"},
 		{"editor", pages.EditorPage("tok", editorpanel.Data{Project: project}), "編集"},
-		{"take comparison", pages.TakeComparisonPage("tok", organisms.TakeComparisonData{Project: project, Shot: domain.Shot{ID: "s"}}), "Take 比較"},
+		{"take comparison", pages.TakeComparisonPage("tok", takecompare.Data{Project: project, Shot: shotref.Ref{Shot: domain.Shot{ID: "s"}}}), "Take 比較"},
 		{"branch", pages.BranchPage("tok", organisms.BranchPageData{Project: project}), "Branch"},
 		{"scene shot", pages.SceneShotPage("tok", sceneshot.Data{Project: project}), "Scene / Shot"},
 		{"shot inspector", pages.ShotInspectorPage("tok", shotinspector.Data{Project: project}), "Shot Inspector"},

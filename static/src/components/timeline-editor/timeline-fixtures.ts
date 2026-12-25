@@ -33,7 +33,13 @@ export function timeline(id: string, clips: EditClip[], over: Partial<EditTimeli
     save_url: `/edit-timelines/${id}`,
     preview_url: `/edit-timelines/${id}/preview`,
     transitions: ['cut', 'fade', 'fade_black', 'dissolve'],
-    limits: { min_clip_seconds: 0.5, max_transition_seconds: 2, max_caption_runes: 10 },
+    limits: {
+      min_clip_seconds: 0.5,
+      max_transition_seconds: 2,
+      max_caption_runes: 10,
+      max_texts: 8,
+      max_text_runes: 60,
+    },
     readonly: false,
     ...over,
   };

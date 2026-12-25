@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/replan"
 	"github.com/ousiassllc/mam/backend/internal/domain/voiceref"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -73,6 +74,7 @@ var bundleJSONColumns = map[string]map[string]jsonShape{
 	"final_qc_result":        {"findings": shapeOf[[]domain.QCFinding]()},
 	"reference_item":         {"tags": shapeOf[[]string]()},
 	"brand_constraint":       {"value": shapeOf[repository.BrandValue]()},
+	"replan_proposal":        {"edits": shapeOf[[]replan.Edit]()},
 	"note_promotion":         {"proposed_diff": shapeOf[domain.StateDiff](), "locked_conflicts": shapeOf[domain.StateDiff]()},
 }
 

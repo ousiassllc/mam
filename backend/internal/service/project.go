@@ -9,6 +9,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/chatops/secretguard"
 )
@@ -122,6 +123,8 @@ type BriefForm struct {
 	Values                map[domain.BriefField]string
 	AdditionalInstruction string
 	References            string
+	// RequiredTexts (one "役割: 文言" per line) replaces the required on-screen texts.
+	RequiredTexts string
 	// KeepProposals leaves the values the form does not change as they are (recommended or extracted ones stay unconfirmed): a partial
 	// update by a client that did not show the user the whole Brief. Saved from the Brief form, the user saw every value, so all of them
 	// become the user's (#1114).
@@ -139,6 +142,11 @@ func (s *ProjectService) UpdateBrief(ctx context.Context, projectID string, form
 	}
 	edited := briefing.Clone(view.Brief)
 	briefing.ApplyEdit(&edited, form.Values, form.AdditionalInstruction, form.Given, !form.KeepProposals)
+	if edited.RequiredTexts, err = textel.ParseRequired(form.RequiredTexts); err != nil {
+		edited.RequiredTexts = view.Brief.RequiredTexts
+		view.Brief = edited
+		return view, invalid("required_texts", "%s", err.Error())
+	}
 	urls, err := ParseReferenceURLs(form.References)
 	if err != nil {
 		view.Brief = edited

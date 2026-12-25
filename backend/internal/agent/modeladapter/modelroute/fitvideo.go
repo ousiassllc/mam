@@ -3,12 +3,21 @@ package modelroute
 import (
 	"fmt"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
 // notGiven is the reason of a model that cannot run without an input mam does not hand it.
-const notGiven = "Nefos Video が渡さない入力（最後のフレーム・参照画像・音声）が必須"
+const notGiven = "Nefos Video が渡さない入力（参照画像・音声）が必須"
+
+// lastFrameMissing is the reason of a first-and-last-frame model for a Shot without an end frame.
+const lastFrameMissing = "最後のフレーム（終了フレーム）が必須（この Shot にはない）"
+
+// NeedsLastFrame reports whether the model cannot run without a last frame (a FLF2V-only workflow of this PC).
+func NeedsLastFrame(cfg modeladapter.Config, m domain.ModelName) bool {
+	return requires(cfg, m, localcfg.RequiredLastFrame)
+}
 
 // fitsVideo is fits for a video model: the first condition of the Shot the model does not meet, in a fixed order ("" when it meets them all).
 //
@@ -34,7 +43,9 @@ func (e Env) fitsVideo(m domain.ModelName, n need) string {
 		return "最初のフレームが必要（この Shot には Keyframe がない）"
 	case n.audio && !n.reference && requires(cfg, m, localcfg.RequiredReference):
 		return "参照画像が必要（この Shot には Keyframe も参照画像もない）"
-	case requires(cfg, m, localcfg.RequiredLastFrame), !n.audio && (requires(cfg, m, localcfg.RequiredReference) || requires(cfg, m, localcfg.RequiredAudio)):
+	case !n.lastFrame && NeedsLastFrame(cfg, m):
+		return lastFrameMissing
+	case !n.audio && (requires(cfg, m, localcfg.RequiredReference) || requires(cfg, m, localcfg.RequiredAudio)):
 		return notGiven
 	}
 	return ""

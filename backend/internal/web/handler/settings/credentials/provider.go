@@ -44,7 +44,7 @@ func selectedProvider(c *gin.Context, k Keys) modelsettings.Provider {
 
 // visible are the cards of the API keys the choice of the provider shows: the official one shows every key of the vendors; an aggregator
 // shows its own key first and not the keys of the vendors it stands in for. The rest (LLM, images, the other video models, audio) is always there.
-func visible(statuses []service.CredentialStatus, selected modelsettings.Provider) []service.CredentialStatus {
+func visible(statuses []service.CredentialStatus, selected modelsettings.Provider, alsoUsed []string) []service.CredentialStatus {
 	out := make([]service.CredentialStatus, 0, len(statuses))
 	if id := selected.Vendor(); id != "" {
 		if i := slices.IndexFunc(statuses, func(s service.CredentialStatus) bool { return s.Provider == id }); i >= 0 {
@@ -52,7 +52,7 @@ func visible(statuses []service.CredentialStatus, selected modelsettings.Provide
 		}
 	}
 	for _, s := range statuses {
-		if aggregator(s.Provider) || (selected != modelsettings.ProviderOfficial && slices.Contains(modelsettings.OwnVendors(), s.Provider)) {
+		if (aggregator(s.Provider) && (s.Provider == selected.Vendor() || !slices.Contains(alsoUsed, s.Provider))) || (selected != modelsettings.ProviderOfficial && slices.Contains(modelsettings.OwnVendors(), s.Provider)) {
 			continue
 		}
 		out = append(out, s)

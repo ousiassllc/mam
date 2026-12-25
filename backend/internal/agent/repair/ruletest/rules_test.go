@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/repair"
+	"github.com/ousiassllc/mam/backend/internal/agent/repair/takerank"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
@@ -17,7 +18,7 @@ func issue(typ string, sev domain.IssueSeverity, timeRange string) domain.JudgeI
 func open() repair.Situation {
 	return repair.Situation{
 		Result:        domain.JudgeResult{Result: domain.JudgeFail, Issues: []domain.JudgeIssue{issue("camera_speed", domain.SeverityMedium, "")}},
-		HasReferences: true, OtherModel: true,
+		HasReferences: true, CanRebuild: true, OtherModel: true,
 	}
 }
 
@@ -40,8 +41,12 @@ func TestCandidates_OnlyStrategiesThatCanBeCarriedOutRemain(t *testing.T) {
 	assert.Equal(t, minusEdit(domain.RepairPrompt, domain.RepairPartialRegeneration), repair.Candidates(s), "LOCKed Prompt cannot be rewritten")
 
 	s = open()
-	s.HasReferences, s.OtherModel = false, false
-	assert.Equal(t, minusEdit(domain.RepairReferenceReinforce, domain.RepairDifferentModel), repair.Candidates(s))
+	s.HasReferences, s.CanRebuild, s.OtherModel = false, false, false
+	assert.Equal(t, minusEdit(domain.RepairReferenceReinforce, domain.RepairReferenceRebuild, domain.RepairDifferentModel), repair.Candidates(s))
+
+	s = open()
+	s.CanRebuild = false
+	assert.Equal(t, minusEdit(domain.RepairReferenceRebuild), repair.Candidates(s), "without a repair router the Reference Pack is not rebuilt")
 
 	s = open()
 	s.Result.Issues = []domain.JudgeIssue{issue("flicker", domain.SeverityLow, "1.0-1.5s")}
@@ -101,11 +106,11 @@ func TestFallback_UsesTheJudgesRecommendationWhenItIsACandidate(t *testing.T) {
 }
 
 func TestScored_BeatsPrefersNoLockViolationThenScoreThenFewerHighIssues(t *testing.T) {
-	assert.True(t, repair.Scored{Score: 10, HasScore: true}.Beats(repair.Scored{Score: 90, HasScore: true, Lock: true}))
-	assert.True(t, repair.Scored{Score: 80, HasScore: true}.Beats(repair.Scored{Score: 70, HasScore: true}))
-	assert.True(t, repair.Scored{Score: 1, HasScore: true}.Beats(repair.Scored{}), "a scored Take beats an unscored one")
-	assert.True(t, repair.Scored{High: 0}.Beats(repair.Scored{High: 2}))
-	assert.False(t, repair.Scored{High: 1}.Beats(repair.Scored{High: 1}), "a tie is not a win")
+	assert.True(t, takerank.Scored{Score: 10, HasScore: true}.Beats(takerank.Scored{Score: 90, HasScore: true, Lock: true}))
+	assert.True(t, takerank.Scored{Score: 80, HasScore: true}.Beats(takerank.Scored{Score: 70, HasScore: true}))
+	assert.True(t, takerank.Scored{Score: 1, HasScore: true}.Beats(takerank.Scored{}), "a scored Take beats an unscored one")
+	assert.True(t, takerank.Scored{High: 0}.Beats(takerank.Scored{High: 2}))
+	assert.False(t, takerank.Scored{High: 1}.Beats(takerank.Scored{High: 1}), "a tie is not a win")
 }
 
 func contains(list []domain.RepairAction, a domain.RepairAction) bool {
