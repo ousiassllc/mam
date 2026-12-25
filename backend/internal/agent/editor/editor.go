@@ -10,11 +10,13 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/textutil"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -126,7 +128,7 @@ Production Template の評価軸（優先度順）が与えられます。上位
 各クリップには素材尺（生成された映像の長さ）と延ばせる残りを書きます。素材尺を超える使用区間の指示（延長、素材に無い範囲の利用、同じ部分の繰り返し）はしないでください。
 素材の残りが足りずに尺や見せ方を直せない場合は、延長ではなく need_shot にしてください。
 問題が無ければ verdict は pass、findings は空配列にします。need_shot を含む finding が 1 つでもあれば verdict は need_shot、編集で直せる問題だけなら re_edit です。
-clip_index と after_clip は 1 始まりで、after_clip は新しい Shot を入れる直前のクリップです。clip_index が全体に関わる指摘は 0 にします。`
+clip_index と after_clip は 1 始まりで、after_clip は新しい Shot を入れる直前のクリップです。clip_index が全体に関わる指摘は 0 にします。` + visual.Viewpoints
 
 type judgeAnswer struct {
 	Verdict  string                 `json:"verdict"`
@@ -136,7 +138,7 @@ type judgeAnswer struct {
 // Judge returns the verdict and the findings. The verdict is PASS only when nothing was found, and
 // NEED_SHOT when a finding names a Shot that has to be made (there are at most domain.MaxShotNeeds).
 func (j *Judge) Judge(ctx context.Context, in JudgeInput) (domain.EditorVerdict, []domain.EditorFinding, error) {
-	findings := append(ruleFindings(in), advancedFindings(in)...)
+	findings := append(append(ruleFindings(in), advancedFindings(in)...), visual.Findings(visual.Of(in.Timeline, in.Measures, in.Shots))...)
 	if j.llm != nil {
 		reviewed, err := j.review(ctx, in)
 		if err != nil {
@@ -155,12 +157,7 @@ func (j *Judge) Judge(ctx context.Context, in JudgeInput) (domain.EditorVerdict,
 }
 
 func needsShots(findings []domain.EditorFinding) bool {
-	for _, f := range findings {
-		if f.Need != nil {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(findings, func(f domain.EditorFinding) bool { return f.Need != nil })
 }
 
 // limitNeeds keeps at most domain.MaxShotNeeds additional Shots, and one per place in the cut: the
@@ -223,7 +220,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
-		sb.WriteString(sourceText(c))
+		sb.WriteString(sourceText(c) + visual.Describe(visual.Of(in.Timeline, in.Measures, in.Shots), i))
 		if c.Motion.Type != "" {
 			fmt.Fprintf(&sb, " / Motion: %s", c.Motion.Type)
 		}

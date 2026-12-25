@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
@@ -28,8 +29,8 @@ type revision struct {
 }
 
 // Reedit is the Editor Agent acting on the findings of a Re-edit: the edits it can settle by rule
-// (Advance), the changes the model answers to the findings (when there is a model), and the length
-// the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
+// (Advance), the changes the model answers to the findings (when there is a model), the direction of
+// the picture (visual.Apply), and the length the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
 // without undoing a range or a transition the model changed. A required text the model's captions
 // took off the screen is laid again. Clips the user fixed stay as they are. changed is false when
 // nothing came of it, so that judging again would be pointless. The notes say which transitions making up the length
@@ -59,6 +60,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		}
 		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}
+	tl, fixes := visual.Apply(visual.Of(tl, in.Measures, in.Shots))
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)
 	}
@@ -68,7 +70,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 	}
 	was, _ := json.Marshal(before)
 	now, _ := json.Marshal(tl)
-	return tl, notes, string(was) != string(now), nil
+	return tl, append(notes, fixes...), string(was) != string(now), nil
 }
 
 // shortened are the notes on the transitions of asked that overlap less in got.
