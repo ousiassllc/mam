@@ -17,7 +17,7 @@ import (
 // their role.
 func TestJudge_TelopsWithoutTheLookOfTheirRole(t *testing.T) {
 	in := slideshow()
-	in.Measures = nil
+	in.Direction.Measures = nil
 	in.Brief.RequiredTexts = []textel.Required{{Role: textel.RoleProductName, Text: "NEMUVA"}}
 	in.Timeline.Style.CaptionAnimation = "fade"
 	in.Timeline.Clips[0].Caption = "1,280円（税込）／7枚入り"
@@ -52,7 +52,7 @@ func TestJudge_TelopsWithoutTheLookOfTheirRole(t *testing.T) {
 
 func TestFindings_PlainSubtitlesNeedNoRole(t *testing.T) {
 	in := slideshow()
-	in.Measures = nil
+	in.Direction.Measures = nil
 	in.Timeline.Style.CaptionAnimation = "fade"
 	in.Timeline.Clips[0].Caption = "お探しのものはこちら" // not the closing clip
 	in.Timeline.Clips[1].Caption = "100円玉を握りしめて歩いた"

@@ -30,14 +30,14 @@ func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, animate 
 	c := &tl.Clips[last]
 	c.EndCard = true
 	if !c.Manual.Texts {
-		c.Texts = arrange(c.Texts, c.Length(), animate)
+		c.Texts = Arrange(c.Texts, c.Length(), animate)
 	}
 	return []string{fmt.Sprintf("クリップ %d をエンドカードにした（商品名・PR は上、価格 → CTA の順に下）", last+1)}
 }
 
-// arrange is a copy of the texts of an end card of length seconds: the product name and the PR mark at the top, the
+// Arrange is a copy of the texts of an end card of length seconds: the product name and the PR mark at the top, the
 // price and then the call to action entering at the bottom, the price stacked above it. Other texts stay as they are.
-func arrange(texts []textel.Element, length float64, animate bool) []textel.Element {
+func Arrange(texts []textel.Element, length float64, animate bool) []textel.Element {
 	out := slices.Clone(texts)
 	price := min(priceDelay, length*priceShare)
 	cta := price

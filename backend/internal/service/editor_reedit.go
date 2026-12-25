@@ -59,5 +59,5 @@ func (s *EditorService) judgeInput(ctx context.Context, project domain.Project, 
 		return editor.JudgeInput{}, err
 	}
 	facts, err := s.shotFacts(ctx, idx, tl)
-	return editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts, Measures: editmeasure.Clips(ctx, s.tools, s.takes, s.assetPath, tl)}, err
+	return editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts, Direction: editmeasure.Direction(ctx, s.styles, project.ID, s.tools, s.takes, s.assetPath, tl)}, err
 }

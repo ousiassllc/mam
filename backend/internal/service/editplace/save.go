@@ -95,4 +95,6 @@ func MarkManual(tl *domain.EditTimeline, base domain.EditTimeline) {
 	}
 	tl.Style.ManualLook = base.Style.ManualLook || tl.Style.Look != base.Style.Look
 	tl.Style.ManualOverlay = base.Style.ManualOverlay || tl.Style.Overlay != base.Style.Overlay
+	tl.Style.ManualRichText = base.Style.ManualRichText || tl.Style.RichText != base.Style.RichText
+	tl.Style.ManualCaptionAnimation = base.Style.ManualCaptionAnimation || tl.Style.CaptionAnimation != base.Style.CaptionAnimation
 }

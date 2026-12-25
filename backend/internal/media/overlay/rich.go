@@ -112,6 +112,12 @@ func stickers(t Text, w, h int) []sticker {
 	return out
 }
 
+// fadeLoops is how often the picture of a fading text is repeated: a frame for every frame up to the end of the fade
+// (overlay then holds the last one), and never past the last frame of the cut, which would make the cut longer.
+func fadeLoops(fadeEnd, seconds, fps float64) int {
+	return max(min(int(math.Ceil(fadeEnd*fps))+1, int(seconds*fps)-1), 0)
+}
+
 // richFilters draws the texts into PNG files in dir and returns the filters that lay them over the chain of cut i:
 // each is read by a movie source and put on with overlay.
 func richFilters(dir string, i int, t Text, w, h int, fps, seconds float64, fonts rich.Fonts) (string, error) {
@@ -136,9 +142,8 @@ func richFilters(dir string, i int, t Text, w, h int, fps, seconds float64, font
 			// Limited range before the overlay: ffmpeg 8.0 turns the whole video into full range for an RGBA input.
 			source := fmt.Sprintf("movie=%s,format=rgba,scale=out_range=tv,format=yuva420p", graphfile.QuotedPath(file))
 			if m.done != "" {
-				// A fade needs a frame for every frame of the cut.
 				source += fmt.Sprintf(",loop=loop=%d:size=1,settb=AVTB,setpts=N/(%.6f*TB),fade=t=in:st=%.3f:d=%.3f:alpha=1",
-					int(math.Ceil(seconds*fps)), fps, m.start, m.seconds)
+					fadeLoops(m.start+m.seconds, seconds, fps), fps, m.start, m.seconds)
 			}
 			y := fmt.Sprint(at.Y)
 			if drop := m.drop(s.slide); drop != "" {

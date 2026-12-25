@@ -32,12 +32,12 @@ func slideshow() editor.JudgeInput {
 			"1": {Label: "Shot 1", SelectedTakeID: "t1", TakeReady: true},
 			"2": {Label: "Shot 2", SelectedTakeID: "t2", TakeReady: true},
 		},
-		Measures: map[string]editfx.Measure{"1": {Motion: 0.66, Bars: letterbox}, "2": {Motion: 0.3}},
+		Direction: visual.Direction{Preset: "clean", Measures: map[string]editfx.Measure{"1": {Motion: 0.66, Bars: letterbox}, "2": {Motion: 0.3}}},
 	}
 }
 
 func clipsOf(in editor.JudgeInput) visual.Clips {
-	return visual.Of(in.Timeline, in.Measures, in.Shots, in.Brief.RequiredTexts)
+	return visual.Of(in.Timeline, in.Direction, in.Shots, in.Brief.RequiredTexts)
 }
 
 // found are the clip numbers of the findings by the kind of the finding.
@@ -65,9 +65,9 @@ func TestFindings(t *testing.T) {
 		want   map[string][]int
 	}{
 		{"a still letterboxed cut with plain telops", func(*editor.JudgeInput) {}, all},
-		{"nothing measured: only the telops are told", func(in *editor.JudgeInput) { in.Measures = nil }, map[string][]int{"telop": {0}}},
+		{"nothing measured: only the telops are told", func(in *editor.JudgeInput) { in.Direction.Measures = nil }, map[string][]int{"telop": {0}}},
 		{"a moving picture", func(in *editor.JudgeInput) {
-			in.Measures["2"] = editfx.Measure{Motion: 4}
+			in.Direction.Measures["2"] = editfx.Measure{Motion: 4}
 		}, map[string][]int{"still": {1}, "bars": {1}, "telop": {0}}},
 		{"a Motion moves the still clip", func(in *editor.JudgeInput) {
 			in.Timeline.Clips[1].Motion = editfx.Motion{Type: editfx.MotionPanLeft, Amount: 0.1}
@@ -81,7 +81,13 @@ func TestFindings(t *testing.T) {
 			in.Timeline.Clips[0].Caption = ""
 			in.Timeline.Clips[1].Texts = in.Timeline.Clips[1].Texts[:1]
 		}, map[string][]int{"still": {1, 2}, "bars": {1}}},
-		{"the minimal preset keeps only the bars", func(in *editor.JudgeInput) { in.Timeline.Style.Preset = "minimal" }, map[string][]int{"bars": {1}}},
+		{"the minimal preset keeps only the bars", func(in *editor.JudgeInput) { in.Direction.Preset = "minimal" }, map[string][]int{"bars": {1}}},
+		{"a Project without a Style Preset is not judged", func(in *editor.JudgeInput) { in.Direction.Preset = "" }, map[string][]int{}},
+		{"the user chose captions that just appear", func(in *editor.JudgeInput) {
+			in.Timeline.Style.ManualCaptionAnimation = true
+			in.Timeline.Clips[1].Texts = nil
+			in.Timeline.Clips[1].Caption = "朝まで"
+		}, map[string][]int{"still": {1, 2}, "bars": {1}}},
 		{"a fixed Shot", func(in *editor.JudgeInput) {
 			f := in.Shots["1"]
 			f.EditingFixed = true
@@ -157,4 +163,17 @@ func TestJudge_TellsTheModelTheMeasuredValues(t *testing.T) {
 	assert.Contains(t, model.system, "黒帯")
 	assert.Contains(t, model.user, "画面の動き(YDIF): 0.66 / 黒帯: あり / テロップの登場アニメーション: なし")
 	assert.Contains(t, model.user, "画面の動き(YDIF): 0.30")
+}
+
+func TestJudge_AProjectWithoutAStylePresetIsJudgedAndToldAsBefore(t *testing.T) {
+	in := slideshow()
+	in.Direction.Preset = ""
+	model := &recorder{}
+
+	verdict, findings, err := editor.NewJudge(model).Judge(context.Background(), in)
+
+	require.NoError(t, err)
+	assert.Equal(t, domain.EditorPass, verdict, "%+v", findings)
+	assert.NotContains(t, model.system, "黒帯")
+	assert.NotContains(t, model.user, "YDIF")
 }

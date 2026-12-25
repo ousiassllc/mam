@@ -44,8 +44,7 @@ func dress(c *domain.EditClip, preset stylepreset.Preset, i int) {
 	}
 }
 
-// keepStyle puts the timeline-level effects the user set by hand back on st. RichText and CaptionAnimation have no
-// flag: they are the user's when they are not what the preset of the previous version gives.
+// keepStyle puts the timeline-level effects the user set by hand back on st.
 func (s Style) keepStyle(st *editfx.TimelineStyle) {
 	prev := s.Previous.Style
 	if prev.ManualLook {
@@ -54,15 +53,11 @@ func (s Style) keepStyle(st *editfx.TimelineStyle) {
 	if prev.ManualOverlay {
 		st.Overlay, st.ManualOverlay = prev.Overlay, true
 	}
-	if len(s.Previous.Clips) == 0 {
-		return
+	if prev.ManualRichText {
+		st.RichText, st.ManualRichText = prev.RichText, true
 	}
-	given, _ := stylepreset.Named(stylepreset.Setting(prev.Preset))
-	if prev.RichText != given.RichText {
-		st.RichText = prev.RichText
-	}
-	if prev.CaptionAnimation != string(given.Animation) {
-		st.CaptionAnimation = prev.CaptionAnimation
+	if prev.ManualCaptionAnimation {
+		st.CaptionAnimation, st.ManualCaptionAnimation = prev.CaptionAnimation, true
 	}
 }
 
@@ -111,6 +106,18 @@ func restore(clips []domain.EditClip, manual map[string]domain.EditClip) {
 	}
 }
 
+// keepCardLast moves the end card back to the end when only additional Shots follow it: a card in the middle of the
+// cut would have its price and call to action over a picture that goes on. A layout set by hand stays where it is.
+func keepCardLast(clips []domain.EditClip, inserted func(domain.EditClip) bool) {
+	i := slices.IndexFunc(clips, func(c domain.EditClip) bool { return c.EndCard && !c.Manual.Layout })
+	if i < 0 || i == len(clips)-1 || slices.ContainsFunc(clips[i+1:], func(c domain.EditClip) bool { return !inserted(c) }) {
+		return
+	}
+	card := clips[i]
+	copy(clips[i:], clips[i+1:])
+	clips[len(clips)-1] = card
+}
+
 // InsertedEffects gives the clips of the additional Shots of reqs the camera move of the timeline's preset and its
 // text animations; without a preset, the DefaultMotion of the template.
 func InsertedEffects(clips []domain.EditClip, reqs []domain.ReshootRequest, style editfx.TimelineStyle, t domain.ProductionTemplate) {
@@ -120,11 +127,12 @@ func InsertedEffects(clips []domain.EditClip, reqs []domain.ReshootRequest, styl
 	preset, ok := stylepreset.Named(stylepreset.Setting(style.Preset))
 	if !ok {
 		editor.DefaultMotion(clips, t, inserted)
-		return
-	}
-	for i := range clips {
-		if inserted(clips[i]) {
-			dress(&clips[i], preset, i)
+	} else {
+		for i := range clips {
+			if inserted(clips[i]) {
+				dress(&clips[i], preset, i)
+			}
 		}
 	}
+	keepCardLast(clips, inserted)
 }

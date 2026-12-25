@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/endcard"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
@@ -42,7 +43,7 @@ func (in Clips) roleOf(text string, closing bool) textel.Role {
 // plain tells whether clip i has a telop in the plain look that plays a role, when that is for the Judge to tell.
 func (in Clips) plain(i int) bool {
 	c := in.Timeline.Clips[i]
-	if in.Timeline.Style.Preset == minimalPreset || in.Fixed(c.ShotID) || c.Manual.Texts {
+	if in.Preset == minimalPreset || in.Fixed(c.ShotID) || c.Manual.Texts {
 		return false
 	}
 	closing := i == len(in.Timeline.Clips)-1
@@ -70,6 +71,9 @@ func (in Clips) dressRoles(i int) (caption string, texts []textel.Element) {
 	if role := in.roleOf(caption, closing); caption != "" && role != "" && len(texts) < textel.MaxElements {
 		texts = append(texts, textel.Element{Role: role, Text: caption, Position: textel.PositionTop, Align: textel.AlignCenter, Animation: textel.AnimationFade})
 		caption = ""
+	}
+	if c.EndCard {
+		texts = endcard.Arrange(texts, c.Length(), true)
 	}
 	return caption, texts
 }

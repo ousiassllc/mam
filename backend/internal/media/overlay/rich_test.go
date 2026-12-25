@@ -112,7 +112,7 @@ func TestCut_RichTextsKeepTheSizesPlacesAndTimesOfDrawtext(t *testing.T) {
 	}
 	assert.Contains(t, got, "enable='gte(t,1.000)*lt(t,2.500)'")
 	assert.Contains(t, got, "fade=t=in:st=1.000:d=0.300:alpha=1")
-	assert.Equal(t, 1, strings.Count(got, "loop=loop=72:"), "only the fading text needs a frame per frame")
+	assert.Equal(t, 1, strings.Count(got, "loop=loop=33:"), "only the fading text needs a frame per frame, up to the end of its fade")
 }
 
 func TestCut_RichEntrances(t *testing.T) {

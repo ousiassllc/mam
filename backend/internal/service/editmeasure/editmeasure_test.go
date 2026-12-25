@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/media"
@@ -75,7 +76,7 @@ func TestClips_TheReeditOfAStillLetterboxedTakeRendersItMovingWithoutBars(t *tes
 	measures := func(path string, tl domain.EditTimeline) map[string]editfx.Measure {
 		return editmeasure.Clips(ctx, &tools, takes{"t": path}, func(rel string) string { return rel }, tl)
 	}
-	in.Measures = measures(take, in.Timeline)
+	in.Direction = visual.Direction{Preset: "clean", Measures: measures(take, in.Timeline)}
 	judge := editor.NewJudge(nil)
 	verdict, findings, err := judge.Judge(ctx, in)
 	require.NoError(t, err)
@@ -91,7 +92,7 @@ func TestClips_TheReeditOfAStillLetterboxedTakeRendersItMovingWithoutBars(t *tes
 	require.NoError(t, err)
 	got := measures(rendered, tl)["s"]
 	assert.Equal(t, editfx.Crop{}, got.Bars, "the blurred background fills the frame")
-	assert.Greater(t, got.Motion, in.Measures["s"].Motion)
+	assert.Greater(t, got.Motion, in.Direction.Measures["s"].Motion)
 	in.Timeline = tl
 	verdict, findings, err = judge.Judge(ctx, in)
 	require.NoError(t, err)

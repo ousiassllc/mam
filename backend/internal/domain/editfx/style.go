@@ -123,9 +123,11 @@ type TimelineStyle struct {
 	RichText bool `json:"rich_text,omitempty"`
 	// CaptionAnimation is how the captions enter: "" (at once), "fade", "slide_up" or "pop".
 	CaptionAnimation string `json:"caption_animation,omitempty"`
-	// ManualLook and ManualOverlay: the user set them by hand.
-	ManualLook    bool `json:"manual_look,omitempty"`
-	ManualOverlay bool `json:"manual_overlay,omitempty"`
+	// The Manual fields: the user set the effect by hand.
+	ManualLook             bool `json:"manual_look,omitempty"`
+	ManualOverlay          bool `json:"manual_overlay,omitempty"`
+	ManualRichText         bool `json:"manual_rich_text,omitempty"`
+	ManualCaptionAnimation bool `json:"manual_caption_animation,omitempty"`
 }
 
 // Normalize normalizes Look and Overlay; false when one is not valid.
