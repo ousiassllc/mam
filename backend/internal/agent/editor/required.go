@@ -61,10 +61,10 @@ func element(r textel.Required, hasProduct bool) textel.Element {
 }
 
 // placeRequired lays the required texts of the Brief over the Rough Cut: the PR mark on every clip, any other text on the
-// clips whose telops write it, else on the clip whose storyboard frame asks for it, else on the closing clip (the end
-// card). Where in the safe area each goes follows from its role (textel.Normalize). A clip the user fixed is not
-// touched; Final QC reports what is then missing. It changes the clips of tl in place and returns a note for each text
-// placed.
+// clips whose telops write it and on the clip whose storyboard frame asks for it; a text that no telop writes and no
+// clip shows yet goes to the latter, else to the closing clip (the end card). Where in the safe area each goes follows
+// from its role (textel.Normalize). A clip the user fixed is not touched; Final QC reports what is then missing. It
+// changes the clips of tl in place and returns a note for each text placed.
 func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map[string]ShotFacts) []string {
 	var open []int
 	for i, c := range tl.Clips {
@@ -100,26 +100,26 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 			}
 			continue
 		}
-		shown := func(i int) {
+		var at []int
+		for _, i := range open {
+			if asksFor(shots[tl.Clips[i].ShotID], r) {
+				at = append(at, i)
+			}
+		}
+		if len(at) == 0 && slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return textel.Shown(r, c.Caption, c.Texts) }) {
+			continue
+		}
+		if i := slices.IndexFunc(open, func(i int) bool { return slices.Contains(shots[tl.Clips[i].ShotID].Texts, r) }); i >= 0 && !slices.Contains(at, open[i]) {
+			at = append(at, open[i])
+		}
+		if len(at) == 0 {
+			at = append(at, open[len(open)-1])
+		}
+		for _, i := range at {
 			if add(i, r) {
 				notes = append(notes, fmt.Sprintf("クリップ %d に%s「%s」を表示", i+1, r.Label(), strings.TrimSpace(r.Text)))
 			}
 		}
-		asked := false
-		for _, i := range open {
-			if asksFor(shots[tl.Clips[i].ShotID], r) {
-				asked = true
-				shown(i)
-			}
-		}
-		if asked || slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return textel.Shown(r, c.Caption, c.Texts) }) {
-			continue
-		}
-		at := open[len(open)-1]
-		if i := slices.IndexFunc(open, func(i int) bool { return slices.Contains(shots[tl.Clips[i].ShotID].Texts, r) }); i >= 0 {
-			at = open[i]
-		}
-		shown(at)
 	}
 	return notes
 }

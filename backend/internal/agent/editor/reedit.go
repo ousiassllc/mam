@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -26,22 +27,28 @@ type revision struct {
 
 // Reedit is the Editor Agent acting on the findings of a Re-edit: the edits it can settle by rule
 // (Advance), the changes the model answers to the findings (when there is a model), and the length
-// the transitions took from the Brief Duration. Clips the user fixed stay as they are. changed is
-// false when nothing came of it, so that judging again would be pointless.
+// the transitions took from the Brief Duration, made up without undoing a range or a transition the
+// model changed. A required text the model's captions took off the screen is laid again. Clips the
+// user fixed stay as they are. changed is false when nothing came of it, so that judging again
+// would be pointless.
 func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, changed bool, err error) {
 	tl, _ = Advance(in)
-	fixed := func(c domain.EditClip) bool { return in.Shots[c.ShotID].EditingFixed }
+	ruled := slices.Clone(tl.Clips) // the cut before the model's changes
 	if j.llm != nil {
 		if err := j.revise(ctx, in, tl, findings); err != nil {
 			return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w", err)
 		}
+		placeRequired(tl, in.Brief.RequiredTexts, in.Shots)
 	}
 	if want, ok := briefSeconds(in); ok {
 		planned := 0.0
 		for _, c := range tl.Clips {
 			planned += c.Length()
 		}
-		fill(tl, min(want, planned), fixed)
+		fixed := func(i int) bool { return in.Shots[tl.Clips[i].ShotID].EditingFixed }
+		fill(tl, min(want, planned),
+			func(i int) bool { return fixed(i) || tl.Clips[i].In != ruled[i].In || tl.Clips[i].Out != ruled[i].Out },
+			func(i int) bool { return fixed(i) || tl.Clips[i].Transition != ruled[i].Transition })
 	}
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)

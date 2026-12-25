@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
@@ -33,6 +34,27 @@ func scriptTelops(sc domain.ScriptScene) []string {
 	return out
 }
 
+// sentenceMarks are the marks a model adds or drops when it copies a telop. Those that change a figure ("1.5", "1,980",
+// "-5") are not among them.
+const sentenceMarks = "！!？?。、…「」『』"
+
+// writes reports whether one of the telops (one a line) already writes text, sentence marks and spacing aside.
+func writes(telops, text string) bool {
+	key := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsSpace(r) || strings.ContainsRune(sentenceMarks, r) {
+				return -1
+			}
+			return r
+		}, s)
+	}
+	want := key(text)
+	if want == "" { // marks only, like "！？"
+		return strings.Contains(telops, text)
+	}
+	return slices.ContainsFunc(strings.Split(telops, "\n"), func(line string) bool { return strings.Contains(key(line), want) })
+}
+
 // placeTelops makes sure every telop of the script is on a frame of its scene, whatever the model
 // left out: a missing one goes to the first frame without a telop, else it joins the last frame's.
 // The scenes of the plan follow those of the script; with another number of scenes they cannot be
@@ -44,7 +66,7 @@ func placeTelops(script domain.Script, board domain.Storyboard) {
 	for i, sc := range script.Scenes {
 		shots := board.Shots[i]
 		for _, text := range scriptTelops(sc) {
-			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return strings.Contains(s.Telop, text) }) {
+			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return writes(s.Telop, text) }) {
 				continue
 			}
 			at := slices.IndexFunc(shots, func(s domain.ShotStoryboard) bool { return s.Telop == "" })

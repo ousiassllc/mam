@@ -166,3 +166,19 @@ func TestAdvance_WritesTheTelopOfEveryShotWhateverTheTemplate(t *testing.T) {
 	assert.Empty(t, tl.Clips[2].Caption, "a required text is written once, as a text element")
 	require.Len(t, tl.Clips[2].Texts, 1)
 }
+
+// A telop that writes a required text does not take it away from the Shot the storyboard chose for it.
+func TestAdvance_ATelopDoesNotDropTheStoryboardsChoice(t *testing.T) {
+	name := textel.Required{Role: textel.RoleProductName, Text: "NEMUVA"}
+	in := editor.JudgeInput{
+		Brief:    domain.Brief{RequiredTexts: []textel.Required{name}},
+		Timeline: domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "a", Out: 2}, {ShotID: "end", Out: 2}}},
+		Shots:    map[string]editor.ShotFacts{"a": {Telop: "NEMUVAで眠りを整える"}, "end": {Texts: []textel.Required{name}}},
+	}
+
+	tl, _ := editor.Advance(in)
+
+	require.Len(t, tl.Clips[0].Texts, 1)
+	require.Len(t, tl.Clips[1].Texts, 1)
+	assert.Equal(t, "NEMUVA", tl.Clips[1].Texts[0].Text)
+}

@@ -57,7 +57,7 @@ func RoughCut(shots []ShotCut) domain.EditTimeline {
 	for _, c := range tl.Clips {
 		planned += c.Length()
 	}
-	fill(tl, planned, nil)
+	fill(tl, planned, nil, nil)
 	return tl
 }
 

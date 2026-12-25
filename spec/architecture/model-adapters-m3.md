@@ -85,7 +85,7 @@ M3 Issue #25 の仕様。§5 の全機能（TTS・音声クローン / Music / S
 | 機能 | 識別子（`cost_ledger_entry.provider`、`audio_timeline` のクリップの `model`） | 呼び出し | 認証（設定画面のキー名） |
 |------|------|------|------|
 | Dialogue / Narration（TTS） | `elevenlabs-tts` | `POST /v1/text-to-speech/{voice_id}`（モデル `eleven_multilingual_v2`） | `elevenlabs`（ヘッダー `xi-api-key`） |
-| Dialogue / Narration（TTS、中継プロバイダー経由） | `elevenlabs-tts` | fal.ai・Replicate・OpenRouter が売る ElevenLabs Multilingual v2（§14.13）。単価は経由先の定価 | `fal` / `replicate` / `openrouter`（動画モデルと同じキー） |
+| Dialogue / Narration（TTS、中継プロバイダー経由） | `elevenlabs-tts` | fal.ai・Replicate・OpenRouter が売る ElevenLabs Multilingual v2（fal.ai のかなを含む行は Turbo v2.5。§14.13）。単価は経由先の定価 | `fal` / `replicate` / `openrouter`（動画モデルと同じキー） |
 | Dialogue / Narration（TTS、ローカル） | `gpt-sovits-tts`（API 費用 0 円。台帳には 0 円で記録する） | Nefos Video が導入・起動する GPT-SoVITS の `api_v2.py`（[local-runtime.md](model-manager/local-runtime.md)）への `POST /tts`（§14.8）。実行ごとに `elevenlabs`（既定）と選ぶ | なし（`127.0.0.1` のみ。キーは使わない） |
 | Dialogue / Narration（TTS、ローカル。日本語専用） | `irodori-tts`（API 費用 0 円。台帳には 0 円で記録する） | Nefos Video が導入・起動する Irodori-TTS の API サーバー（番人つき。[local-runtime.md §14](model-manager/local-runtime.md)）への `POST /v1/audio/speech`（§14.11）。実行ごとに `elevenlabs`（既定）と選ぶ | なし（`127.0.0.1` のみ。キーは使わない） |
 | 音声クローン | （生成物ではなくコストなし。音声 ID は `voice_clone` に保存） | `POST /v1/voices/add`（multipart。`name` と `files`）。応答の `voice_id` を保存する | `elevenlabs` |
