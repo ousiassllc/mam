@@ -105,3 +105,4 @@
 | 1.98 | 2026-11-28 | §5 の `static/src/components/` に、載っていなかった `alert`・`toast`・`confirm`・`modal`・`scrim`・`inline-dialog`・`help`・`copy`・`restart`・`sidenav`・`theme`・`ripple`・`slider`・`comfy-frame`・`model-pick`・`lora-import`・`mask-paint`・`prompt-weight`・`gentest`・`gentest-tiers`・`gentest-chat`・`gentest-gpt`・`gentest-lora` と、テストだけの `gentest-history`・`gentest-results`・`layout`・`test`・`testdata` を足した（各ファイルの先頭のコメントと、リンク先の仕様から書いた） | Issue #1229 |
 | 1.99 | 2026-11-28 | §5 の `worktrack/` の行に、載っていなかったボイストレーニング（`voice_train`）を足した（最終レビューの指摘。#1228 の追記の補正） | Issue #1228 |
 | 1.100 | 2026-11-30 | §5 の `prompt-weight/` の行に、載っていなかった `<mam-weight-note>` を足した | Issue #1238: 実装（`mam-weight-note.ts`）と `spec/components/gentest-screen.md`・`gentest-tiers.md` は 3 つ挙げているのに、概要だけ 2 つだった |
+| 1.101 | 2026-12-25 | §5 の `Services.Close` の説明に、ジョブ状態の変化で起こした後続処理の終了を最初に待つことを足し、`bgwork/` の行に `Group` を足した | PR #1318: `Services.Close` が後続処理を待つようになったのに、停止順の説明が追随していなかった |

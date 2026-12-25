@@ -301,11 +301,9 @@ func (w *wiring) watchJobs() {
 	}
 	var repairLoop func(jobID string)
 	if agent := w.repairs.agent; agent != nil {
-		// The Repair / Retake Loop continues when a generate or judge job has finished (the queue's
-		// callback must not block, and a panic must not end the server).
-		repairLoop = bgwork.Async(w.logger, "repair loop", func(jobID string) { agent.JobChanged(context.Background(), jobID) })
+		repairLoop = bgwork.Async(&w.c.followUps, w.logger, "repair loop", func(jobID string) { agent.JobChanged(context.Background(), jobID) })
 	}
-	follow := bgwork.Async(w.logger, "generation follow-up", func(jobID string) { w.gate.JobChanged(context.Background(), jobID, w.c.kick) })
+	follow := bgwork.Async(&w.c.followUps, w.logger, "generation follow-up", func(jobID string) { w.gate.JobChanged(context.Background(), jobID, w.c.kick) })
 	w.deps.Jobs.OnChange(func(jobID string) {
 		w.chat.JobChanged(context.Background(), jobID)
 		follow(jobID) // the Reference Pack of a Shot the gate started has ended: its generation is next

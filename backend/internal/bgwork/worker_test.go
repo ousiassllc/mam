@@ -94,7 +94,7 @@ func TestRunSafely_LogsThePanicWithItsStack(t *testing.T) {
 
 func TestAsync_RunsOnItsOwnGoroutineAndSurvivesAPanic(t *testing.T) {
 	got := make(chan int, 1)
-	run := bgwork.Async(slog.New(slog.DiscardHandler), "some loop", func(n int) {
+	run := bgwork.Async(&bgwork.Group{}, slog.New(slog.DiscardHandler), "some loop", func(n int) {
 		if n == 0 {
 			panic("boom") // an unrecovered panic here would end the test binary
 		}
