@@ -1,4 +1,4 @@
-package editor
+package editplace
 
 import (
 	"slices"
@@ -42,6 +42,3 @@ func onTake(mine, fresh domain.EditClip) domain.EditClip {
 	mine.Texts = textel.Fit(mine.Texts, mine.Length())
 	return mine
 }
-
-// Fixed reports EditingFixed (visual.Of).
-func (f ShotFacts) Fixed() bool { return f.EditingFixed }

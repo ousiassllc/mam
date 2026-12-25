@@ -72,3 +72,31 @@ func TestFinish_TheRequiredTextsHandSetTextsLeaveOutAreLaidAgain(t *testing.T) {
 		})
 	}
 }
+
+func TestFinish_TextsLaidAgainOnAnEndCardTakeItsPlacesAndThePresetsEntrance(t *testing.T) {
+	minimal, _ := stylepreset.Named(stylepreset.Minimal)
+	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &minimal})
+	// The user took every text off the closing card.
+	prev.Clips[1].Texts, prev.Clips[1].Manual.Texts = nil, true
+
+	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &minimal, Previous: prev})
+
+	for _, e := range tl.Clips[1].Texts {
+		assert.Empty(t, e.Animation, "minimal does not animate %s", e.Role)
+		if e.Role == textel.RolePrice {
+			assert.Equal(t, textel.PositionBottom, e.Position)
+			assert.Positive(t, e.Start)
+		}
+	}
+}
+
+func TestFinish_AClipTheUserMadeTheEndCardIsTheOnlyOne(t *testing.T) {
+	clean, _ := stylepreset.Named(stylepreset.Clean)
+	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean})
+	prev.Clips[0].EndCard, prev.Clips[0].Manual.Layout = true, true
+	prev.Clips[1].EndCard = false
+
+	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean, Previous: prev})
+
+	assert.Equal(t, []bool{true, false}, []bool{tl.Clips[0].EndCard, tl.Clips[1].EndCard})
+}

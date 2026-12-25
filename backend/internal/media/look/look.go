@@ -24,9 +24,24 @@ const (
 	glowSigma = 6
 )
 
+// matrices are the names swscale has for the color_space ffprobe reports.
+var matrices = map[string]string{"bt709": "bt709", "smpte170m": "smpte170m", "bt470bg": "bt470bg", "bt2020nc": "bt2020"}
+
+// rgb and yuv are the filters into and out of the RGB pass of a picture of colorSpace. The matrix of the source is named
+// both ways and put back on the frames: ffmpeg 4.4 and 6.1 lose it in RGB and shift the colour of the product.
+func rgb(colorSpace string) (in, out string) {
+	matrix, ok := matrices[colorSpace]
+	if !ok {
+		return ",format=yuv444p,format=gbrp", ",format=yuv420p"
+	}
+	return ",format=yuv444p,scale=in_color_matrix=" + matrix + ",format=gbrp",
+		",scale=out_color_matrix=" + matrix + ",format=yuv420p,setparams=colorspace=" + colorSpace
+}
+
 // Filters is the part of a filter chain (with a leading comma) that applies l to cut i, "" for no look. It takes a
-// yuv420p picture and leaves one: the colour grade first, then the glow of the graded picture, then the vignette.
-func Filters(i int, l editfx.Look) string {
+// yuv420p picture of colorSpace (Info.ColorSpace) and leaves one: the colour grade first, then the glow of the graded
+// picture, then the vignette.
+func Filters(i int, l editfx.Look, colorSpace string) string {
 	var out strings.Builder
 	if l.Color > 0 {
 		fmt.Fprintf(&out, ",eq=contrast=%.4f:saturation=%.4f", 1+maxContrast*l.Color, 1+maxSaturation*l.Color)
@@ -44,7 +59,8 @@ func Filters(i int, l editfx.Look) string {
 	// The tone curves and the screen blend work on RGB: a screen of the chroma planes would tint the picture.
 	// Through yuv444p: swscale (ffmpeg 4.4 and 8.0) blacks out the right edge going from yuv420p to gbrp directly when
 	// the width is not a multiple of 16, as 1080 is not.
-	out.WriteString(",format=yuv444p,format=gbrp")
+	in, back := rgb(colorSpace)
+	out.WriteString(in)
 	if shift != 0 {
 		fmt.Fprintf(&out, ",curves=r='0/0 0.5/%.4f 1/1':b='0/0 0.5/%.4f 1/1'", 0.5+shift, 0.5-shift)
 	}
@@ -52,7 +68,7 @@ func Filters(i int, l editfx.Look) string {
 		fmt.Fprintf(&out, ",split[lka%d][lkb%d];[lkb%d]scale=iw/2:ih/2,colorlevels=rimin=%.2f:gimin=%.2f:bimin=%.2f,gblur=sigma=%d,scale=2*iw:2*ih[lkg%d];[lka%d][lkg%d]blend=all_mode=screen:all_opacity=%.4f",
 			i, i, i, glowFloor, glowFloor, glowFloor, glowSigma, i, i, i, maxGlow*l.Glow)
 	}
-	out.WriteString(",format=yuv420p")
+	out.WriteString(back)
 	return out.String() + vignette(l.Vignette)
 }
 

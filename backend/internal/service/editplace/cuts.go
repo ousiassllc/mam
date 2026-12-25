@@ -103,7 +103,7 @@ func KeepFixed(fresh, prev domain.EditTimeline, fixed map[string]bool, playable 
 			usable[c.ShotID] = true
 		}
 	}
-	kept, err := editor.KeepFixedClips(fresh, prev, usable).Normalize()
+	kept, err := KeepFixedClips(fresh, prev, usable).Normalize()
 	return kept, usable, err
 }
 

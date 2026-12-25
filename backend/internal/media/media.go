@@ -46,6 +46,8 @@ type Info struct {
 	Width     int
 	Height    int
 	HasAudio  bool
+	// ColorSpace is the matrix of the video stream as ffprobe names it ("" when the file does not tell).
+	ColorSpace string
 	// VideoDuration is the length of the video stream alone, 0 when the container does not tell:
 	// shorter than Duration when an audio track is longer than the picture.
 	VideoDuration float64
@@ -62,6 +64,7 @@ type probeOutput struct {
 		Width      int    `json:"width"`
 		Height     int    `json:"height"`
 		NbFrames   string `json:"nb_frames"`
+		ColorSpace string `json:"color_space"`
 	} `json:"streams"`
 	Format struct {
 		Duration string `json:"duration"`
@@ -75,7 +78,7 @@ func (t Tools) Probe(ctx context.Context, path string) (Info, error) {
 		return Info{}, err
 	}
 	out, _, err := run(ctx, e.limits().probe, e.ffprobe, "-v", "error",
-		"-show_entries", "stream=codec_type,r_frame_rate,duration,nb_frames,width,height:format=duration", "-of", "json", path)
+		"-show_entries", "stream=codec_type,r_frame_rate,duration,nb_frames,width,height,color_space:format=duration", "-of", "json", path)
 	if err != nil {
 		return Info{}, fmt.Errorf("ffprobe %s: %w", filepath.Base(path), err)
 	}
@@ -90,7 +93,7 @@ func (t Tools) Probe(ctx context.Context, path string) (Info, error) {
 			if info.Width != 0 {
 				continue // the first video stream only
 			}
-			info.Width, info.Height = s.Width, s.Height
+			info.Width, info.Height, info.ColorSpace = s.Width, s.Height, s.ColorSpace
 			info.FrameRate = s.RFrameRate
 			info.FPS = parseRate(s.RFrameRate)
 			info.VideoDuration, _ = strconv.ParseFloat(s.Duration, 64)

@@ -123,7 +123,7 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 		if err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
-		over[i] = look.Filters(i, c.Look) + light
+		over[i] = look.Filters(i, c.Look, infos[i].ColorSpace) + light
 		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}

@@ -179,7 +179,7 @@ func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 		for i := range out.Clips {
 			c := &out.Clips[i]
 			f := in.Shots[c.ShotID]
-			if f.EditingFixed || c.Caption != "" || telop != (telopOf(f) != "") {
+			if f.EditingFixed || c.Manual.Texts || c.Caption != "" || telop != (telopOf(f) != "") {
 				continue
 			}
 			// The telops of the script are written whatever the template.
@@ -239,7 +239,7 @@ func advancedFindings(in JudgeInput) []domain.EditorFinding {
 	}
 	if p.Captions {
 		for i, c := range clips {
-			if c.Caption == "" && !in.Shots[c.ShotID].EditingFixed && spoken(in.Shots[c.ShotID]) != "" {
+			if c.Caption == "" && !c.Manual.Texts && !in.Shots[c.ShotID].EditingFixed && spoken(in.Shots[c.ShotID]) != "" {
 				out = append(out, domain.EditorFinding{
 					ClipIndex: i + 1,
 					Issue:     fmt.Sprintf("セリフのあるクリップ %d に字幕がありません（Caption）", i+1),

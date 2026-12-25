@@ -38,7 +38,7 @@ func Filters(dir string, i int, s Spec, w, h int, fps, seconds float64) (string,
 	if err != nil {
 		return "", fmt.Errorf("overlay: %w", err)
 	}
-	source := fmt.Sprintf("movie=filename=%s,format=rgba,colorchannelmixer=aa=%.4f", graphfile.QuotedPath(file), min(s.Overlay.Intensity, 1))
+	source := fmt.Sprintf("%s,format=rgba,colorchannelmixer=aa=%.4f", graphfile.ImageSource(file), min(s.Overlay.Intensity, 1))
 	step := float64(w) * drift
 
 	var out strings.Builder

@@ -52,7 +52,7 @@ func TestCut_RichPriceIsARoundedRedBadgeWithAShadow(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.NotContains(t, got, "drawtext")
-	assert.True(t, strings.HasPrefix(got, "[rb2_0];movie='"), got)
+	assert.True(t, strings.HasPrefix(got, "[rb2_0];movie=filename='"), got)
 	assert.Contains(t, got, "[rb2_0][rl2_0]overlay=")
 	img := readPNG(t, filepath.Join(dir, "rich-2-0.png"))
 	blocks, _ := textel.Layout(texts, 1080, 1920, 1920)

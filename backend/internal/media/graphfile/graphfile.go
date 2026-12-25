@@ -24,5 +24,11 @@ func Run(dir, graph string, before, after []string, run func(args []string) erro
 		args[len(before)] = "-filter_complex_script"
 		err = run(args)
 	}
+	if err != nil && strings.Contains(err.Error(), "Option 'dec_threads' not found") {
+		if werr := os.WriteFile(path, []byte(strings.ReplaceAll(graph, oneThread, "")), 0o600); werr != nil {
+			return fmt.Errorf("write filter graph: %w", werr)
+		}
+		err = run(args)
+	}
 	return err
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"image"
-	"image/color"
 	"image/png"
 	"os"
 	"os/exec"
@@ -41,10 +40,12 @@ func TestRender_EndCardAndRichText(t *testing.T) {
 		name string
 		w, h int
 	}{{"9x16", 1080, 1920}, {"16x9", 1920, 1080}} {
-		// A green picture with a white frame and a blue "product": what of it shows tells where it was put.
+		// A green picture with a magenta frame and a blue "product": what of it shows tells where it was put. No text is
+		// magenta, so the frame is told apart whatever fonts the machine has (without a Japanese one the glyphs are
+		// white boxes).
 		src := filepath.Join(dir, shape.name+".mp4")
 		source := fmt.Sprintf("color=c=0x20a040:s=%dx%d:r=24:d=1.5,", shape.w/2, shape.h/2) +
-			"drawbox=0:0:iw:ih:white:8,drawbox=iw/4:ih/4:iw/2:ih/2:0x2040ff:fill,drawgrid=w=80:h=80:color=black@0.3"
+			"drawbox=0:0:iw:ih:0xff00ff:8,drawbox=iw/4:ih/4:iw/2:ih/2:0x2040ff:fill,drawgrid=w=80:h=80:color=black@0.3"
 		out, err := exec.Command(ffmpeg, "-v", "error", "-f", "lavfi", "-i", source, "-pix_fmt", "yuv420p", src).CombinedOutput()
 		require.NoError(t, err, "%s", out)
 		for _, richText := range []bool{true, false} {
@@ -60,7 +61,7 @@ func TestRender_EndCardAndRichText(t *testing.T) {
 			require.NoError(t, err, "%s", out)
 			img := pngAt(t, frame)
 			area := overlay.PictureArea(overlay.Text{Caption: cuts[0].Caption, Elements: texts, EndCard: true}, shape.w, shape.h)
-			top, bottom := greenRows(img, shape.w)
+			top, bottom := frameRows(img, shape.w)
 			assert.GreaterOrEqual(t, top, area.Min.Y, "%s: the picture is under no text at the top", name)
 			assert.Less(t, bottom, area.Max.Y, "%s: the picture is under neither price nor CTA", name)
 			assert.Greater(t, bottom-top, shape.h/5, "%s: the picture is large", name)
@@ -78,24 +79,18 @@ func pngAt(t *testing.T, path string) image.Image {
 	return img
 }
 
-// greenish is the green of the source and of its blurred copy behind, which has no sharp white frame.
-func greenish(c color.Color) bool {
-	r, g, b, _ := c.RGBA()
-	return g > 2*r && g > b
-}
-
-// greenRows are the first and last row of the white frame of the fitted picture.
-func greenRows(img image.Image, w int) (top, bottom int) {
+// frameRows are the first and last row of the magenta frame of the fitted picture. Its blurred copy behind is mixed
+// with the green and is no longer magenta.
+func frameRows(img image.Image, w int) (top, bottom int) {
 	top = -1
 	for y := range img.Bounds().Dy() {
-		white := 0
+		magenta := 0
 		for x := w/2 - 40; x < w/2+40; x++ {
-			if r, g, b, _ := img.At(x, y).RGBA(); r > 0xc000 && g > 0xc000 && b > 0xc000 {
-				white++
+			if r, g, b, _ := img.At(x, y).RGBA(); r > 0xa000 && g < 0x6000 && b > 0xa000 {
+				magenta++
 			}
 		}
-		up, down := max(y-10, 0), min(y+10, img.Bounds().Dy()-1)
-		if white > 60 && (greenish(img.At(w/2, up)) || greenish(img.At(w/2, down))) {
+		if magenta > 60 {
 			if top < 0 {
 				top = y
 			}

@@ -53,10 +53,12 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		asked := slices.Clone(tl.Clips) // the cut with the model's changes, before its length is made up
 		fixed := func(i int) bool { return in.Shots[asked[i].ShotID].EditingFixed }
 		changedRange := func(i int) bool { return fixed(i) || asked[i].In != ruled[i].In || asked[i].Out != ruled[i].Out }
-		tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool { return fixed(i) || asked[i].Transition != ruled[i].Transition })
+		tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool {
+			return fixed(i) || asked[i].Manual.Transition || asked[i].Transition != ruled[i].Transition
+		})
 		// The model's transitions give way only when keeping them leaves the cut too short for the Brief.
 		if tl.Duration() < want*(1-DurationTolerance) {
-			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, fixed)
+			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool { return fixed(i) || asked[i].Manual.Transition })
 		}
 		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}

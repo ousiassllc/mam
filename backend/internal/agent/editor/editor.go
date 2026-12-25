@@ -80,6 +80,9 @@ type ShotFacts struct {
 	EditingFixed bool
 }
 
+// Fixed reports EditingFixed (visual.Of).
+func (f ShotFacts) Fixed() bool { return f.EditingFixed }
+
 // JudgeInput is what the Editor Judge looks at.
 type JudgeInput struct {
 	Brief    domain.Brief

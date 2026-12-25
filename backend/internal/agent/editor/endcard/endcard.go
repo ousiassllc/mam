@@ -24,7 +24,9 @@ const (
 // close on a card.
 func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, animate bool, skip func(i int) bool) []string {
 	last := len(tl.Clips) - 1
-	if template != domain.TemplateProductCM && template != domain.TemplateSNSShort || last < 0 || skip(last) || tl.Clips[last].Manual.Layout {
+	if template != domain.TemplateProductCM && template != domain.TemplateSNSShort || last < 0 || skip(last) || tl.Clips[last].Manual.Layout ||
+		// The user already made another clip the card.
+		slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return c.EndCard && c.Manual.Layout }) {
 		return nil
 	}
 	c := &tl.Clips[last]

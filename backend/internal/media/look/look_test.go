@@ -12,16 +12,16 @@ import (
 )
 
 func TestFilters_NoLookAddsNothing(t *testing.T) {
-	assert.Empty(t, look.Filters(0, editfx.Look{}))
-	assert.Empty(t, look.Filters(0, editfx.Look{Tone: editfx.ToneWarm}), "the tone is part of the colour grade")
+	assert.Empty(t, look.Filters(0, editfx.Look{}, ""))
+	assert.Empty(t, look.Filters(0, editfx.Look{Tone: editfx.ToneWarm}, ""), "the tone is part of the colour grade")
 }
 
 func TestFilters_AppliesEachPartAtItsStrength(t *testing.T) {
-	assert.Equal(t, ",eq=contrast=1.0250:saturation=1.0400,vignette=angle=0.1963", look.Filters(0, editfx.Look{Color: 0.5, Vignette: 0.5}))
+	assert.Equal(t, ",eq=contrast=1.0250:saturation=1.0400,vignette=angle=0.1963", look.Filters(0, editfx.Look{Color: 0.5, Vignette: 0.5}, ""))
 	assert.Equal(t, ",eq=contrast=1.0500:saturation=1.0800,format=yuv444p,format=gbrp,curves=r='0/0 0.5/0.4750 1/1':b='0/0 0.5/0.5250 1/1',format=yuv420p",
-		look.Filters(0, editfx.Look{Color: 1, Tone: editfx.ToneCool}))
+		look.Filters(0, editfx.Look{Color: 1, Tone: editfx.ToneCool}, ""))
 	assert.Equal(t, ",format=yuv444p,format=gbrp,split[lka3][lkb3];[lkb3]scale=iw/2:ih/2,colorlevels=rimin=0.60:gimin=0.60:bimin=0.60,gblur=sigma=6,scale=2*iw:2*ih[lkg3];[lka3][lkg3]blend=all_mode=screen:all_opacity=0.1750,format=yuv420p",
-		look.Filters(3, editfx.Look{Glow: 0.5}), "the glow is screened in RGB, under labels of its cut")
+		look.Filters(3, editfx.Look{Glow: 0.5}, ""), "the glow is screened in RGB, under labels of its cut")
 }
 
 // 360 wide is not a multiple of 16, the width at which a direct conversion to RGB lost the right edge.
