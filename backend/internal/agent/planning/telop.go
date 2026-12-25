@@ -49,15 +49,16 @@ func unmarked(s string) string {
 }
 
 // respell gives the telop line of a frame that differs from text only in sentence marks and spacing the spelling of the
-// script, so that it matches the required texts as the script's would. It reports whether there was such a line.
-func respell(shots []domain.ShotStoryboard, text string) bool {
+// script, so that it matches the required texts as the script's would. A line that is one of telops, the telops of the
+// script for the scene, is left as it is. It reports whether there was a line to respell.
+func respell(shots []domain.ShotStoryboard, telops []string, text string) bool {
 	want := unmarked(text)
 	if want == "" { // marks only, like "！？"
 		return false
 	}
 	for i := range shots {
 		lines := strings.Split(shots[i].Telop, "\n")
-		if j := slices.IndexFunc(lines, func(line string) bool { return unmarked(line) == want }); j >= 0 {
+		if j := slices.IndexFunc(lines, func(line string) bool { return unmarked(line) == want && !slices.Contains(telops, line) }); j >= 0 {
 			lines[j] = text
 			shots[i].Telop = strings.Join(lines, "\n")
 			return true
@@ -76,8 +77,9 @@ func placeTelops(script domain.Script, board domain.Storyboard) {
 	}
 	for i, sc := range script.Scenes {
 		shots := board.Shots[i]
-		for _, text := range scriptTelops(sc) {
-			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return strings.Contains(s.Telop, text) }) || respell(shots, text) {
+		telops := scriptTelops(sc)
+		for _, text := range telops {
+			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return strings.Contains(s.Telop, text) }) || respell(shots, telops, text) {
 				continue
 			}
 			at := slices.IndexFunc(shots, func(s domain.ShotStoryboard) bool { return s.Telop == "" })
