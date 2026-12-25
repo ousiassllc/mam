@@ -125,8 +125,7 @@ func TestPipeline_ApprovalRunsDirectorAndStoryboardAndCreatesScenesAndShots(t *t
 	_, _, err := f.svc.Chat.RespondApproval(context.Background(), p.ID, card.ID, service.DecisionApprove, "")
 	require.NoError(t, err)
 	require.EventuallyWithT(t, func(c *assert.CollectT) { assert.Len(c, f.hierarchy(c, p.ID).Scenes, 2) }, 5*time.Second, 10*time.Millisecond)
-	assert.Equal(t, []llm.Agent{llm.AgentProducer, llm.AgentWriter, llm.AgentDirector, llm.AgentStoryboard}, f.llm.Agents(),
-		"Producer → Writer → Director → Storyboard in this order")
+	assert.Equal(t, []llm.Agent{llm.AgentProducer, llm.AgentWriter, llm.AgentDirector, llm.AgentStoryboard}, f.llm.Agents(), "Producer → Writer → Director → Storyboard in this order")
 	f.waitState(t, p.ID, domain.StateVisualDesign)
 
 	view := f.hierarchy(t, p.ID)
@@ -141,8 +140,9 @@ func TestPipeline_ApprovalRunsDirectorAndStoryboardAndCreatesScenesAndShots(t *t
 	require.NotNil(t, view.Shots[0].Storyboard)
 	assert.Equal(t, "ワイド", view.Shots[0].Storyboard.Framing)
 	assert.Equal(t, "寝室", view.Scene.Location, "the Location named by the plan is stored")
-	msgs := f.thread(t, p.ID)
-	assert.Contains(t, lastMessage(t, msgs).Content, "2 Scene / 3 Shot")
+	require.EventuallyWithT(t, func(c *assert.CollectT) { // the plan is stored before its notice is posted
+		assert.Contains(c, lastMessage(c, f.thread(c, p.ID)).Content, "2 Scene / 3 Shot")
+	}, 5*time.Second, 10*time.Millisecond)
 	assert.Empty(t, f.pendingApprovals(t, p.ID))
 }
 
