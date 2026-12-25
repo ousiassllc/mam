@@ -8,7 +8,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/media"
+	"github.com/ousiassllc/mam/backend/internal/media/flare"
 	"github.com/ousiassllc/mam/backend/internal/media/picture"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -126,10 +128,15 @@ func CheckClips(clips []domain.EditClip, shots map[string]repository.ShotRef, la
 	return ""
 }
 
-// MediaCut is what Render takes of clip c, played from the file at path.
-func MediaCut(c domain.EditClip, path string) media.Cut {
+// MediaCut is what Render takes of clip i of tl, played from the file at path.
+func MediaCut(tl domain.EditTimeline, i int, path string) media.Cut {
+	c := tl.Clips[i]
 	return media.Cut{
-		Path: path, Start: c.In, End: c.Out, Transition: c.Transition.Type.XFade(), Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts,
+		Crop: c.Crop, Look: tl.Style.Look, RichText: tl.Style.RichText, EndCard: c.EndCard,
+		CaptionAnimation: textel.Animation(tl.Style.CaptionAnimation),
+		// The light covers both sides of a cut point, and the whole of a highlighted clip.
+		Overlay: flare.Spec{Overlay: tl.Style.Overlay, Head: i > 0, Tail: i < len(tl.Clips)-1, Whole: c.Highlight},
+		Path:    path, Start: c.In, End: c.Out, Transition: c.Transition.Type.XFade(), Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts,
 		// The picture kinds are the domain's Motion types; the zero Motion is none.
 		Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
 	}

@@ -85,6 +85,8 @@ type JudgeInput struct {
 	Timeline domain.EditTimeline
 	// Shots holds the facts of the Shot of each clip, by Shot ID.
 	Shots map[string]ShotFacts
+	// Measures holds what was measured on the Take of each clip, by Shot ID; empty when nothing was measured.
+	Measures map[string]editfx.Measure
 }
 
 // DurationTolerance is how far the length of the cut may be from the Brief Duration.

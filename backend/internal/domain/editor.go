@@ -66,6 +66,11 @@ type EditClip struct {
 	Transition    Transition `json:"transition"`
 	// Motion is the slow camera move of the picture (zero for none).
 	Motion editfx.Motion `json:"motion,omitzero"`
+	// Crop, EndCard (laid out as the closing card) and Highlight (a product showcase the overlay covers) are the layout.
+	Crop      editfx.Crop       `json:"crop,omitzero"`
+	EndCard   bool              `json:"end_card,omitempty"`
+	Highlight bool              `json:"highlight,omitempty"`
+	Manual    editfx.ClipManual `json:"manual,omitzero"`
 }
 
 // Length is the duration of the clip in seconds.
@@ -79,7 +84,8 @@ func (c EditClip) TooShort() bool { return shorterThan(c.Length(), MinClipSecond
 
 // EditTimeline is the sequence of clips of a Rough Cut (edit_timeline_version.timeline).
 type EditTimeline struct {
-	Clips []EditClip `json:"clips"`
+	Clips []EditClip           `json:"clips"`
+	Style editfx.TimelineStyle `json:"style,omitzero"`
 }
 
 // ErrInvalidTimeline marks a timeline the editor must not save.
@@ -100,7 +106,11 @@ func (t EditTimeline) Normalize() (EditTimeline, error) {
 	if len(t.Clips) > MaxClips {
 		return EditTimeline{}, invalidTimeline("クリップは最大 %d 個までです", MaxClips)
 	}
-	out := EditTimeline{Clips: make([]EditClip, len(t.Clips))}
+	style, ok := t.Style.Normalize()
+	if !ok {
+		return EditTimeline{}, invalidTimeline("ルックまたはオーバーレイが正しくありません")
+	}
+	out := EditTimeline{Clips: make([]EditClip, len(t.Clips)), Style: style}
 	for i, c := range t.Clips {
 		if c.ShotID == "" || c.TakeID == "" {
 			return EditTimeline{}, invalidTimeline("クリップ %d に Shot または Take が指定されていません", i+1)
@@ -138,7 +148,11 @@ func (t EditTimeline) Normalize() (EditTimeline, error) {
 		if !ok {
 			return EditTimeline{}, invalidTimeline("クリップ %d の Motion が正しくありません（種類: none / push_in / pull_out / pan_left / pan_right、量: 0 より大きく %.1f 以下、イージング: smooth / linear）", i+1, editfx.MaxMotionAmount)
 		}
-		c.Kind, c.Caption, c.Texts, c.Motion = kind, caption, texts, motion
+		crop, ok := c.Crop.Normalize()
+		if !ok {
+			return EditTimeline{}, invalidTimeline("クリップ %d の Crop が正しくありません", i+1)
+		}
+		c.Kind, c.Caption, c.Texts, c.Motion, c.Crop = kind, caption, texts, motion, crop
 		out.Clips[i] = c
 	}
 	return out, nil

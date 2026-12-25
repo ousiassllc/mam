@@ -170,7 +170,7 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	editor.DefaultMotion(clips, project.ProductionTemplate, func(c domain.EditClip) bool {
 		return slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
 	})
-	tl, err := domain.EditTimeline{Clips: clips}.Normalize()
+	tl, err := domain.EditTimeline{Clips: clips, Style: latest.Timeline.Style}.Normalize()
 	if err != nil {
 		return nil, fmt.Errorf("additional shots do not fit the timeline: %w", err)
 	}

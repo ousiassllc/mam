@@ -32,7 +32,7 @@ func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts, kept m
 // they are made up, the joints left keep their overlap. keepRange(i) keeps the In and Out of clip
 // i, keepTransition(i) the transition into it.
 func cover(tl domain.EditTimeline, short float64, keepRange, keepTransition func(i int) bool) (domain.EditTimeline, []string) {
-	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips)}
+	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips), Style: tl.Style}
 	var notes []string
 	for i := 1; i < len(out.Clips); i++ {
 		overlap := out.OverlapSeconds(i)
@@ -98,7 +98,7 @@ func transitionNote(i int, seconds float64) string {
 
 // asHardCuts is tl with every transition a hard cut: its length is that of its clips.
 func asHardCuts(tl domain.EditTimeline) domain.EditTimeline {
-	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips)}
+	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips), Style: tl.Style}
 	for i := range out.Clips {
 		out.Clips[i].Transition = domain.Transition{Type: editfx.TransitionCut}
 	}

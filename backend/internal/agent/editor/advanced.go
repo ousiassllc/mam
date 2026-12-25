@@ -156,7 +156,7 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 // advance is Advance with the pace judged on paced.
 func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 	p := ProfileFor(in.Template)
-	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips)}
+	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips), Style: in.Timeline.Style}
 	var notes []string
 	for _, c := range paceCuts(paced, p) {
 		clip := &out.Clips[c.index]

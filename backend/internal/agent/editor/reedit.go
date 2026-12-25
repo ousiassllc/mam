@@ -117,10 +117,10 @@ func revised(c domain.EditClip, r revision) domain.EditClip {
 		c = ranged
 		c.Texts = textel.Fit(c.Texts, c.Length())
 	}
-	if t := r.Transition; t != nil && t.Type.Valid() && (t.Type == editfx.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
+	if t := r.Transition; t != nil && !c.Manual.Transition && t.Type.Valid() && (t.Type == editfx.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
 		c.Transition = *t
 	}
-	if r.Caption != nil {
+	if r.Caption != nil && !c.Manual.Texts {
 		c.Caption = captionOf(*r.Caption)
 	}
 	return c
