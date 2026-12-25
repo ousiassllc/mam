@@ -60,12 +60,12 @@ func element(r textel.Required, hasProduct bool) textel.Element {
 	return e
 }
 
-// placeRequired lays the required texts of the Brief over the Rough Cut: the PR mark on every clip, any other text on the
+// PlaceRequired lays the required texts of the Brief over the Rough Cut: the PR mark on every clip, any other text on the
 // clips whose telops write it and on the clip whose storyboard frame asks for it; a text that no telop writes and no
 // clip shows yet goes to the latter, else to the closing clip (the end card). Where in the safe area each goes follows
 // from its role (textel.Normalize). A clip the user fixed is not touched; Final QC reports what is then missing. It
 // changes the clips of tl in place and returns a note for each text placed.
-func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map[string]ShotFacts) []string {
+func PlaceRequired(tl domain.EditTimeline, required []textel.Required, shots map[string]ShotFacts) []string {
 	var open []int
 	for i, c := range tl.Clips {
 		if !shots[c.ShotID].EditingFixed {

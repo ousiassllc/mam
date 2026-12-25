@@ -1,0 +1,74 @@
+package editplace_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/ousiassllc/mam/backend/internal/agent/editor"
+	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
+	"github.com/ousiassllc/mam/backend/internal/domain/stylepreset"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/service/editplace"
+)
+
+var required = []textel.Required{{Role: textel.RolePR, Text: "PR"}, {Role: textel.RolePrice, Text: "1,280円"}}
+
+func twoShots() editor.JudgeInput {
+	shots := []editor.ShotCut{{ShotID: "a", TakeID: "ta", Planned: 3, TakeSeconds: 5}, {ShotID: "b", TakeID: "tb", SceneIndex: 1, Planned: 3, TakeSeconds: 5}}
+	return editor.JudgeInput{
+		Brief: domain.Brief{Duration: "6秒", RequiredTexts: required}, Template: domain.TemplateProductCM, Timeline: editor.RoughCut(shots),
+		Shots: map[string]editor.ShotFacts{"a": {SelectedTakeID: "ta", TakeReady: true}, "b": {SelectedTakeID: "tb", TakeReady: true}},
+	}
+}
+
+func roles(c domain.EditClip) []textel.Role {
+	out := []textel.Role{}
+	for _, e := range c.Texts {
+		out = append(out, e.Role)
+	}
+	return out
+}
+
+func TestFinish_WithoutAPresetAnUneditedPreviousVersionChangesNothing(t *testing.T) {
+	first, _ := editplace.Finish(twoShots(), nil, editplace.Style{})
+
+	again, _ := editplace.Finish(twoShots(), nil, editplace.Style{Previous: first})
+
+	assert.Equal(t, first, again)
+}
+
+func TestFinish_WithoutAPresetWhatTheUserSetByHandStays(t *testing.T) {
+	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{})
+	prev.Style.Look, prev.Style.ManualLook = editfx.Look{Color: 0.5}, true
+	prev.Style.Overlay, prev.Style.ManualOverlay = editfx.Overlay{Kind: editfx.OverlayBokeh, Intensity: 0.4}, true
+	prev.Clips[0].Motion, prev.Clips[0].Manual.Motion = editfx.Motion{}, true
+	prev.Clips[1].EndCard, prev.Clips[1].Manual.Layout = true, true
+
+	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Previous: prev})
+
+	assert.Equal(t, prev.Style, tl.Style)
+	assert.Equal(t, editfx.Motion{}, tl.Clips[0].Motion)
+	assert.True(t, tl.Clips[1].EndCard)
+}
+
+func TestFinish_TheRequiredTextsHandSetTextsLeaveOutAreLaidAgain(t *testing.T) {
+	clean, _ := stylepreset.Named(stylepreset.Clean)
+	for name, preset := range map[string]*stylepreset.Preset{"no preset": nil, "clean": &clean} {
+		t.Run(name, func(t *testing.T) {
+			prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: preset})
+			// The user rewrote the texts of the closing clip; the price and the PR mark are gone from it.
+			prev.Clips[1].Texts = []textel.Element{{Role: textel.RoleBody, Text: "手書き", Position: textel.PositionTop, Align: textel.AlignCenter}}
+			prev.Clips[1].Manual.Texts = true
+
+			tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: preset, Previous: prev})
+
+			require.Len(t, tl.Clips, 2)
+			assert.Equal(t, []textel.Role{textel.RoleBody, textel.RolePR, textel.RolePrice}, roles(tl.Clips[1]))
+			assert.Equal(t, "手書き", tl.Clips[1].Texts[0].Text)
+			assert.Equal(t, preset != nil, tl.Clips[1].EndCard, "editing the texts of the end card keeps it an end card")
+		})
+	}
+}

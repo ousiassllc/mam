@@ -36,7 +36,9 @@ func slideshow() editor.JudgeInput {
 	}
 }
 
-func clipsOf(in editor.JudgeInput) visual.Clips { return visual.Of(in.Timeline, in.Measures, in.Shots) }
+func clipsOf(in editor.JudgeInput) visual.Clips {
+	return visual.Of(in.Timeline, in.Measures, in.Shots, in.Brief.RequiredTexts)
+}
 
 // found are the clip numbers of the findings by the kind of the finding.
 func found(in editor.JudgeInput) map[string][]int {

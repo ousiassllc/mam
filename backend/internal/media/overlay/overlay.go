@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
 )
 
 // Caption layout (F-18 Advanced: Caption). The text is drawn white with a dark box at the bottom
@@ -94,7 +95,7 @@ func drawtext(file, text, whole string) (string, error) {
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		return "", fmt.Errorf("write caption: %w", err)
 	}
-	return fmt.Sprintf(",drawtext=textfile='%s':expansion=none%s", filterPath(file), font), nil
+	return fmt.Sprintf(",drawtext=textfile=%s:expansion=none%s", graphfile.QuotedPath(file), font), nil
 }
 
 // FontOption is the font option of the drawtext filter of text on this system ("" leaves the choice
@@ -145,7 +146,7 @@ func fontOption(goos, windir, text string, exists func(string) bool) (string, er
 		files = unixFonts
 	}
 	if i := slices.IndexFunc(files, exists); i >= 0 {
-		return fmt.Sprintf(":fontfile='%s'", filterPath(files[i])), nil
+		return fmt.Sprintf(":fontfile=%s", graphfile.QuotedPath(files[i])), nil
 	}
 	if goos == "windows" {
 		return "", fmt.Errorf("%w（%s のいずれかが必要です）", ErrNoFont, strings.Join(files, " / "))
@@ -169,14 +170,6 @@ func isCJK(r rune) bool {
 func fileExists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
-}
-
-// filterPath escapes a path for a quoted filter option value.
-func filterPath(p string) string {
-	p = filepath.ToSlash(p)
-	p = strings.ReplaceAll(p, `\`, `\\`)
-	p = strings.ReplaceAll(p, `'`, `'\''`)
-	return strings.ReplaceAll(p, `:`, `\:`)
 }
 
 // layoutCaption is the font size and the wrapped text of a caption on a w x h picture: the size

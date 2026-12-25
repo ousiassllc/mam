@@ -32,6 +32,8 @@ type Cut struct {
 	// Transition is how the cut follows the previous one: "" or "cut" is a hard cut, otherwise
 	// the name of an ffmpeg xfade transition ("fade", "fadeblack", "dissolve").
 	Transition string
+	// Fallback is the xfade used when this ffmpeg lacks Transition ("": fail and say so).
+	Fallback string
 	// Overlap is the length of the transition in seconds. It is shortened to half of the shorter
 	// of the two cuts it joins.
 	Overlap float64
@@ -154,6 +156,9 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	err = graphfile.Run(work, graph, args, append(out, codecArgs...), func(args []string) error {
 		return t.write(ctx, dst, format, seconds, args)
 	})
+	if err != nil && fallBack(clamped, err) {
+		return t.Render(ctx, clamped, opt, dst)
+	}
 	if err != nil {
 		return Info{}, explainTransition(clamped, err)
 	}
@@ -175,11 +180,27 @@ func frameSize(first Info, shape [2]int) (w, h int) {
 // ffmpeg has it: a system ffmpeg older than the downloaded one lacks the newest two.
 func explainTransition(cuts []Cut, err error) error {
 	for i, c := range cuts {
-		if overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+c.Transition+"'") {
+		if lacks(cuts, i, err) {
 			return fmt.Errorf("この ffmpeg には Transition %s がありません（zoomin は ffmpeg 5.0 以上、coverleft は 6.1 以上が必要です）: %w", c.Transition, err)
 		}
 	}
 	return err
+}
+
+// lacks reports whether ffmpeg failed because it does not know the transition into cut i.
+func lacks(cuts []Cut, i int, err error) bool {
+	return overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+cuts[i].Transition+"'")
+}
+
+// fallBack replaces, in place, the transitions ffmpeg does not know by their fallback; false when none has one.
+func fallBack(cuts []Cut, err error) bool {
+	found := false
+	for i := range cuts {
+		if c := &cuts[i]; c.Fallback != "" && lacks(cuts, i, err) {
+			c.Transition, c.Fallback, found = c.Fallback, "", true
+		}
+	}
+	return found
 }
 
 // codecArguments are the encoder arguments of the codec and the container format it goes in.

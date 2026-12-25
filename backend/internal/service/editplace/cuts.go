@@ -131,8 +131,14 @@ func CheckClips(clips []domain.EditClip, shots map[string]repository.ShotRef, la
 // MediaCut is what Render takes of clip i of tl, played from the file at path.
 func MediaCut(tl domain.EditTimeline, i int, path string) media.Cut {
 	c := tl.Clips[i]
+	// The zoom in of a preset slides instead on an ffmpeg older than 5.0; one chosen by hand fails and says so.
+	fallback := ""
+	if c.Transition.Type == editfx.TransitionZoomIn && tl.Style.Preset != "" && !c.Manual.Transition {
+		fallback = editfx.TransitionSlideUp.XFade()
+	}
 	return media.Cut{
-		Crop: c.Crop, Look: tl.Style.Look, RichText: tl.Style.RichText, EndCard: c.EndCard,
+		Fallback: fallback,
+		Crop:     c.Crop, Look: tl.Style.Look, RichText: tl.Style.RichText, EndCard: c.EndCard,
 		CaptionAnimation: textel.Animation(tl.Style.CaptionAnimation),
 		// The light covers both sides of a cut point, and the whole of a highlighted clip.
 		Overlay: flare.Spec{Overlay: tl.Style.Overlay, Head: i > 0, Tail: i < len(tl.Clips)-1, Whole: c.Highlight},
@@ -140,20 +146,4 @@ func MediaCut(tl domain.EditTimeline, i int, path string) media.Cut {
 		// The picture kinds are the domain's Motion types; the zero Motion is none.
 		Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
 	}
-}
-
-// Finish is the Editor Agent's work on a new Rough Cut: Advance, then CoverTransitions, then DefaultMotion on the
-// clips the user did not fix. With a Style Preset its effects replace the default ones (see Style.finish). kept is
-// that of CoverTransitions. The notes say what was done.
-func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.EditTimeline, []string) {
-	if style.Preset != nil {
-		return style.finish(in, kept)
-	}
-	tl, notes := editor.Advance(in)
-	tl, covered := editor.CoverTransitions(tl, in.Shots, kept)
-	notes = append(notes, covered...)
-	if n := editor.DefaultMotion(tl.Clips, in.Template, func(c domain.EditClip) bool { return !in.Shots[c.ShotID].EditingFixed }); n > 0 {
-		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
-	}
-	return tl, notes
 }

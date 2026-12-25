@@ -35,11 +35,13 @@ type Clips struct {
 	Timeline domain.EditTimeline
 	Measures map[string]editfx.Measure
 	Fixed    func(shotID string) bool
+	// Required are the required texts of the Brief.
+	Required []textel.Required
 }
 
 // Of is the Clips of a timeline whose Shots are described by shots.
-func Of[S interface{ Fixed() bool }](tl domain.EditTimeline, measures map[string]editfx.Measure, shots map[string]S) Clips {
-	return Clips{Timeline: tl, Measures: measures, Fixed: func(id string) bool {
+func Of[S interface{ Fixed() bool }](tl domain.EditTimeline, measures map[string]editfx.Measure, shots map[string]S, required []textel.Required) Clips {
+	return Clips{Timeline: tl, Measures: measures, Required: required, Fixed: func(id string) bool {
 		s, ok := shots[id]
 		return ok && s.Fixed()
 	}}
@@ -129,6 +131,13 @@ func Findings(in Clips) []domain.EditorFinding {
 				Action:    fmt.Sprintf("クリップ %d の黒帯を切り抜き、余白はぼかし背景にする", i+1),
 			})
 		}
+		if in.plain(i) {
+			out = append(out, domain.EditorFinding{
+				ClipIndex: i + 1,
+				Issue:     fmt.Sprintf("クリップ %d の価格・CTA・商品名が本文と同じ見た目で、役割による差がありません", i+1),
+				Action:    fmt.Sprintf("クリップ %d のテロップに役割を付ける", i+1),
+			})
+		}
 	}
 	if elements, captions := in.flat(); elements || captions {
 		out = append(out, domain.EditorFinding{
@@ -157,6 +166,10 @@ func Apply(in Clips) (tl domain.EditTimeline, notes []string) {
 		if in.barred(i) {
 			c.Crop = in.bars(i)
 			notes = append(notes, fmt.Sprintf("クリップ %d の黒帯を切り抜き", i+1))
+		}
+		if in.plain(i) {
+			c.Caption, c.Texts = in.dressRoles(i)
+			notes = append(notes, fmt.Sprintf("クリップ %d のテロップに役割を付けた", i+1))
 		}
 		if elements && !in.Fixed(c.ShotID) && !c.Manual.Texts {
 			c.Texts = slices.Clone(c.Texts)

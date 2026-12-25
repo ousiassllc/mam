@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay/rich"
 )
 
@@ -135,13 +136,13 @@ func TestCut_CaptionAnimationInDrawtext(t *testing.T) {
 		dir := t.TempDir()
 		got, err := Cut(dir, 0, Text{Caption: "caption", CaptionAnimation: a}, 1080, 1920, 24, 2)
 		require.NoError(t, err)
-		return strings.ReplaceAll(got, filterPath(dir), "DIR")
+		return strings.ReplaceAll(got, strings.Trim(graphfile.QuotedPath(dir), "'"), "DIR")
 	}
 	plainDir := t.TempDir()
 	plain, err := Filters(plainDir, 0, "caption", nil, 1080, 1920)
 	require.NoError(t, err)
 
-	assert.Equal(t, strings.ReplaceAll(plain, filterPath(plainDir), "DIR"), cut(""))
+	assert.Equal(t, strings.ReplaceAll(plain, strings.Trim(graphfile.QuotedPath(plainDir), "'"), "DIR"), cut(""))
 	assert.True(t, strings.HasSuffix(cut(""), ":y=h-text_h-160"), "no entrance leaves the filter as it was")
 	assert.Contains(t, cut(textel.AnimationFade), ":y=h-text_h-160:alpha='min(1,max(0,(t-0.000)/0.300))'")
 	assert.Contains(t, cut(textel.AnimationSlideUp), ":y='h-text_h-160+30*pow(1-min(1,max(0,(t-0.000)/0.300)),2)':alpha=")

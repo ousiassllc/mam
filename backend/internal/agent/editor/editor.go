@@ -138,7 +138,7 @@ type judgeAnswer struct {
 // Judge returns the verdict and the findings. The verdict is PASS only when nothing was found, and
 // NEED_SHOT when a finding names a Shot that has to be made (there are at most domain.MaxShotNeeds).
 func (j *Judge) Judge(ctx context.Context, in JudgeInput) (domain.EditorVerdict, []domain.EditorFinding, error) {
-	findings := append(append(ruleFindings(in), advancedFindings(in)...), visual.Findings(visual.Of(in.Timeline, in.Measures, in.Shots))...)
+	findings := append(append(ruleFindings(in), advancedFindings(in)...), visual.Findings(visual.Of(in.Timeline, in.Measures, in.Shots, in.Brief.RequiredTexts))...)
 	if j.llm != nil {
 		reviewed, err := j.review(ctx, in)
 		if err != nil {
@@ -220,7 +220,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
-		sb.WriteString(sourceText(c) + visual.Describe(visual.Of(in.Timeline, in.Measures, in.Shots), i))
+		sb.WriteString(sourceText(c) + visual.Describe(visual.Of(in.Timeline, in.Measures, in.Shots, in.Brief.RequiredTexts), i))
 		if c.Motion.Type != "" {
 			fmt.Fprintf(&sb, " / Motion: %s", c.Motion.Type)
 		}

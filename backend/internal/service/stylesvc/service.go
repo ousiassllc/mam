@@ -77,7 +77,7 @@ func (s *Service) Set(ctx context.Context, projectID string, setting stylepreset
 // Recut is what a Rough Cut of the trunk or of the Branch takes from the setting.
 func (s *Service) Recut(ctx context.Context, projectID, branchID string) (editplace.Style, error) {
 	v, err := s.Get(ctx, projectID)
-	if err != nil || v.Preset == nil {
+	if err != nil {
 		return editplace.Style{}, err
 	}
 	prev, err := s.editors.LatestEditTimeline(ctx, projectID, branchID)

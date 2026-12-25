@@ -141,7 +141,7 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 //
 // Whatever the template, a clip whose Shot has a telop in the script gets it as its caption.
 //
-// Whatever the template, the required texts of the Brief are then laid over the cut (placeRequired).
+// Whatever the template, the required texts of the Brief are then laid over the cut (PlaceRequired).
 //
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
 // Judge asks the Director for it (see Judge).
@@ -193,7 +193,7 @@ func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 		}
 	}
 	caption(false)
-	notes = append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	notes = append(notes, PlaceRequired(out, in.Brief.RequiredTexts, in.Shots)...)
 	caption(true)
 	return out, notes
 }

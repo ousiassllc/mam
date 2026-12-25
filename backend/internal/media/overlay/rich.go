@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay/rich"
 )
 
@@ -132,7 +133,7 @@ func richFilters(dir string, i int, t Text, w, h int, fps, seconds float64, font
 			if err := os.WriteFile(file, data.Bytes(), 0o600); err != nil {
 				return "", fmt.Errorf("draw text: %w", err)
 			}
-			source := fmt.Sprintf("movie='%s',format=rgba", filterPath(file))
+			source := fmt.Sprintf("movie=%s,format=rgba", graphfile.QuotedPath(file))
 			if m.done != "" {
 				// A fade needs a frame for every frame of the cut.
 				source += fmt.Sprintf(",loop=loop=%d:size=1,settb=AVTB,setpts=N/(%.6f*TB),fade=t=in:st=%.3f:d=%.3f:alpha=1",

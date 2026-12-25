@@ -1,4 +1,4 @@
-package media_test
+package overlay_test
 
 import (
 	"context"

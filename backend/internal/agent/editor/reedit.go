@@ -43,7 +43,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		if err := j.revise(ctx, in, tl, findings); err != nil {
 			return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w", err)
 		}
-		placeRequired(tl, in.Brief.RequiredTexts, in.Shots)
+		PlaceRequired(tl, in.Brief.RequiredTexts, in.Shots)
 	}
 	if want, ok := briefSeconds(in); ok {
 		planned := 0.0
@@ -60,7 +60,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		}
 		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}
-	tl, fixes := visual.Apply(visual.Of(tl, in.Measures, in.Shots))
+	tl, fixes := visual.Apply(visual.Of(tl, in.Measures, in.Shots, in.Brief.RequiredTexts))
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)
 	}
