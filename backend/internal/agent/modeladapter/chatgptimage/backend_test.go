@@ -154,7 +154,7 @@ func TestGenerateImage_CallsTheCodexResponsesEndpointWithTheImageTool(t *testing
 	assert.Equal(t, "1536x1024", tool["size"])
 	parts := c.body["input"].([]any)[0].(map[string]any)["content"].([]any)
 	require.Len(t, parts, 2)
-	assert.Equal(t, "a red fox", parts[0].(map[string]any)["text"])
+	assert.Equal(t, "a red fox\n\nCanvas: the whole image must have a 16:9 aspect ratio, landscape (wider than tall).", parts[0].(map[string]any)["text"])
 	assert.Equal(t, "input_image", parts[1].(map[string]any)["type"], "reference images are input_image")
 	assert.Equal(t, "data:image/jpeg;base64,CQk=", parts[1].(map[string]any)["image_url"])
 }
