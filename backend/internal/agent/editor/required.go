@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
@@ -19,22 +20,24 @@ func telopOf(f ShotFacts) string {
 	return text
 }
 
-// isRequired reports whether the telop is one of the required texts as it stands.
-func isRequired(telop string, required []textel.Required) bool {
-	return slices.ContainsFunc(required, func(r textel.Required) bool { return textel.Covers(r, telop) })
-}
-
-// asksFor reports whether one of the telops of the Shot is the required text r.
+// asksFor reports whether one of the telops of the Shot writes the required text r in full.
 func asksFor(f ShotFacts, r textel.Required) bool {
-	return slices.ContainsFunc(strings.Split(telopOf(f), "\n"), func(line string) bool { return textel.Covers(r, line) })
+	return slices.ContainsFunc(strings.Split(telopOf(f), "\n"), func(line string) bool { return textel.Shown(r, line, nil) })
 }
 
-// captionTelops are the telops of the Shot that no required text shows, as one caption.
-func captionTelops(f ShotFacts, required []textel.Required) string {
+// captionTelops are what the telops of the Shot write beyond the elements of its clip, as one caption.
+func captionTelops(f ShotFacts, elements []textel.Element) string {
 	var rest []string
 	for line := range strings.SplitSeq(telopOf(f), "\n") {
-		if line = strings.TrimSpace(line); line != "" && !isRequired(line, required) {
-			rest = append(rest, line)
+		if slices.ContainsFunc(elements, func(e textel.Element) bool { return textel.Covers(textel.Required{Text: e.Text}, line) }) {
+			continue
+		}
+		for _, e := range elements {
+			line = textel.Without(line, e.Text)
+		}
+		// Punctuation left around a text taken out is no telop of its own.
+		if strings.ContainsFunc(line, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+			rest = append(rest, strings.TrimSpace(line))
 		}
 	}
 	return strings.Join(rest, " ")
@@ -56,9 +59,10 @@ func element(r textel.Required, hasProduct bool) textel.Element {
 }
 
 // placeRequired lays the required texts of the Brief over the Rough Cut: the PR mark on every clip, any other text on the
-// clip whose storyboard frame asks for it, else on the closing clip (the end card). Where in the safe area each goes
-// follows from its role (textel.Normalize). A clip the user fixed is not touched; Final QC reports what is then missing.
-// It changes the clips of tl in place and returns a note for each text placed.
+// clips whose telops write it, else on the clip whose storyboard frame asks for it, else on the closing clip (the end
+// card). Where in the safe area each goes follows from its role (textel.Normalize). A clip the user fixed is not
+// touched; Final QC reports what is then missing. It changes the clips of tl in place and returns a note for each text
+// placed.
 func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map[string]ShotFacts) []string {
 	var open []int
 	for i, c := range tl.Clips {
@@ -94,19 +98,26 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 			}
 			continue
 		}
-		if slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return textel.Shown(r, c.Caption, c.Texts) }) {
+		shown := func(i int) {
+			if add(i, r) {
+				notes = append(notes, fmt.Sprintf("クリップ %d に%s「%s」を表示", i+1, r.Label(), strings.TrimSpace(r.Text)))
+			}
+		}
+		asked := false
+		for _, i := range open {
+			if asksFor(shots[tl.Clips[i].ShotID], r) {
+				asked = true
+				shown(i)
+			}
+		}
+		if asked || slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return textel.Shown(r, c.Caption, c.Texts) }) {
 			continue
 		}
 		at := open[len(open)-1]
-		if i := slices.IndexFunc(open, func(i int) bool {
-			f := shots[tl.Clips[i].ShotID]
-			return slices.Contains(f.Texts, r) || asksFor(f, r)
-		}); i >= 0 {
+		if i := slices.IndexFunc(open, func(i int) bool { return slices.Contains(shots[tl.Clips[i].ShotID].Texts, r) }); i >= 0 {
 			at = open[i]
 		}
-		if add(at, r) {
-			notes = append(notes, fmt.Sprintf("クリップ %d に%s「%s」を表示", at+1, r.Label(), strings.TrimSpace(r.Text)))
-		}
+		shown(at)
 	}
 	return notes
 }

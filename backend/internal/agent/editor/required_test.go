@@ -98,6 +98,34 @@ func TestAdvance_MatchesEachTelopOfAShotWithTheRequiredTexts(t *testing.T) {
 	assert.Equal(t, map[string]textel.Position{"1,280円（税込）／7枚入り": textel.PositionTop, "商品詳細はこちら": textel.PositionTop}, placed)
 }
 
+// A telop with more than the required text (a mark, or two texts in one) is still laid as elements at the top, not as a
+// caption over the product; a part of a required text placed elsewhere is not lost; narration reading the call to action
+// does not take its element away.
+func TestAdvance_LaysTheRequiredTextsWrittenInsideALongerTelop(t *testing.T) {
+	price := textel.Required{Role: textel.RolePrice, Text: "1,280円（税込）／7枚入り"}
+	cta := textel.Required{Role: textel.RoleCTA, Text: "商品詳細はこちら"}
+	in := input(domain.TemplateSNSShort, "", clip("a", 3), clip("b", 3), clip("c", 3))
+	in.Brief.RequiredTexts = []textel.Required{price, cta}
+	in.Shots = map[string]editor.ShotFacts{
+		"a": {Telop: "1,280円（税込）"},
+		"b": {Telop: "商品詳細はこちら！", Dialogue: "ナレーション: 商品詳細はこちら"},
+		"c": {Telop: "1,280円（税込）／7枚入り 商品詳細はこちら"},
+	}
+
+	got, _ := editor.Advance(in)
+
+	assert.Equal(t, "1,280円（税込）", got.Clips[0].Caption)
+	assert.Empty(t, got.Clips[0].Texts)
+	assert.Equal(t, "商品詳細はこちら", got.Clips[1].Caption, "the subtitle of the narration")
+	require.Len(t, got.Clips[1].Texts, 1)
+	assert.Equal(t, "商品詳細はこちら", got.Clips[1].Texts[0].Text)
+	assert.Empty(t, got.Clips[2].Caption)
+	require.Len(t, got.Clips[2].Texts, 2)
+	for _, e := range got.Clips[2].Texts {
+		assert.Equal(t, textel.PositionTop, e.Position, e.Text)
+	}
+}
+
 // A pace cut of an edited timeline must not leave a text element starting after the clip ends: Normalize would refuse the re-edit.
 func TestAdvance_MovesTheTextsOfACutClipInsideIt(t *testing.T) {
 	long := clip("a", 8)

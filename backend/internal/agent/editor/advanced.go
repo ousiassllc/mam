@@ -164,21 +164,29 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 			notes = append(notes, fmt.Sprintf("最後のクリップを %.1f 秒から %.1f 秒に延長（CTA Timing）", was, c.Length()))
 		}
 	}
-	for i := range out.Clips {
-		c := &out.Clips[i]
-		if in.Shots[c.ShotID].EditingFixed || c.Caption != "" {
-			continue
-		}
-		// The telops of the script are written whatever the template; a required text is left to placeRequired.
-		if text := captionTelops(in.Shots[c.ShotID], in.Brief.RequiredTexts); text != "" {
-			c.Caption = captionOf(text)
-			notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
-		} else if text := spoken(in.Shots[c.ShotID]); p.Captions && text != "" {
-			c.Caption = captionOf(text)
-			notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
+	// The spoken lines of the clips without a telop come first: a required text they write is not laid again. Those of the
+	// clips with a telop wait until the required texts are placed, so that what an element shows is not written twice.
+	caption := func(telop bool) {
+		for i := range out.Clips {
+			c := &out.Clips[i]
+			f := in.Shots[c.ShotID]
+			if f.EditingFixed || c.Caption != "" || telop != (telopOf(f) != "") {
+				continue
+			}
+			// The telops of the script are written whatever the template.
+			if text := captionTelops(f, c.Texts); text != "" {
+				c.Caption = captionOf(text)
+				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
+			} else if text := spoken(f); p.Captions && text != "" {
+				c.Caption = captionOf(text)
+				notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
+			}
 		}
 	}
-	return out, append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	caption(false)
+	notes = append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	caption(true)
+	return out, notes
 }
 
 // canExtend tells whether the clip can run longer: its Take goes on after its Out (a Take of an

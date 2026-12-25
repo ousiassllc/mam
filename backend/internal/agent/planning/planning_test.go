@@ -294,7 +294,7 @@ func TestStoryboarder_PutsEveryTelopOfTheScriptOnAFrame(t *testing.T) {
 	f := &fakeLLM{answers: []string{`{"scenes":[{"shots":[{"description":"a"},{"description":"b"}]},{"shots":[{"description":"c","telop":"ふわり軽い"}]}]}`}}
 	script := domain.Script{Scenes: []domain.ScriptScene{
 		{Title: "夜", Description: "テロップ「眠れない夜に」が出る。字幕なしで「おやすみ」とつぶやく"},
-		{Title: "朝", Description: "起きる", Dialogue: []string{"テロップ: ふわり軽い", "テロップ：朝まで快眠"}},
+		{Title: "朝", Description: "テロップが「ふわり軽い」と出る", Dialogue: []string{"テロップ: ふわり軽い", "テロップ：朝まで快眠"}},
 	}}
 	plan := domain.ScenePlan{Scenes: []domain.PlannedScene{{Shots: make([]domain.PlannedShot, 2)}, {Shots: make([]domain.PlannedShot, 1)}}}
 
