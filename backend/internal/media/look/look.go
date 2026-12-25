@@ -33,7 +33,9 @@ var matrices = map[string]string{"bt709": "bt709", "smpte170m": "smpte170m", "bt
 func rgb(colorSpace string) (in, out string) {
 	matrix, ok := matrices[colorSpace]
 	if !ok {
-		return ",format=yuv444p,format=gbrp", ",format=yuv420p"
+		// No tag to put back, and ffmpeg 8 and 9 must not keep the one of the RGB pass: a picture laid over it would be
+		// written as RGB, which VP9 refuses.
+		return ",format=yuv444p,format=gbrp", ",format=yuv420p,setparams=colorspace=unknown"
 	}
 	return ",format=yuv444p,scale=in_color_matrix=" + matrix + ",format=gbrp",
 		",scale=out_color_matrix=" + matrix + ",format=yuv420p,setparams=colorspace=" + colorSpace
