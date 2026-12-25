@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,37 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
+
+// telopOf is the telop of the Shot: the one of its storyboard frame, else its dialogue line when that is one.
+func telopOf(f ShotFacts) string {
+	if f.Telop != "" {
+		return f.Telop
+	}
+	text, _ := textel.ParseTelop(f.Dialogue)
+	return text
+}
+
+// isRequired reports whether the telop is one of the required texts as it stands.
+func isRequired(telop string, required []textel.Required) bool {
+	return slices.ContainsFunc(required, func(r textel.Required) bool {
+		return strings.Join(strings.Fields(r.Text), "") == strings.Join(strings.Fields(telop), "")
+	})
+}
+
+// element is the text element the Editor Agent lays over a clip for r. The PR mark goes to the top left, clear of a
+// logo in the middle. The product package sits in the lower middle of the picture, where the bottom band of the safe
+// area of a tall video is: the price, the call to action, the product name and the texts of a clip that shows the
+// product go to the top instead.
+func element(r textel.Required, hasProduct bool) textel.Element {
+	e := textel.Element{Role: r.Role, Text: r.Text}
+	switch {
+	case r.Role == textel.RolePR:
+		e.Align = textel.AlignLeft
+	case r.Role != textel.RoleBody || hasProduct:
+		e.Position = textel.PositionTop
+	}
+	return e
+}
 
 // placeRequired lays the required texts of the Brief over the Rough Cut: the PR mark on every clip, any other text on the
 // clip whose storyboard frame asks for it, else on the closing clip (the end card). Where in the safe area each goes
@@ -29,9 +61,14 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 		if textel.Shown(r, c.Caption, c.Texts) || len(c.Texts) >= textel.MaxElements {
 			return false
 		}
-		c.Texts = append(slices.Clip(c.Texts), textel.Element{Role: r.Role, Text: r.Text})
+		c.Texts = append(slices.Clip(c.Texts), element(r, shots[c.ShotID].HasProduct))
 		return true
 	}
+	// The PR mark first: elements of one position are stacked in their order, and it takes the corner.
+	required = slices.Clone(required)
+	slices.SortStableFunc(required, func(a, b textel.Required) int {
+		return cmp.Compare(btoi(b.Role == textel.RolePR), btoi(a.Role == textel.RolePR))
+	})
 	for _, r := range required {
 		if r.Role == textel.RolePR {
 			placed := false
@@ -47,7 +84,10 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 			continue
 		}
 		at := open[len(open)-1]
-		if i := slices.IndexFunc(open, func(i int) bool { return slices.Contains(shots[tl.Clips[i].ShotID].Texts, r) }); i >= 0 {
+		if i := slices.IndexFunc(open, func(i int) bool {
+			f := shots[tl.Clips[i].ShotID]
+			return slices.Contains(f.Texts, r) || isRequired(telopOf(f), []textel.Required{r})
+		}); i >= 0 {
 			at = open[i]
 		}
 		if add(at, r) {
@@ -66,8 +106,15 @@ func MarkInserted(clips []domain.EditClip, reqs []domain.ReshootRequest, require
 		}
 		for _, r := range required {
 			if r.Role == textel.RolePR && !textel.Shown(r, c.Caption, c.Texts) && len(c.Texts) < textel.MaxElements {
-				clips[i].Texts = append(slices.Clip(clips[i].Texts), textel.Element{Role: r.Role, Text: r.Text})
+				clips[i].Texts = append(slices.Clip(clips[i].Texts), element(r, false))
 			}
 		}
 	}
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

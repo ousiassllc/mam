@@ -100,6 +100,9 @@ type ExportInput struct {
 	AspectRatio string
 	Resolution  string
 	Codec       string
+	// onlyReady makes the export a no-op unless the Project is READY, so that the automatic export
+	// does not repeat one made meanwhile.
+	onlyReady bool
 }
 
 // Export writes the finished video to the assets directory (POST /projects/:id/export) with the
@@ -118,6 +121,9 @@ func (s *EditorService) Export(ctx context.Context, projectID string, in ExportI
 	project, err := s.getProject(ctx, projectID)
 	if err != nil {
 		return EditorView{}, err
+	}
+	if in.onlyReady && project.State != domain.StateReady {
+		return EditorView{}, nil
 	}
 	if !project.State.CanExport() {
 		return EditorView{}, conflict("書き出せるのは Final QC に合格した後（READY）です（現在: %s）", project.State)

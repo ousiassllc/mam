@@ -96,14 +96,14 @@ type cut struct {
 }
 
 // paceCuts finds the clips longer than the Profile allows (Pace, Retention, Hook: the opening clip
-// has the shorter Hook limit). Cutting never takes the whole below the Brief Duration minus its
-// tolerance: a template cannot ask for a pace the Brief's length rules out, so cuts are spent from
-// the start until that slack is used up. The Editor Agent applies the cuts; the Editor Judge
-// reports what is left of them.
+// has the shorter Hook limit). Cutting never takes the whole below the Brief Duration: a template
+// cannot ask for a pace the Brief's length rules out, so cuts are spent from the start until the
+// excess over that length is used up. The Editor Agent applies the cuts; the Editor Judge reports
+// what is left of them.
 func paceCuts(in JudgeInput, p Profile) []cut {
 	slack := math.Inf(1)
 	if want, ok := briefSeconds(in); ok {
-		slack = in.Timeline.Duration() - want*(1-DurationTolerance)
+		slack = in.Timeline.Duration() - want
 	}
 	var out []cut
 	for i, c := range in.Timeline.Clips {
@@ -138,6 +138,8 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 //     cannot get the full length).
 //   - Caption: a clip whose Shot speaks gets the spoken line as its caption.
 //
+// Whatever the template, a clip whose Shot has a telop in the script gets it as its caption.
+//
 // Whatever the template, the required texts of the Brief are then laid over the cut (placeRequired).
 //
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
@@ -160,16 +162,20 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 			notes = append(notes, fmt.Sprintf("最後のクリップを %.1f 秒から %.1f 秒に延長（CTA Timing）", was, c.Length()))
 		}
 	}
-	if p.Captions {
-		for i := range out.Clips {
-			c := &out.Clips[i]
-			if in.Shots[c.ShotID].EditingFixed {
-				continue
-			}
-			if text := spoken(in.Shots[c.ShotID]); c.Caption == "" && text != "" {
+	for i := range out.Clips {
+		c := &out.Clips[i]
+		if in.Shots[c.ShotID].EditingFixed || c.Caption != "" {
+			continue
+		}
+		// The telop of the script is written whatever the template; a required text is left to placeRequired.
+		if text := telopOf(in.Shots[c.ShotID]); text != "" {
+			if !isRequired(text, in.Brief.RequiredTexts) {
 				c.Caption = captionOf(text)
-				notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
+				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
 			}
+		} else if text := spoken(in.Shots[c.ShotID]); p.Captions && text != "" {
+			c.Caption = captionOf(text)
+			notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
 		}
 	}
 	return out, append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)

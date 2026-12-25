@@ -121,3 +121,20 @@ func TestFit_MovesAnElementOfAShortenedClipToItsStart(t *testing.T) {
 	assert.Equal(t, []textel.Element{{Text: "a", Start: 0.5}, {Text: "b"}}, got)
 	assert.Equal(t, 2.0, in[1].Start, "the input is left as it is")
 }
+
+// Regression test of Issue #1324: a price broke into a line starting with "／".
+func TestWrap_KeepsTheJapaneseLineBreakingRules(t *testing.T) {
+	for _, tc := range []struct {
+		text  string
+		width int
+		want  string
+	}{
+		{"1,280円（税込）／7枚入り", 11, "1,280円（税込）／\n7枚入り"},
+		{"1,280円（税込）／7枚入り", 10, "1,280円\n（税込）／7枚入り"},
+		{"ぐっすり眠れる。朝も軽い", 7, "ぐっすり眠れ\nる。朝も軽い"},
+		{"あいうえお「かき」", 6, "あいうえお\n「かき」"},
+		{"ただいま価格1280円", 8, "ただいま価格\n1280円"},
+	} {
+		assert.Equal(t, tc.want, textel.Wrap(tc.text, tc.width), "%s / %d", tc.text, tc.width)
+	}
+}

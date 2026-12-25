@@ -11,9 +11,9 @@
 - **フロー**:
   1. ユーザーがチャットで作りたい動画を伝える。発言から Creative Brief（Content Type / Objective / Subject / Target / Duration / Aspect Ratio / Mood / テーマ・制約 / Assets / References）をルールベース（キーワード・正規表現。LLM による抽出は未実装）で抜き出し、述べられた項目は聞き直さない。決まっていない項目には、目的（TikTok・YouTube Shorts・Instagram Reels）から決めた Aspect Ratio と Duration を仮の推奨値として置き、値の出どころ（`user` / `inferred_from_request` / `recommended`）を区別して持つ。確認は 1 枚の「この内容でよいですか？」にまとめ（質問するのは Subject を決められないときと、Subject の食い違いだけ）、FULL AUTO では確認せずに進める。後の否定・一般的な発言（「ただの投稿動画」）や明示でない発言は決めた値を上書きしない。この確認は生成の承認ではない（`spec/spec.md` §4.2。Subject を除き「AIに任せる」を選べる。Subject が空・薄いまま無関係な題材の脚本を作らないため、Subject は答えるまで脚本を作らず質問で止まる。Additional Instruction に題材があればそれを使う。#1108・#1114）。添付した画像・動画は Assets/References として取り込む
   2. Confirmation Level（FULL AUTO / KEY CHECK / CUSTOM CHECK）を選択する
-  3. Producer → Writer → Director → Storyboard → Art Director → Prompt Planner → Video Generation → AI Video Judge → (Repair/Retake) → AI Editor → Audio Production → Final QC の順に進む。自動実行されるのは Scene/Shot 計画（Storyboard）までで、その直後に、AUTO を選んでいること自体を生成を始める同意として、承認カードを出さずに Art Director 以降（Reference Pack・Keyframe・Video Generation）を本線で自動進行する（Reference Pack → Shot 生成。起動した Shot では Judge → Repair → AI Pick が連鎖する）。始めるときに、生成する内容（Shot 数・Reference Pack を作る Shot・使うモデル・おおよその本数）と費用の見積（出せないときは「不明」。不明でも止めない）・予算上限・止め方をチャットに 1 件お知らせする（待たない）。予算上限は AUTO でも効き、超える起動は Escalation で止まる。DIRECTOR / MANUAL では自動で始めず、従来どおり Shot 単位でユーザーが起動する。全 Shot に Selected Take が揃うと Rough Cut の作成と Editor Judge が自動で始まり、確認ポイントの承認カードの回答後（または確認不要の設定）に Audio Production と Final QC が続く。Editor Judge の Re-edit 判定と Final QC の FAIL はユーザーの対応を待って止まる（Editor Judge が `need_shot` のときは、AUTO では追加 Shot の要求が自動で始まり、Retry Policy の範囲で繰り返して上限で Escalation に止まる。MANUAL ではユーザーが要求する）。Export は Final QC を PASS した（READY の）動画へのユーザーの操作で行う
-  4. 設定した確認ポイント（脚本・Rough Cut・Final）が、承認カードとしてチャットに提示される（生成の開始は確認しない。#1115）。ユーザーはボタンまたは返信で承認/差し戻しを行う
-- **事後条件**: Final QC を PASS した動画が Export 可能な状態になる
+  3. Producer → Writer → Director → Storyboard → Art Director → Prompt Planner → Video Generation → AI Video Judge → (Repair/Retake) → AI Editor → Audio Production → Final QC の順に進む。自動実行されるのは Scene/Shot 計画（Storyboard）までで、その直後に、AUTO を選んでいること自体を生成を始める同意として、承認カードを出さずに Art Director 以降（Reference Pack・Keyframe・Video Generation）を本線で自動進行する（Reference Pack → Shot 生成。起動した Shot では Judge → Repair → AI Pick が連鎖する）。始めるときに、生成する内容（Shot 数・Reference Pack を作る Shot・使うモデル・おおよその本数）と費用の見積（出せないときは「不明」。不明でも止めない）・予算上限・止め方をチャットに 1 件お知らせする（待たない）。予算上限は AUTO でも効き、超える起動は Escalation で止まる。DIRECTOR / MANUAL では自動で始めず、従来どおり Shot 単位でユーザーが起動する。全 Shot に Selected Take が揃うと Rough Cut の作成と Editor Judge が自動で始まり、確認ポイントの承認カードの回答後（または確認不要の設定）に Audio Production と Final QC が続く。Editor Judge の Re-edit 判定では、Editor Agent が指摘に合わせて自動で再編集して判定し直し（2 回まで）、直せないか上限に達したら EDITING のまま、その旨をチャットに出して止まる。Final QC の FAIL はユーザーの対応を待って止まる（Editor Judge が `need_shot` のときは、AUTO では追加 Shot の要求が自動で始まり、Retry Policy の範囲で繰り返して上限で Escalation に止まる。MANUAL ではユーザーが要求する）。Export は Final QC を PASS した（READY の）動画へのユーザーの操作で行う
+  4. 設定した確認ポイント（脚本・Rough Cut・Final）が、承認カードとしてチャットに提示される（生成の開始は確認しない。#1115）。ユーザーはボタンまたは返信で承認/差し戻しを行う。Final の承認カードを承認すると、Brief の既定の書き出し条件で書き出しが自動で始まる（#1323）
+- **事後条件**: Final QC を PASS した動画が Export 可能な状態になる（Final を承認した場合は書き出し済みになる）
 
 ### UC-2: DIRECTOR MODE で特定 Shot の演技/カメラを修正する
 
@@ -215,7 +215,7 @@ Scene/Shot 配下に複数 Branch をツリー表示し、Branch の切替（ツ
 | Shot Selection | Rough Cut は各 Shot の採用 Take（Selected Take）を Scene 順・Shot 順に並べて作る。編集では Shot の並べ替えと除外ができる（Shot の追加は M3） |
 | Cut Point | 各クリップの Take 内の開始点・終了点（In / Out）。Rough Cut の初期値は Take の先頭から Shot の計画尺まで |
 | Timing | クリップの長さ（Out − In）。最短 0.5 秒 |
-| Transition | クリップの前に置く切り替え（`cut` / `fade` / `fade_black` / `dissolve`）と長さ。Rough Cut の初期値は Scene 内が `cut`、Scene の切れ目が `fade`（0.25 秒） |
+| Transition | クリップの前に置く切り替え（`cut` / `fade` / `fade_black` / `dissolve`）と長さ。Rough Cut の初期値は Scene 内が `cut`、Scene の切れ目が `fade`（0.25 秒）。フェードの重なりで尺が短くならないように、素材の残りがあるクリップ（後ろから）を延ばし、足りない分の切り替えは `cut` にする |
 
 **M3（Advanced）に残す項目**: Pace の自動調整、Reaction Shot / Insert Shot、Product Exposure、Narrative Clarity、Hook / Retention / CTA Timing の最適化、Caption。Editor Judge の判定は PASS / Re-edit のみで、素材不足（NEED_SHOT）の差し戻しは F-19（M3）で扱う。
 
@@ -235,10 +235,10 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 
 | 項目 | 見るテンプレート | 内容 | 直し方 |
 |------|-----------------|------|--------|
-| Pace / Retention | SNS / SHORT VIDEO（Tempo・Retention）、DRAMA（Editing Rhythm） | 1 クリップの長さの上限（SNS 4 秒、DRAMA 6 秒） | 編集（Rough Cut 作成時に自動で短縮。Brief の Duration の許容範囲を下回らない） |
+| Pace / Retention | SNS / SHORT VIDEO（Tempo・Retention）、DRAMA（Editing Rhythm） | 1 クリップの長さの上限（SNS 4 秒、DRAMA 6 秒） | 編集（Rough Cut 作成時に自動で短縮。Brief の Duration を下回らない） |
 | Hook | PRODUCT / CM（Hook）、SNS（Opening Hook） | 冒頭クリップを 3 秒以内で切り替える | 編集 |
 | CTA Timing | PRODUCT / CM、SNS（CTA） | 最後のクリップを 1.5 秒以上見せる | 編集（Take の長さの範囲で延長） |
-| Caption | SNS（Caption） | セリフのある Shot に字幕を入れる。タイムラインで編集でき、書き出し・プレビューに焼き込む。字幕とは別に、PR 表記・商品名・価格・CTA・本文のテキスト要素を安全領域内の上・中・下に複数置ける（揃え・改行・表示時間を指定）。Windows では Windows の日本語フォント（メイリオ / 游ゴシック / MS ゴシック）で描き、どれも無ければ書き出しをエラーにする | 編集 |
+| Caption | SNS（Caption） | セリフのある Shot に字幕を入れる。脚本が画面に出すと指定したテロップ（`テロップ: 文言`・`テロップ「文言」`）は、Production Template によらず該当 Shot の字幕にする。改行は禁則（行頭の「／」「。」「、」閉じ括弧など、行末の開き括弧を避ける）に従い、語や数値の途中を避けて折り返す。タイムラインで編集でき、書き出し・プレビューに焼き込む。字幕とは別に、PR 表記・商品名・価格・CTA・本文のテキスト要素を安全領域内の上・中・下に複数置ける（揃え・改行・表示時間を指定）。Windows では Windows の日本語フォント（メイリオ / 游ゴシック / MS ゴシック）で描き、どれも無ければ書き出しをエラーにする | 編集 |
 | Product Exposure | PRODUCT / CM | 商品が映る時間が全体の 25% 以上 | 素材不足（商品のインサートショットを追加） |
 | Reaction Shot / Insert Shot | DRAMA（Dialogue・Acting・Emotion） | セリフのクリップが 3 つ続いたらリアクションを挟む | 素材不足（リアクションショットを追加） |
 | Narrative Clarity | すべて | LLM による Editor Judge の講評（Shot の並びと物語の流れ） | 編集 または 素材不足 |
@@ -255,7 +255,7 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 
 - **指定**: Brief の「必須テキスト」（1 行に `役割: 文言`、8 件まで、各 60 文字まで。役割は `PR表記`・`商品名`・`価格`・`CTA`・`テロップ`）。チャットの発言に同じ形の行があれば読み取る（テロップは追加、ほかの役割は新しい文言に置き換える）。商品パッケージに元から印刷されている文字は対象外で、支給写真・Product 参照のとおりに再現する。
 - **生成側**: Storyboard は文字を絵の説明に書かず、どの Shot で見せるかだけを `texts` に持つ（文言は Brief のものに限る）。Prompt Planner と Art Director は、回答に混ざった引用の日本語と必須の文言（必須の免責表記を含む）を取り除いてから英語の検査をする。すべての画像・動画の生成プロンプトに「文字を描かない（商品に印刷された文字は除く）」を付け、動画と Keyframe には「上下の端に被写体の要点を置かない」も付ける。
-- **編集側**: Rough Cut が、PR 表記を全クリップ、ほかは Storyboard が指定した Shot のクリップ（指定が無ければ最後のクリップ）の安全領域に重ねる。Editing が MANUAL / LOCK のクリップは変えない。
+- **編集側**: Rough Cut が、PR 表記を全クリップ、ほかは Storyboard が指定した Shot のクリップ（指定が無ければ最後のクリップ）の安全領域に重ねる。PR 表記は左上、価格・CTA・商品名（と商品が映るクリップのテロップ）は、下側の商品パッケージを避けて上に置く。Editing が MANUAL / LOCK のクリップは変えない。
 - **Final QC**: 必須の文言が画面（字幕・テキスト要素）に無い（PR 表記は欠けるクリップがある）、テキスト要素が安全領域に収まらない、のいずれかは FAIL（EDITING へ戻す）。Brand の禁止表現・必須の免責表記は、字幕とテキスト要素も対象にする。改行のある文字は、改行を空白にした形と詰めた形の両方で照合する。
 
 ### 3.8 M3 の Audio Director（F-20）の範囲
@@ -337,3 +337,5 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | 1.64 | 2026-12-24 | Caption にテキスト要素（位置・揃え・表示時間・役割・複数・改行）と Windows のフォントを追記 | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
 | 1.65 | 2026-12-25 | §3.7 に必須テキスト要素（指定・生成側の制約・Rough Cut の自動配置・Final QC）を追加 | Issue #1310 |
 | 1.66 | 2026-12-25 | §3.7: 改行のある画面の文字の Brand 照合と、使えない代替モデルを最長尺・入れ替えに数えないことを追記 | Issue #1310・#1313 のレビュー指摘 |
+| 1.67 | 2026-12-25 | UC-1: Final の承認後の自動書き出し、Repair の Escalation の「最も良い Take をそのまま採用する」の自動実行を追記 | Issue #1323 |
+| 1.68 | 2026-12-25 | フェードで尺が短くならないこと、AUTO の Re-edit の自動再編集（2 回まで）、脚本のテロップの反映、禁則の折り返し、必須テキストの配置を追記 | Issue #1323・#1324 |

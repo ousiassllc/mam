@@ -155,3 +155,22 @@ func TestEditorClose_AnAnswerAfterCloseStartsNothing(t *testing.T) {
 }
 
 func (noKeySpeech) CheckKey() error { return audiodirector.ErrNoAPIKey }
+
+// Regression test of Issue #1323: an AUTO Project stopped in EDITING on a Re-edit verdict.
+func TestAdvanceAuto_AReEditIsAppliedAndJudgedAgain(t *testing.T) {
+	f := autoFixture(t)
+	answers := []string{
+		`{"verdict":"re_edit","findings":[{"clip_index":1,"issue":"長い","action":"短くする"}]}`,
+		`{"clips":[{"clip_index":1,"out_point":3}]}`,
+		`{"verdict":"pass","findings":[]}`,
+	}
+	f.llm.editorHold = func(context.Context) error {
+		f.llm.editor, answers = answers[0], answers[1:]
+		return nil
+	}
+
+	f.selectTakeOf(t, f.shotID)
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) { assert.Equal(c, 1, f.countNotices(c)) }, 15*time.Second, 10*time.Millisecond)
+	assert.Equal(t, domain.StateAudio, f.state(t), "re-edited, passed, and on to the audio")
+}

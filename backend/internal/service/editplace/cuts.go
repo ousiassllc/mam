@@ -1,0 +1,84 @@
+package editplace
+
+import (
+	"context"
+	"slices"
+
+	"github.com/ousiassllc/mam/backend/internal/agent/editor"
+	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/repository"
+)
+
+// Selected reads the Selected Take of a Shot and the length of its file; ok is false when the Shot has none or its file
+// is gone.
+type Selected func(ctx context.Context, sh domain.Shot) (takeID string, seconds float64, ok bool)
+
+// StoryCuts are the cuts of the story Shots (the ones no Reshoot round added) in story order, each with its Selected
+// Take. missing names the Shots without a usable one; scene is the place of the Scene of each Shot in the story.
+func StoryCuts(ctx context.Context, order []repository.ShotRef, labels map[string]string, scene map[string]int, reshoots []domain.ReshootRequest, selected Selected) (cuts []editor.ShotCut, missing []string) {
+	additional := make(map[string]bool, len(reshoots))
+	for _, r := range reshoots {
+		additional[r.ShotID] = true
+	}
+	for _, r := range order {
+		if additional[r.Shot.ID] {
+			continue
+		}
+		takeID, seconds, ok := selected(ctx, r.Shot)
+		if !ok {
+			missing = append(missing, labels[r.Shot.ID])
+			continue
+		}
+		cuts = append(cuts, editor.ShotCut{ShotID: r.Shot.ID, TakeID: takeID, SceneIndex: scene[r.Shot.ID], Planned: r.Shot.Duration, TakeSeconds: seconds})
+	}
+	return cuts, missing
+}
+
+// PlaceReshoots puts the additional Shots the Reshoot Loop already applied into the cut, each after the Shot it
+// follows. One without a usable Take now is left out.
+func PlaceReshoots(ctx context.Context, cuts []editor.ShotCut, shots map[string]repository.ShotRef, reshoots []domain.ReshootRequest, selected Selected) []editor.ShotCut {
+	placed := map[string]bool{}
+	for _, r := range reshoots {
+		ref, known := shots[r.ShotID]
+		if !known || r.Status != domain.ReshootApplied {
+			continue
+		}
+		takeID, seconds, ok := selected(ctx, ref.Shot)
+		if !ok {
+			continue
+		}
+		at := Insertion(len(cuts), func(i int) string { return cuts[i].ShotID }, r.AfterShotID, placed)
+		c := editor.ShotCut{ShotID: r.ShotID, TakeID: takeID, Planned: r.DurationSeconds, TakeSeconds: seconds, Kind: r.Kind}
+		if at > 0 {
+			c.SceneIndex = cuts[at-1].SceneIndex
+		}
+		cuts = slices.Insert(cuts, at, c)
+		placed[r.ShotID] = true
+	}
+	return cuts
+}
+
+// InsertRound puts the clips of the round into a copy of clips, each after the Shot it follows. A Shot a Rough Cut made
+// since already has is skipped. take gives the Take of reqs[i] and the length of its file (0: unknown).
+func InsertRound(clips []domain.EditClip, reqs []domain.ReshootRequest, take func(i int) (takeID string, seconds float64)) []domain.EditClip {
+	clips = slices.Clone(clips)
+	placed := map[string]bool{}
+	for i, r := range reqs {
+		if slices.ContainsFunc(clips, func(c domain.EditClip) bool { return c.ShotID == r.ShotID }) {
+			continue
+		}
+		takeID, seconds := take(i)
+		out := r.DurationSeconds
+		if seconds > 0 {
+			out = min(out, seconds)
+		}
+		clip := domain.EditClip{
+			ShotID: r.ShotID, TakeID: takeID, Kind: r.Kind, SourceSeconds: seconds, Out: out,
+			Transition: domain.Transition{Type: domain.TransitionCut},
+		}
+		at := Insertion(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
+		clips = slices.Insert(clips, at, clip)
+		placed[r.ShotID] = true
+	}
+	return clips
+}

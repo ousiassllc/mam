@@ -43,7 +43,7 @@ func (s *EditorService) shotFacts(ctx context.Context, idx shotIndex, tl domain.
 		}
 		f := editor.ShotFacts{Label: idx.labels[c.ShotID], Objective: r.Shot.Objective, SelectedTakeID: r.Shot.SelectedTakeID, EditingFixed: fixed[c.ShotID]}
 		if sb, ok := r.Shot.Storyboard(); ok {
-			f.Dialogue, f.Texts = sb.Dialogue, sb.Texts
+			f.Dialogue, f.Telop, f.Texts = sb.Dialogue, sb.Telop, sb.Texts
 		}
 		if spec, ok := r.Shot.CanonicalSpec(); ok {
 			f.HasProduct = spec.Product != nil

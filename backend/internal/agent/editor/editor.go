@@ -52,6 +52,12 @@ func RoughCut(shots []ShotCut) domain.EditTimeline {
 		}
 		tl.Clips = append(tl.Clips, c)
 	}
+	// A fade overlaps two clips: the cut is made up to the length of the clips, so that it does not end short.
+	planned := 0.0
+	for _, c := range tl.Clips {
+		planned += c.Length()
+	}
+	fill(tl, planned, nil)
 	return tl
 }
 
@@ -66,6 +72,8 @@ type ShotFacts struct {
 	TakeReady bool
 	// Dialogue is the line the Shot speaks ("speaker: text"; "" for a silent Shot).
 	Dialogue string
+	// Telop is the text the script puts on the screen over the Shot ("" for none).
+	Telop string
 	// Texts are the required texts the storyboard frame of the Shot shows.
 	Texts []textel.Required
 	// HasProduct is true when the product is in the Shot (its Canonical Shot Spec names one).

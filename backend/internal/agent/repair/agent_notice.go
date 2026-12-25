@@ -19,7 +19,7 @@ func (a *Agent) escalate(ctx context.Context, shot repository.ShotRef, takeID st
 		shot.Label(), verdict.Reason(), textutil.ShortID(takeID), Summarize(res))
 	options := []string{
 		"設定で上限を引き上げてから、もう一度 Repair を実行する",
-		"最も良い Take をそのまま採用する",
+		domain.OptionAdoptBestTake,
 		"Shot の指示を手動で修正して生成し直す",
 	}
 	if err := a.Chat.RaiseEscalation(context.WithoutCancel(ctx), shot.ProjectID, text, options, shot.Shot.ID); err != nil {

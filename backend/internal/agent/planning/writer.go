@@ -40,7 +40,7 @@ const writerSystem = systemPrefix + `あなたは Writer Agent です。コン�
       "time": "時間帯（無ければ空）",
       "objective": "このシーンの狙い",
       "description": "シーンで起きること（映像で見える内容）",
-      "dialogue": ["話者: セリフ", "ナレーション: 文"]
+      "dialogue": ["話者: セリフ", "ナレーション: 文", "テロップ: 画面に出す文字（読み上げない）"]
     }
   ]
 }

@@ -134,12 +134,14 @@ func newWiring(deps Deps) *wiring {
 	chat := &ChatService{c}
 	generations := &GenerationService{core: c, Canceller: gencancel.Canceller{Queue: deps.Jobs}, shots: r.gens, progress: broker.New[generation.Progress]()}
 	judges := &JudgeService{core: c, judges: r.judges, generations: generations, frames: deps.Frames}
+	takes := &TakeService{core: c, takes: r.takes, shots: r.gens, generations: generations, chatSvc: chat, tools: deps.Media}
+	c.adoptAIPick = takes.AdoptAIPick
 	return &wiring{
 		deps: deps, logger: logger, r: r, c: c, chat: chat,
 		generations: generations,
 		judges:      judges,
 		repairs:     &RepairService{core: c, repairs: r.repairs, judges: r.judges, generations: generations},
-		takes:       &TakeService{core: c, takes: r.takes, shots: r.gens, generations: generations, chatSvc: chat, tools: deps.Media},
+		takes:       takes,
 		worlds:      &WorldService{core: c, world: r.world, versions: r.versions},
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
@@ -83,11 +82,14 @@ func (s *EditorService) RoughCut(ctx context.Context, projectID, branchID string
 	if err != nil {
 		return EditorView{}, err
 	}
-	cuts, err := storyCuts(ctx, idx, reshoots, sources)
-	if err != nil {
-		return EditorView{}, err
+	cuts, missing := editplace.StoryCuts(ctx, idx.order, idx.labels, idx.scene, reshoots, sources.selectedCut)
+	switch {
+	case len(missing) > 0:
+		return EditorView{}, invalid("", "Selected Take（ファイルのある採用 Take）がない Shot があります: %s", strings.Join(missing, "、"))
+	case len(cuts) == 0:
+		return EditorView{}, invalid("", "Shot がまだありません。Scene / Shot を作成してから Rough Cut を作ってください")
 	}
-	cuts = placeReshoots(ctx, cuts, idx, reshoots, sources)
+	cuts = editplace.PlaceReshoots(ctx, cuts, idx.byID, reshoots, sources.selectedCut)
 	tl, notes, err := s.editRoughCut(ctx, project, idx, branchID, cuts)
 	if err != nil {
 		return EditorView{}, err
@@ -108,62 +110,6 @@ func (s *EditorService) RoughCut(ctx context.Context, projectID, branchID string
 	return s.View(ctx, projectID, branchID)
 }
 
-// storyCuts are the cuts of the story Shots (the ones no Reshoot round added), each with its
-// Selected Take. A Shot without a Selected Take that has a file refuses the Rough Cut.
-func storyCuts(ctx context.Context, idx shotIndex, reshoots []domain.ReshootRequest, sources *takeSources) ([]editor.ShotCut, error) {
-	additional := make(map[string]bool, len(reshoots))
-	for _, r := range reshoots {
-		additional[r.ShotID] = true
-	}
-	var story []repository.ShotRef
-	for _, r := range idx.order {
-		if !additional[r.Shot.ID] {
-			story = append(story, r)
-		}
-	}
-	if len(story) == 0 {
-		return nil, invalid("", "Shot がまだありません。Scene / Shot を作成してから Rough Cut を作ってください")
-	}
-	cuts := make([]editor.ShotCut, 0, len(story))
-	var missing []string
-	for _, r := range story {
-		src, ok := sources.selected(ctx, r.Shot)
-		if !ok {
-			missing = append(missing, idx.labels[r.Shot.ID])
-			continue
-		}
-		cuts = append(cuts, editor.ShotCut{ShotID: r.Shot.ID, TakeID: src.takeID, SceneIndex: idx.scene[r.Shot.ID], Planned: r.Shot.Duration, TakeSeconds: src.seconds})
-	}
-	if len(missing) > 0 {
-		return nil, invalid("", "Selected Take（ファイルのある採用 Take）がない Shot があります: %s", strings.Join(missing, "、"))
-	}
-	return cuts, nil
-}
-
-// placeReshoots puts the additional Shots the Reshoot Loop already applied into the cut, each after
-// the Shot it follows. One without a usable Take now is left out.
-func placeReshoots(ctx context.Context, cuts []editor.ShotCut, idx shotIndex, reshoots []domain.ReshootRequest, sources *takeSources) []editor.ShotCut {
-	placed := map[string]bool{}
-	for _, r := range reshoots {
-		ref, known := idx.byID[r.ShotID]
-		if !known || r.Status != domain.ReshootApplied {
-			continue
-		}
-		src, ok := sources.selected(ctx, ref.Shot)
-		if !ok {
-			continue
-		}
-		at := editplace.Insertion(len(cuts), func(i int) string { return cuts[i].ShotID }, r.AfterShotID, placed)
-		c := editor.ShotCut{ShotID: r.ShotID, TakeID: src.takeID, Planned: r.DurationSeconds, TakeSeconds: src.seconds, Kind: r.Kind}
-		if at > 0 {
-			c.SceneIndex = cuts[at-1].SceneIndex
-		}
-		cuts = slices.Insert(cuts, at, c)
-		placed[r.ShotID] = true
-	}
-	return cuts
-}
-
 // editRoughCut turns the cuts into the Edit Timeline: it keeps the clips of the Shots the user cut
 // by hand and lets the Editor Agent edit what the Production Template ranks. The notes say what it did.
 func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project, idx shotIndex, branchID string, cuts []editor.ShotCut) (domain.EditTimeline, []string, error) {
@@ -174,15 +120,11 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if tl, err = s.keepFixedClips(ctx, idx, project.ID, branchID, tl); err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	brief, _, err := s.briefOptions(ctx, project.ID)
+	in, err := s.judgeInput(ctx, project, branchID, tl)
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	facts, err := s.shotFacts(ctx, idx, tl)
-	if err != nil {
-		return domain.EditTimeline{}, nil, err
-	}
-	tl, notes := editor.Advance(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts})
+	tl, notes := editor.Advance(in)
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}

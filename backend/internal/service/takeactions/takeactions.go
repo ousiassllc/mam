@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/agent/takeaction"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/textutil"
 )
 
 // Marks are the answers for one Shot.
@@ -125,4 +127,24 @@ func (r Marker) Mark(ctx context.Context, projectID string, shots []Shot) error 
 		}
 	}
 	return nil
+}
+
+// ErrNoAIPick is AdoptAIPick on a Shot with neither an AI Pick nor a Selected Take. Its text is for the user.
+var ErrNoAIPick = errors.New("この Shot には AI Pick の Take がないため、自動では採用できません。Take 比較から使う Take を選んでください")
+
+// AdoptAIPick makes the AI Pick among the Takes of a Shot the Selected Take through selectTake and returns what to tell
+// the user; a Shot whose Take is already the one asked for is left as it is.
+func AdoptAIPick(takes []domain.TakeInfo, selectTake func(takeID string) error) (string, error) {
+	pick := slices.IndexFunc(takes, func(t domain.TakeInfo) bool { return t.Status == domain.TakeAIPick })
+	used := slices.IndexFunc(takes, func(t domain.TakeInfo) bool { return t.Adopted })
+	if used >= 0 && (pick < 0 || pick == used) {
+		return fmt.Sprintf("この Shot は Take %s を採用済みです。", textutil.ShortID(takes[used].ID)), nil
+	}
+	if pick < 0 {
+		return "", ErrNoAIPick
+	}
+	if err := selectTake(takes[pick].ID); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("AI Pick の Take %s を採用しました。", textutil.ShortID(takes[pick].ID)), nil
 }

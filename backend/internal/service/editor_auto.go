@@ -16,9 +16,10 @@ const autoStages = 3
 // AdvanceAuto carries an AUTO Project through the editing half of the pipeline: once every Shot of
 // the trunk has its Selected Take it makes the Rough Cut and runs the Editor Judge; a Project in
 // AUDIO (the Editor Judge passed, or the Rough Cut card was approved) gets its audio and then Final
-// QC (spec/requirements/functional.md UC-1). The chain ends at READY, where the export is the
-// user's action, and it stops at whatever needs a person: an Approval card, an Editor Judge
-// verdict of Re-edit, a Final QC FAIL or a stage that cannot run. A stage never repeats for the
+// QC (spec/requirements/functional.md UC-1). A READY Project whose Final Approval card was approved
+// is exported; without that approval the export is the user's action. The chain stops at whatever
+// needs a person: an Approval card, a Re-edit verdict
+// that the re-edits (autoedit) cannot clear, a Final QC FAIL or a stage that cannot run. A stage never repeats for the
 // same input: one that failed is neither retried nor announced again until the user does something
 // (RetryAuto: an answered card) or the input changes (a saved timeline, another Selected Take), so
 // a job of another Project cannot make it run, and spend, again.
@@ -79,6 +80,8 @@ func (s *EditorService) autoStep(ctx context.Context, projectID string) (bool, e
 	switch project.State {
 	case domain.StateAudio:
 		progressed, err = s.autoAudioOrQC(ctx, projectID)
+	case domain.StateReady:
+		progressed, err = s.autoExport(ctx, projectID)
 	default:
 		progressed, err = s.autoRoughCut(ctx, projectID)
 	}
@@ -94,7 +97,8 @@ func (s *EditorService) autoStep(ctx context.Context, projectID string) (bool, e
 }
 
 // autoInput identifies what the stage of the Project works on, "" when there is no stage: the
-// Selected Takes before the Rough Cut, the latest Edit and Audio Timelines after it.
+// Selected Takes before the Rough Cut, the latest Edit and Audio Timelines after it, the approved
+// Final card at READY.
 func (s *EditorService) autoInput(ctx context.Context, project domain.Project) (string, error) {
 	switch project.State {
 	case domain.StateVisualDesign, domain.StateGenerating, domain.StateJudging, domain.StateRepairing:
@@ -119,6 +123,8 @@ func (s *EditorService) autoInput(ctx context.Context, project domain.Project) (
 			return "", err
 		}
 		return input, nil
+	case domain.StateReady:
+		return s.approvedExport(ctx, project.ID)
 	}
 	return "", nil
 }
@@ -152,7 +158,7 @@ func (s *EditorService) autoRoughCut(ctx context.Context, projectID string) (boo
 	if err != nil {
 		return false, notFound(err)
 	}
-	if _, err := s.JudgeTimeline(ctx, ver.ID); err != nil {
+	if err := s.judgeAuto(ctx, projectID, ver.ID); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -186,6 +192,32 @@ func (s *EditorService) autoAudioOrQC(ctx context.Context, projectID string) (bo
 		return false, err
 	}
 	if _, err := s.FinalQC(ctx, projectID, ""); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// approvedExport identifies the export the user approved: the Final Approval card of the latest
+// Final QC result, "" when there is none or it was not approved.
+func (s *EditorService) approvedExport(ctx context.Context, projectID string) (string, error) {
+	qc, err := s.editors.LatestFinalQC(ctx, projectID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	card, err := s.chat.LatestApprovalCard(ctx, projectID, domain.CheckpointFinal.RefType(), qc.ID)
+	if err != nil || card == nil || card.ApprovalStatus != domain.ApprovalApproved {
+		return "", err
+	}
+	return "export:" + card.ID, nil
+}
+
+// autoExport writes the video the user approved, with the Brief's export options (Export, the path
+// of the export_video tool).
+func (s *EditorService) autoExport(ctx context.Context, projectID string) (bool, error) {
+	if _, err := s.Export(ctx, projectID, ExportInput{onlyReady: true}); err != nil {
 		return false, err
 	}
 	return true, nil

@@ -48,5 +48,43 @@ func TestMarkInserted_OnlyTheAddedClipsGetThePRMark(t *testing.T) {
 	editor.MarkInserted(clips, []domain.ReshootRequest{{ShotID: "new"}}, []textel.Required{{Role: textel.RolePR, Text: "PR"}, {Role: textel.RolePrice, Text: "1,980円"}})
 
 	assert.Empty(t, clips[0].Texts)
-	assert.Equal(t, []textel.Element{{Role: textel.RolePR, Text: "PR"}}, clips[1].Texts)
+	assert.Equal(t, []textel.Element{{Role: textel.RolePR, Text: "PR", Align: textel.AlignLeft}}, clips[1].Texts)
+}
+
+// Regression test of Issue #1324: the PR mark lay over the logo at the top centre, the price and the
+// call to action over the product package at the bottom.
+func TestAdvance_KeepsTheRequiredTextsOffTheLogoAndTheProduct(t *testing.T) {
+	in := editor.JudgeInput{
+		Brief: domain.Brief{RequiredTexts: []textel.Required{
+			{Role: textel.RolePrice, Text: "1,280円（税込）／7枚入り"}, {Role: textel.RoleCTA, Text: "商品詳細はこちら"}, {Role: textel.RolePR, Text: "PR"},
+		}},
+		Timeline: domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "a", Out: 5}}},
+		Shots:    map[string]editor.ShotFacts{"a": {HasProduct: true}},
+	}
+
+	tl, _ := editor.Advance(in)
+
+	require.Len(t, tl.Clips[0].Texts, 3)
+	assert.Equal(t, textel.Element{Role: textel.RolePR, Text: "PR", Align: textel.AlignLeft}, tl.Clips[0].Texts[0], "the corner of the first row")
+	assert.Equal(t, textel.PositionTop, tl.Clips[0].Texts[1].Position)
+	assert.Equal(t, textel.PositionTop, tl.Clips[0].Texts[2].Position)
+}
+
+// Regression test of Issue #1324: the telops of the script were missing under PRODUCT / CM, which does not rank Caption.
+func TestAdvance_WritesTheTelopOfEveryShotWhateverTheTemplate(t *testing.T) {
+	in := editor.JudgeInput{
+		Brief:    domain.Brief{RequiredTexts: []textel.Required{{Role: textel.RoleBody, Text: "朝まで快眠"}}},
+		Template: domain.TemplateProductCM,
+		Timeline: domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "a", Out: 2}, {ShotID: "b", Out: 2}, {ShotID: "c", Out: 2}}},
+		Shots: map[string]editor.ShotFacts{
+			"a": {Telop: "眠れない夜に"}, "b": {Dialogue: "テロップ: ふわり軽い"}, "c": {Telop: "朝まで快眠"},
+		},
+	}
+
+	tl, _ := editor.Advance(in)
+
+	assert.Equal(t, "眠れない夜に", tl.Clips[0].Caption)
+	assert.Equal(t, "ふわり軽い", tl.Clips[1].Caption)
+	assert.Empty(t, tl.Clips[2].Caption, "a required text is written once, as a text element")
+	require.Len(t, tl.Clips[2].Texts, 1)
 }

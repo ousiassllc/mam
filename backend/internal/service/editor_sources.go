@@ -96,5 +96,11 @@ func (ts *takeSources) selected(ctx context.Context, sh domain.Shot) (cutSource,
 	return ts.take(ctx, sh.SelectedTakeID)
 }
 
+// selectedCut is selected as editplace asks for it.
+func (ts *takeSources) selectedCut(ctx context.Context, sh domain.Shot) (string, float64, bool) {
+	src, ok := ts.selected(ctx, sh)
+	return src.takeID, src.seconds, ok
+}
+
 // shotOf is the Shot the Take belongs to ("" for an unknown Take).
 func (ts *takeSources) shotOf(takeID string) string { return ts.takes[takeID].ShotID }
