@@ -47,13 +47,14 @@ type KeyState struct {
 
 // Endpoint is a registered endpoint.
 type Endpoint struct {
-	Name           string   `json:"name"`
-	Kind           string   `json:"kind" jsonschema:"comfyui or openai-compat"`
-	BaseURL        string   `json:"base_url"`
-	MaxConcurrency int      `json:"max_concurrency" jsonschema:"同時実行数（既定を反映した値）"`
-	TimeoutSeconds int      `json:"timeout_seconds" jsonschema:"タイムアウト秒（既定を反映した値）。ComfyUI は進みが止まってから打ち切るまで、互換は 1 回の呼び出し全体"`
-	APIKey         KeyState `json:"api_key"`
-	Models         []string `json:"models" jsonschema:"この接続先のモデルの識別子（<kind>:<endpoint>/<name>）"`
+	Name                string   `json:"name"`
+	Kind                string   `json:"kind" jsonschema:"comfyui or openai-compat"`
+	BaseURL             string   `json:"base_url"`
+	MaxConcurrency      int      `json:"max_concurrency" jsonschema:"同時実行数（既定を反映した値）"`
+	TimeoutSeconds      int      `json:"timeout_seconds" jsonschema:"タイムアウト秒（既定を反映した値）。ComfyUI は進みが止まってから打ち切るまで、互換は 1 回の呼び出し全体"`
+	UnresponsiveSeconds int      `json:"unresponsive_seconds,omitempty" jsonschema:"ComfyUI が何も応答しないまま打ち切るまでの秒数（既定を反映した値。comfyui のみ）"`
+	APIKey              KeyState `json:"api_key"`
+	Models              []string `json:"models" jsonschema:"この接続先のモデルの識別子（<kind>:<endpoint>/<name>）"`
 }
 
 // ListEndpointsOutput is every endpoint.
@@ -80,7 +81,7 @@ func (h handlers) listEndpoints(_ context.Context, _ Input) (ListEndpointsOutput
 
 func endpointOf(e localmodels.EndpointView, models []localmodels.ModelView) Endpoint {
 	out := Endpoint{
-		Name: e.Name, Kind: string(e.Kind), BaseURL: e.BaseURL, MaxConcurrency: e.MaxConcurrency, TimeoutSeconds: e.TimeoutSeconds,
+		Name: e.Name, Kind: string(e.Kind), BaseURL: e.BaseURL, MaxConcurrency: e.MaxConcurrency, TimeoutSeconds: e.TimeoutSeconds, UnresponsiveSeconds: e.UnresponsiveSeconds,
 		APIKey: KeyState{Configured: e.Key.Configured, LastChars: e.Key.LastChars, Unavailable: e.Key.Unavailable}, Models: []string{},
 	}
 	for _, m := range models {
@@ -120,12 +121,13 @@ func (h handlers) getEndpoint(_ context.Context, in EndpointName) (Endpoint, err
 
 // CreateEndpointInput is an endpoint to register.
 type CreateEndpointInput struct {
-	Name           string `json:"name" jsonschema:"英小文字・数字・. _ - の 1〜63 文字。識別子の一部になり、後から変えられない"`
-	Kind           string `json:"kind" jsonschema:"comfyui（画像・動画）または openai-compat（画像のみ）。後から変えられない"`
-	BaseURL        string `json:"base_url" jsonschema:"例: http://127.0.0.1:8188、http://192.168.0.10:1234、http://100.101.102.103:8188。リンクローカルは不可"`
-	MaxConcurrency int    `json:"max_concurrency,omitempty" jsonschema:"同時実行数。省略で 1"`
-	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"タイムアウト秒（ComfyUI は進みが止まってから打ち切るまで、互換は 1 回の呼び出し全体）。省略で ComfyUI 10800・互換 900"`
-	APIKey         string `json:"api_key,omitempty" jsonschema:"任意の API キー。応答には含まれない"`
+	Name                string `json:"name" jsonschema:"英小文字・数字・. _ - の 1〜63 文字。識別子の一部になり、後から変えられない"`
+	Kind                string `json:"kind" jsonschema:"comfyui（画像・動画）または openai-compat（画像のみ）。後から変えられない"`
+	BaseURL             string `json:"base_url" jsonschema:"例: http://127.0.0.1:8188、http://192.168.0.10:1234、http://100.101.102.103:8188。リンクローカルは不可"`
+	MaxConcurrency      int    `json:"max_concurrency,omitempty" jsonschema:"同時実行数。省略で 1"`
+	TimeoutSeconds      int    `json:"timeout_seconds,omitempty" jsonschema:"タイムアウト秒（ComfyUI は進みが止まってから打ち切るまで、互換は 1 回の呼び出し全体）。省略で ComfyUI 10800・互換 900"`
+	UnresponsiveSeconds int    `json:"unresponsive_seconds,omitempty" jsonschema:"ComfyUI が何も応答しないまま打ち切るまでの秒数（進みが止まった timeout_seconds とは別）。省略で 300"`
+	APIKey              string `json:"api_key,omitempty" jsonschema:"任意の API キー。応答には含まれない"`
 }
 
 func (h handlers) createEndpoint(ctx context.Context, in CreateEndpointInput) (Endpoint, error) {
@@ -135,6 +137,7 @@ func (h handlers) createEndpoint(ctx context.Context, in CreateEndpointInput) (E
 	}
 	err = svc.CreateEndpoint(ctx, localmodels.EndpointInput{
 		Name: in.Name, Kind: localcfg.Kind(in.Kind), BaseURL: in.BaseURL, MaxConcurrency: in.MaxConcurrency, TimeoutSeconds: in.TimeoutSeconds,
+		UnresponsiveSeconds: in.UnresponsiveSeconds,
 	})
 	if err != nil {
 		return Endpoint{}, mapError(err)
@@ -154,10 +157,11 @@ func (h handlers) createEndpoint(ctx context.Context, in CreateEndpointInput) (E
 
 // UpdateEndpointInput is the new address, concurrency and timeout of an endpoint.
 type UpdateEndpointInput struct {
-	Name           string `json:"name" jsonschema:"変える接続先の名前（名前と kind は変えられない）"`
-	BaseURL        string `json:"base_url"`
-	MaxConcurrency int    `json:"max_concurrency,omitempty" jsonschema:"省略で 1"`
-	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"タイムアウト秒（ComfyUI は進みが止まってから）。省略で ComfyUI 10800・互換 900"`
+	Name                string `json:"name" jsonschema:"変える接続先の名前（名前と kind は変えられない）"`
+	BaseURL             string `json:"base_url"`
+	MaxConcurrency      int    `json:"max_concurrency,omitempty" jsonschema:"省略で 1"`
+	TimeoutSeconds      int    `json:"timeout_seconds,omitempty" jsonschema:"タイムアウト秒（ComfyUI は進みが止まってから）。省略で ComfyUI 10800・互換 900"`
+	UnresponsiveSeconds int    `json:"unresponsive_seconds,omitempty" jsonschema:"ComfyUI が何も応答しないまま打ち切るまでの秒数（進みが止まった timeout_seconds とは別）。省略で 300"`
 }
 
 func (h handlers) updateEndpoint(ctx context.Context, in UpdateEndpointInput) (Endpoint, error) {
@@ -165,7 +169,9 @@ func (h handlers) updateEndpoint(ctx context.Context, in UpdateEndpointInput) (E
 	if err != nil {
 		return Endpoint{}, err
 	}
-	err = svc.UpdateEndpoint(ctx, in.Name, localmodels.EndpointInput{BaseURL: in.BaseURL, MaxConcurrency: in.MaxConcurrency, TimeoutSeconds: in.TimeoutSeconds})
+	err = svc.UpdateEndpoint(ctx, in.Name, localmodels.EndpointInput{
+		BaseURL: in.BaseURL, MaxConcurrency: in.MaxConcurrency, TimeoutSeconds: in.TimeoutSeconds, UnresponsiveSeconds: in.UnresponsiveSeconds,
+	})
 	if err != nil {
 		return Endpoint{}, mapError(err)
 	}

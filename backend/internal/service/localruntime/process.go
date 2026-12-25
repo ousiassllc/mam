@@ -36,12 +36,26 @@ func (s *Service) CheckStart(ctx context.Context, id string) error {
 	return nil
 }
 
+// The values of View.StartedBy: what started the server that runs.
+const (
+	StartedByUser      = "manual"    // the screen or an MCP tool asked for it
+	StartedByAutoStart = "autostart" // mam started it when it started (auto_start)
+	StartedOnDemand    = "on_demand" // the lazy start: the first call that needed it (an LLM call, a voice, ...)
+)
+
 // Start starts the runtime's server (a no-op when it runs) and waits until it answers; the refusals are those of CheckStart.
 func (s *Service) Start(ctx context.Context, id string) (proc.Status, error) {
+	return s.start(ctx, id, StartedByUser)
+}
+
+func (s *Service) start(ctx context.Context, id, by string) (proc.Status, error) {
 	if err := s.CheckStart(ctx, id); err != nil {
 		return proc.Status{}, err
 	}
 	inst, _ := s.instance(id)
+	if state := inst.proc.Status().State; state != proc.StateRunning && state != proc.StateStarting {
+		inst.startedBy.Store(&by) // a start that joins one in progress does not take it over
+	}
 	st, err := inst.proc.Start(ctx)
 	if err != nil {
 		return st, err
@@ -76,7 +90,7 @@ func (s *Service) Prepare(ctx context.Context, id string) error {
 	if inst.proc.Status().State == proc.StateRunning {
 		return nil
 	}
-	_, err = s.Start(ctx, id)
+	_, err = s.start(ctx, id, StartedOnDemand)
 	return err
 }
 
@@ -147,7 +161,7 @@ func (s *Service) OnStartup(ctx context.Context) {
 			continue
 		}
 		go bgwork.RunSafely(s.Logger, "start the local runtime", func() {
-			if _, err := s.Start(context.WithoutCancel(ctx), inst.rt.ID); err != nil {
+			if _, err := s.start(context.WithoutCancel(ctx), inst.rt.ID, StartedByAutoStart); err != nil {
 				s.Logger.Warn("start the local runtime failed", "runtime", inst.rt.ID, "err", err)
 			}
 		})

@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,7 +24,7 @@ import (
 // ErrShotBusy means the Shot is already being generated (409, no double execution).
 var ErrShotBusy = errors.New("generation: the shot is already being generated")
 
-// ErrGenerationTimeLimit means a Take took longer than the Max generation time of the Quality/Cost Policy.
+// ErrGenerationTimeLimit means a Take reached the ceiling (Max generation time) of the Quality/Cost Policy.
 var ErrGenerationTimeLimit = errors.New("generation: the generation time limit was exceeded")
 
 // Stage is what a Shot is doing, as shown by the progress notifications (WebSocket /ws/shots/:id).
@@ -167,17 +168,14 @@ type payload struct {
 
 // progressText is the content of the progress card of a job.
 func progressText(a Action, shot domain.Shot, models string) string {
-	return progressLine(a, shot) + "\n" + models
-}
-
-func progressLine(a Action, shot domain.Shot) string {
+	format := "Shot %d を生成しています（Shot Spec の作成 → 動画生成）"
 	switch a {
 	case ActionReferencePack:
-		return fmt.Sprintf("Shot %d の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています", shot.OrderIndex+1)
+		format = "Shot %d の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています"
 	case ActionCandidates:
-		return fmt.Sprintf("Shot %d の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）", shot.OrderIndex+1)
+		format = "Shot %d の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）"
 	}
-	return fmt.Sprintf("Shot %d を生成しています（Shot Spec の作成 → 動画生成）", shot.OrderIndex+1)
+	return fmt.Sprintf(format, shot.OrderIndex+1) + "\n" + models
 }
 
 func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p payload) (domain.Job, error) {
@@ -249,7 +247,8 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 	default:
 		done, err = o.generate(ctx, ref, p.Instruction, p.Preserve, p.Spec, p.NoteRefs)
 	}
-	released = true // fail and the success path give the Shot back themselves, before they tell the user
+	released = true              // fail and the success path give the Shot back themselves, before they tell the user
+	err = cmp.Or(err, ctx.Err()) // cancelled or shut down after a Take was made: the run is not done, and the Takes stay
 	if err != nil {
 		return o.fail(ctx, ref, p.Action, err)
 	}

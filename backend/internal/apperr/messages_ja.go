@@ -22,6 +22,14 @@ var messagesJa = map[string]string{ //nolint:gosec // texts of errors (they ment
 	"timeout.cause":  "相手の応答が時間内に返りませんでした。",
 	"timeout.remedy": "しばらく待ってからもう一度試してください。クラウドのモデルは、相手側では生成が続き、課金される場合があります。",
 
+	"comfyui_unresponsive.cause":  "ローカルの ComfyUI が {after} のあいだ応答しなかったため、生成を打ち切りました。",
+	"comfyui_unresponsive.remedy": "同梱の ComfyUI は自動で再起動します（結果はモデルマネージャーで確認できます）。外部の ComfyUI は、そのプロセスを確かめて再起動してから、もう一度実行してください。",
+
+	"gpu_not_freed.cause":  "生成の前に、この PC の {service} を止められず（降ろせず）、GPU のメモリを空けられませんでした。",
+	"gpu_not_freed.remedy": "モデルマネージャーの「ローカル LLM」で {service} を停止してから、もう一度実行してください。",
+	"gpu_stuck.cause":      "この PC の ComfyUI（{service}）のジョブが止まったことを確認できないため、GPU を使う生成を始められませんでした。",
+	"gpu_stuck.remedy":     "ComfyUI を再起動してから、もう一度実行してください。",
+
 	"stalled.cause":  "ローカルの生成が{after}のあいだ進まなかったため打ち切りました。",
 	"stalled.remedy": "ComfyUI が止まっていないか確かめてください。重いモデルで進みの出ない処理が続く場合は、設定画面の接続先でタイムアウト（進みが止まってから打ち切るまでの時間）を延ばしてください。",
 
@@ -85,8 +93,12 @@ var messagesJa = map[string]string{ //nolint:gosec // texts of errors (they ment
 	"local_llm_unreachable.cause":  "ローカルサーバーに接続できません。ローカルの LLM サーバー（Ollama・LM Studio・llama.cpp server など）が応答しませんでした。",
 	"local_llm_unreachable.remedy": "サーバーが起動しているか、モデルマネージャーの「ローカル LLM」の「別のサーバーにつなぐ」のベース URL（Ollama は http://localhost:11434、LM Studio は http://localhost:1234）が合っているかを確かめてください。LM Studio はローカルサーバーを起動（Start Server）する必要があります。",
 
-	"generation_time_limit.cause":  "生成が制限時間（Max generation time）を超えました。",
-	"generation_time_limit.remedy": "設定画面で制限時間を延ばすか、ポリシーを見直してください。",
+	"generation_time_limit.cause":  "生成が制限時間（Max generation time の上限）に達しました。",
+	"generation_time_limit.remedy": "設定画面で制限時間を延ばすか、空欄（上限なし）にしてください。",
+	"provider_stalled.cause":       "外部の生成が{after}のあいだ同じ状態のまま進まなかったため打ち切りました。",
+	"provider_stalled.remedy":      "ベンダーの管理画面でジョブの状態を確かめてから、もう一度実行してください。ベンダー側ではジョブが続き、課金されることがあります。",
+	"provider_unresponsive.cause":  "外部の API が{after}のあいだ応答しなかったため打ち切りました。",
+	"provider_unresponsive.remedy": "ネットワークとベンダーの障害情報を確かめてから、もう一度実行してください。ベンダー側ではジョブが続き、課金されることがあります。",
 
 	"media_timeout.cause":  "動画・音声の処理（ffmpeg）が制限時間を超えました。",
 	"media_timeout.remedy": "素材ファイルが壊れていないか、大きすぎないかを確かめて、もう一度実行してください。",

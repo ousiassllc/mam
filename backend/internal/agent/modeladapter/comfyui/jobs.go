@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localhttp"
 )
@@ -41,9 +40,10 @@ type history struct {
 	} `json:"status"`
 }
 
-// state asks the history for the prompt: done is false while it queues or runs (the entry is not there yet).
-func (b *Backend) state(ctx context.Context, promptID string) (h history, done bool, err error) {
-	err = b.Client.Repeat(ctx, func() error {
+// state asks the history for the prompt: done is false while it queues or runs (the entry is not there yet). A server that
+// answers none of the requests, and sends no message of the job, ends it (localcfg.UnresponsiveError).
+func (b *Backend) state(ctx context.Context, promptID string, t *tracker) (h history, done bool, err error) {
+	err = b.Client.Repeat(ctx, t.lastSign, func(ctx context.Context) error {
 		data, err := b.Client.Request(ctx, http.MethodGet, "/history/"+url.PathEscape(promptID), nil, nil, localhttp.MaxJSONBytes)
 		if err != nil {
 			return err
@@ -131,60 +131,4 @@ func cmpType(t string) string {
 		return "output"
 	}
 	return t
-}
-
-// cancel stops the prompt, if it is still queued or running, without touching the jobs of other clients:
-// POST /api/jobs/<id>/cancel where the server has it, else the queue is read and the prompt is interrupted
-// (only when it is the running one) or deleted from the queue by its ID. A server without the route answers
-// 404, or 405 where the static files of its web UI own the path, so any failure of the first request falls
-// through to the queue. It never sends an unscoped interrupt or a clear. It runs after the call's own
-// context ended, so it has its own short deadline.
-func (b *Backend) cancel(promptID string) {
-	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
-	defer stop()
-	if _, err := b.Client.Request(ctx, http.MethodPost, "/api/jobs/"+url.PathEscape(promptID)+"/cancel", jsonHeader, []byte("{}"), localhttp.MaxJSONBytes); err == nil {
-		return
-	}
-	q, err := b.queue(ctx)
-	if err != nil {
-		return
-	}
-	switch {
-	case inQueue(q.Running, promptID):
-		body, _ := json.Marshal(map[string]string{"prompt_id": promptID})
-		_, _ = b.Client.Request(ctx, http.MethodPost, "/interrupt", jsonHeader, body, localhttp.MaxJSONBytes)
-	case inQueue(q.Pending, promptID):
-		body, _ := json.Marshal(map[string][]string{"delete": {promptID}})
-		_, _ = b.Client.Request(ctx, http.MethodPost, "/queue", jsonHeader, body, localhttp.MaxJSONBytes)
-	}
-}
-
-// queue is what GET /queue lists: the entries ([number, prompt_id, ...]) the server runs and holds back.
-type queue struct {
-	Running [][]json.RawMessage `json:"queue_running"`
-	Pending [][]json.RawMessage `json:"queue_pending"`
-}
-
-// queue reads GET /queue.
-func (b *Backend) queue(ctx context.Context) (queue, error) {
-	data, err := b.Client.Request(ctx, http.MethodGet, "/queue", nil, nil, localhttp.MaxJSONBytes)
-	if err != nil {
-		return queue{}, err
-	}
-	var q queue
-	if err := json.Unmarshal(data, &q); err != nil {
-		return queue{}, err
-	}
-	return q, nil
-}
-
-// inQueue reports whether a queue entry ([number, prompt_id, ...]) is the prompt.
-func inQueue(entries [][]json.RawMessage, promptID string) bool {
-	for _, e := range entries {
-		var id string
-		if len(e) > 1 && json.Unmarshal(e[1], &id) == nil && id == promptID {
-			return true
-		}
-	}
-	return false
 }

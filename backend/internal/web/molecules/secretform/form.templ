@@ -24,8 +24,8 @@ templ Form(m domain.ThreadMessage, field domain.SecretField) {
 		autocomplete="off"
 		data-secret-form
 	>
-		<label class="flex flex-col gap-1 text-sm" for={ "secret-" + m.ID }>
-			<span>{ field.Label } の API キー</span>
+		<label class="flex flex-col gap-1" for={ "secret-" + m.ID }>
+			<span class="text-xs text-mute">{ field.Label } の API キー</span>
 			@atoms.Input(atoms.FieldMd, "w-full", secretAttrs(m, field))
 		</label>
 		<p id={ "secret-help-" + m.ID } class="text-xs text-mute">入力した値はこのカードから直接保存され、チャットの履歴には残りません。</p>

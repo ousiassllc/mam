@@ -86,7 +86,7 @@ func TestEndpointAndModelTakeEffectAtOnceAndAreSaved(t *testing.T) {
 	v, err := r.svc.View()
 	require.NoError(t, err)
 	require.Len(t, v.Endpoints, 1)
-	assert.Equal(t, localmodels.EndpointView{Name: "box", Kind: localcfg.KindComfyUI, BaseURL: "http://127.0.0.1:8188", MaxConcurrency: 1, TimeoutSeconds: 10800}, v.Endpoints[0])
+	assert.Equal(t, localmodels.EndpointView{Name: "box", Kind: localcfg.KindComfyUI, BaseURL: "http://127.0.0.1:8188", MaxConcurrency: 1, TimeoutSeconds: 10800, UnresponsiveSeconds: 300}, v.Endpoints[0])
 	require.Len(t, v.Models, 2)
 	assert.Equal(t, "comfyui:box/txt2img", v.Models[0].ID)
 	assert.Equal(t, "comfyui:box/wan", v.Models[1].ID)
@@ -119,7 +119,7 @@ func TestNamesAreImmutable(t *testing.T) {
 	in.MaxConcurrency, in.TimeoutSeconds = 2, 120
 	require.NoError(t, r.svc.UpdateEndpoint(ctx, "box", in), "the address, concurrency and timeout can change")
 	v, _ := r.svc.View()
-	assert.Equal(t, localmodels.EndpointView{Name: "box", Kind: localcfg.KindComfyUI, BaseURL: "http://127.0.0.1:9000", MaxConcurrency: 2, TimeoutSeconds: 120}, v.Endpoints[0])
+	assert.Equal(t, localmodels.EndpointView{Name: "box", Kind: localcfg.KindComfyUI, BaseURL: "http://127.0.0.1:9000", MaxConcurrency: 2, TimeoutSeconds: 120, UnresponsiveSeconds: 300}, v.Endpoints[0])
 	assert.Equal(t, 2, r.adapter.ConcurrencyLimit("endpoint:box"))
 
 	var invalid *localmodels.InvalidError

@@ -122,6 +122,12 @@ func TestAutoStartAtStartupAndCleanupOfWhatAnInterruptedInstallLeft(t *testing.T
 		v, _ := r.svc.Status(ctx(), "gpt-sovits")
 		return v.Process.State == proc.StateRunning
 	}, 20*time.Second, 20*time.Millisecond, "a runtime that is set to start with mam starts, without blocking OnStartup")
+	v, _ = r.svc.Status(ctx(), "gpt-sovits")
+	assert.Equal(t, localruntime.StartedByAutoStart, v.StartedBy)
+	require.NoError(t, r.svc.Stop("gpt-sovits"))
+	require.NoError(t, r.svc.Prepare(ctx(), "gpt-sovits"))
+	v, _ = r.svc.Status(ctx(), "gpt-sovits")
+	assert.Equal(t, localruntime.StartedOnDemand, v.StartedBy, "a call started it")
 
 	r.svc.Close()
 	v, _ = r.svc.Status(ctx(), "gpt-sovits")

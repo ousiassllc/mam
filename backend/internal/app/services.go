@@ -23,6 +23,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localbackends"
 	"github.com/ousiassllc/mam/backend/internal/agent/prompttranslate"
 	"github.com/ousiassllc/mam/backend/internal/app/audiowire"
+	"github.com/ousiassllc/mam/backend/internal/app/gpuwire"
 	"github.com/ousiassllc/mam/backend/internal/app/nodewire"
 	"github.com/ousiassllc/mam/backend/internal/app/recoverwork"
 	"github.com/ousiassllc/mam/backend/internal/bundlezip"
@@ -32,6 +33,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/modellicense"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 	"github.com/ousiassllc/mam/backend/internal/media/ffmpegdl"
 	"github.com/ousiassllc/mam/backend/internal/media/ffwire"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/catalog"
@@ -132,20 +134,14 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger, 
 	// The bundled ComfyUI starts on the first call of one of its models (modelmanager.Service.Prepare); the manager
 	// is built after the queue it needs, so the hook finds it through a pointer.
 	var manager atomic.Pointer[modelmanager.Service]
+	var models *modeladapter.Adapter
 	backendOpts := localbackends.Options{
 		StagingDir:   filepath.Join(cfg.AssetsDir(), ".staging"),
 		ChatGPTImage: chatgptimage.New(gpt, chatgptimage.Options{}), ChatGPTImageEnabled: gpt.ImageEnabled,
-		Prepare: func(ctx context.Context, endpoint string) error {
-			if err := llmLocal.BeforeGeneration(ctx); err != nil {
-				logger.Warn("unloading the local LLM failed; generating anyway", "err", err) // best effort: it only frees GPU memory
-			}
-			if m := manager.Load(); m != nil {
-				return m.Prepare(ctx, endpoint)
-			}
-			return nil
-		},
 	}
-	models := modeladapter.New(modelCfg, localbackends.Build(modelCfg, keys, backendOpts), modeladapter.WithLogger(logger))
+	releaseGPU := gpuwire.Wire(gpuwire.Deps{LLM: llmLocal, Manager: manager.Load, Models: func() *modeladapter.Adapter { return models }, Logger: logger}, &backendOpts)
+	models = modeladapter.New(modelCfg, localbackends.Build(modelCfg, keys, backendOpts), modeladapter.WithLogger(logger))
+	models.GPU = gpugate.Default
 	backendOpts.Publish(modelCfg)
 	// The subscription's image model is listed only while it is on: the switch republishes the list.
 	gpt.SetOnImageChange(func() { backendOpts.Publish(models.Config()) })
@@ -234,6 +230,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger, 
 	services.Gentest = newGentest(cfg, db, jobs, models, services, prompttranslate.FromClient(reasoning), imagematch.FromClient(reasoning, judging.engine(), models.Config().Gentest.Face()), judging.faces, videoenhance.Wire(keys, previews), logger)
 	models.Usable.SetAvailability(services.Gentest.Availability) // the judgement the model lists and the assignment screen show: no key, not signed in, not installed (#1013)
 	services.Workflows = newWorkflows(cfg, db, localModels, models, mgr, services.Projects, keys, backendOpts, logger)
+	services.Workflows.Prepare, services.Workflows.Unresponsive = releaseGPU, backendOpts.Unresponsive
 	closers = append(closers, mgr.Close, rts.Close) // after jobs.Stop too: the engine and the runtimes outlive the jobs that call them
 	// Before any job runs: a runtime install that the queue resumes is using the directories this cleans.
 	rts.CleanLeftovers()

@@ -20,6 +20,7 @@ func endpointForm(form url.Values, edit bool, name string, kind service.Kind) vi
 		Edit: edit, OnPage: form.Get(view.PageField) == "1", Name: strings.TrimSpace(form.Get(view.FieldName)), Kind: form.Get(view.FieldKind),
 		BaseURL:        strings.TrimSpace(form.Get(view.FieldBaseURL)),
 		MaxConcurrency: strings.TrimSpace(form.Get(view.FieldConcurrency)), TimeoutSeconds: strings.TrimSpace(form.Get(view.FieldTimeout)),
+		Unresponsive: strings.TrimSpace(form.Get(view.FieldUnresponsive)),
 	}
 	if edit { // the name and the kind are not fields of an edit: they are the endpoint's
 		f.Name, f.Kind = name, string(kind)
@@ -34,7 +35,10 @@ func endpointInput(f view.EndpointForm) (service.EndpointInput, error) {
 	if in.MaxConcurrency, err = count(f.MaxConcurrency, "同時実行数"); err != nil {
 		return in, err
 	}
-	in.TimeoutSeconds, err = count(f.TimeoutSeconds, "タイムアウト")
+	if in.TimeoutSeconds, err = count(f.TimeoutSeconds, "タイムアウト"); err != nil {
+		return in, err
+	}
+	in.UnresponsiveSeconds, err = count(f.Unresponsive, "応答なしで打ち切る時間")
 	return in, err
 }
 

@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
@@ -146,6 +148,18 @@ func TestGetJob_ShowsTheStepsOfTheComfyUICallOfARunningShotOnly(t *testing.T) {
 	other.Own("sh2")
 	other.Step("3", "KSampler", 19, 20, 95)
 	assert.Equal(t, 5, getJob(t, env, ref.JobID).Steps.Step, "another Shot's call is not this job's")
+
+	assert.Nil(t, getJob(t, env, ref.JobID).Activity, "no model call records an activity yet")
+	cloud := liveness.Start("sh1", liveness.SourceCloud, time.Hour, nil)
+	defer cloud.End()
+	cloud.Seen("processing")
+	cloud.Checked()
+	activity := getJob(t, env, ref.JobID).Activity
+	require.NotNil(t, activity)
+	assert.Equal(t, "processing", activity.State)
+	require.NotNil(t, activity.CheckedSecondsAgo)
+	require.NotNil(t, activity.StallInSeconds)
+	assert.LessOrEqual(t, *activity.StallInSeconds, 3600)
 
 	exec(t, env, `UPDATE shot SET state = 'JUDGING' WHERE id = 'sh1'`)
 	assert.Nil(t, getJob(t, env, ref.JobID).Steps, "judging is not a model call on the GPU")

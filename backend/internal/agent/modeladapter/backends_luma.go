@@ -103,7 +103,7 @@ func (b lumaBackend) GenerateVideo(ctx context.Context, apiModel string, req Vid
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch st.State {
+		switch seen(ctx, st.State) {
 		case "completed":
 			for _, o := range st.Output {
 				if o.Type == "video" && o.URL != "" {

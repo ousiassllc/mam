@@ -7,7 +7,8 @@ func itoa(n int) string { return strconv.Itoa(n) }
 // cloudChecked is whether the cloud radio is on: the saved provider is the cloud, or it is a local one that this PC cannot run (the
 // radio that cannot be chosen is not shown as the choice, and a save then switches to the cloud).
 func cloudChecked(p Provider) bool {
-	return !p.ChosenLocal() && !p.As(WhichIrodori).ChosenLocal()
+	_, relay := p.ChosenRelay()
+	return !relay && !p.ChosenLocal() && !p.As(WhichIrodori).ChosenLocal()
 }
 
 // NeedsCommercialNote is whether the card says "商用注意": the provider has a condition on its commercial use, or weights or

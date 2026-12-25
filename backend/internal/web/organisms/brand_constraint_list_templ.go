@@ -238,7 +238,7 @@ func brandConstraintForm(d BrandConstraintListData, oob bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "><div class=\"grid grid-cols-1 gap-3 sm:grid-cols-2\"><div><label for=\"brand-type\" class=\"mb-1 block text-sm\">種類</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "><div class=\"grid grid-cols-1 gap-3 sm:grid-cols-2\"><div><label for=\"brand-type\" class=\"mb-1 block text-xs text-mute\">種類</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -324,7 +324,7 @@ func brandConstraintForm(d BrandConstraintListData, oob bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div><div><label for=\"brand-level\" class=\"mb-1 block text-sm\">強制レベル</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div><div><label for=\"brand-level\" class=\"mb-1 block text-xs text-mute\">強制レベル</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -410,7 +410,7 @@ func brandConstraintForm(d BrandConstraintListData, oob bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</div></div><div><label for=\"brand-text\" class=\"mb-1 block text-sm\">内容</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</div></div><div><label for=\"brand-text\" class=\"mb-1 block text-xs text-mute\">内容</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

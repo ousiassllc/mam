@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/comfyui/live"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/progress"
 )
@@ -28,14 +29,17 @@ type tracker struct {
 	current  string
 	failure  string
 	ctx      context.Context
-	changed  chan struct{} // receives a signal when the prompt ended or failed
-	job      *live.Job     // where the steps are recorded for the tools that show the GPU
+	changed  chan struct{}   // receives a signal when the prompt ended or failed
+	job      *live.Job       // where the steps are recorded for the tools that show the GPU
+	activity *liveness.Entry // whether the prompt moves, for get_job and the Shot
+	percent  int             // of the whole workflow
+	reported time.Time       // when the Shot was last told how the prompt is doing
 	now      func() time.Time
 	signed   time.Time // when the prompt last showed a sign of progress (see stall.go)
 }
 
-func newTracker(ctx context.Context, promptID string, graph localcfg.Graph, job *live.Job, now func() time.Time) *tracker {
-	t := &tracker{ctx: ctx, promptID: promptID, job: job, now: now, signed: now(), total: max(1, len(graph)), classes: map[string]string{}, changed: make(chan struct{}, 1)}
+func newTracker(ctx context.Context, promptID string, graph localcfg.Graph, job *live.Job, activity *liveness.Entry, now func() time.Time) *tracker {
+	t := &tracker{ctx: ctx, promptID: promptID, job: job, activity: activity, now: now, signed: now(), reported: now(), total: max(1, len(graph)), classes: map[string]string{}, changed: make(chan struct{}, 1)}
 	for id, n := range graph {
 		t.classes[id] = n.ClassType
 	}
@@ -81,6 +85,7 @@ func (t *tracker) handle(raw []byte) {
 		return // another client's job (the server broadcasts status to every socket)
 	}
 	t.signed = t.now() // any message of the prompt shows it is alive
+	defer func() { t.activity.Moved(t.classes[t.current]) }()
 	update, ended := progress.Update{}, false
 	switch m.Type {
 	case "execution_cached":
@@ -108,6 +113,9 @@ func (t *tracker) handle(raw []byte) {
 		t.failure = "the job was interrupted on the server"
 		ended = true
 	}
+	if update.Message != "" {
+		t.percent = update.Percent
+	}
 	t.mu.Unlock()
 	if update.Message != "" {
 		progress.Report(t.ctx, update)
@@ -130,13 +138,18 @@ func (t *tracker) update(within float64) progress.Update {
 
 // listen opens the server's WebSocket for clientID and feeds t until ctx ends or the socket closes. A server
 // without a usable socket costs only the progress: the history is polled either way. stop closes the socket.
-func (b *Backend) listen(ctx context.Context, clientID string, t *tracker) (stop func()) {
+func (b *Backend) listen(ctx, dialCtx context.Context, clientID string, t *tracker) (stop func()) {
 	target := b.Client.Base + "/ws?clientId=" + url.QueryEscape(clientID)
 	header, err := b.Client.Auth(target)
 	if err != nil || b.Client.Sockets == nil {
 		return func() {}
 	}
-	conn, _, err := websocket.Dial(ctx, target, &websocket.DialOptions{HTTPClient: b.Client.Sockets, HTTPHeader: toHeader(header)})
+	dctx, stopDial := dialCtx, context.CancelFunc(func() {})
+	if b.Client.Unresponsive > 0 {
+		dctx, stopDial = context.WithTimeout(dialCtx, min(b.Client.Unresponsive, 30*time.Second))
+	}
+	defer stopDial()
+	conn, _, err := websocket.Dial(dctx, target, &websocket.DialOptions{HTTPClient: b.Client.Sockets, HTTPHeader: toHeader(header)})
 	if err != nil {
 		return func() {}
 	}

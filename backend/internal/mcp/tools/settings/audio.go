@@ -37,14 +37,16 @@ type LocalProvider struct {
 
 // AudioProvidersSection is the "音声・口パク" section.
 type AudioProvidersSection struct {
-	Available       bool          `json:"available" jsonschema:"false ならこのアプリには音声・口パクの設定がない"`
-	Problem         string        `json:"problem,omitempty" jsonschema:"設定ファイル（audio.json）を読めない理由。あるときは既定を示し、実行は止まる"`
-	VoiceProvider   string        `json:"voice_provider" jsonschema:"声: elevenlabs（既定）、local（GPT-SoVITS）か irodori（Irodori-TTS。日本語専用）"`
-	LipSyncProvider string        `json:"lip_sync_provider" jsonschema:"口パク: synclabs（既定）か local（MuseTalk 1.5）"`
-	FallbackToCloud bool          `json:"fallback_to_cloud" jsonschema:"ローカルが使えないとき、実行の開始前の検査でクラウドに切り替える（既定はオフ）。切り替えるとクラウドの費用が出る"`
-	Voice           LocalProvider `json:"voice" jsonschema:"ローカルの声 GPT-SoVITS（voice_provider=local）"`
-	Irodori         LocalProvider `json:"irodori" jsonschema:"ローカルの声 Irodori-TTS（voice_provider=irodori）。声のコピー（参照音声）のときは、本人の同意を確認すること。使うモデルの選択は select_local_runtime_model（list_local_runtime_models で一覧）"`
-	LipSync         LocalProvider `json:"lip_sync"`
+	Available       bool                  `json:"available" jsonschema:"false ならこのアプリには音声・口パクの設定がない"`
+	Problem         string                `json:"problem,omitempty" jsonschema:"設定ファイル（audio.json）を読めない理由。あるときは既定を示し、実行は止まる"`
+	VoiceProvider   string                `json:"voice_provider" jsonschema:"声: elevenlabs（既定。公式）、fal・replicate・openrouter（中継プロバイダー経由の ElevenLabs）、local（GPT-SoVITS）か irodori（Irodori-TTS。日本語専用）"`
+	LipSyncProvider string                `json:"lip_sync_provider" jsonschema:"口パク: synclabs（既定）か local（MuseTalk 1.5）"`
+	FallbackToCloud bool                  `json:"fallback_to_cloud" jsonschema:"ローカルが使えないとき、実行の開始前の検査でクラウドに切り替える（既定はオフ）。切り替えるとクラウドの費用が出る"`
+	Voice           LocalProvider         `json:"voice" jsonschema:"ローカルの声 GPT-SoVITS（voice_provider=local）"`
+	Irodori         LocalProvider         `json:"irodori" jsonschema:"ローカルの声 Irodori-TTS（voice_provider=irodori）。声のコピー（参照音声）のときは、本人の同意を確認すること。使うモデルの選択は select_local_runtime_model（list_local_runtime_models で一覧）"`
+	LipSync         LocalProvider         `json:"lip_sync"`
+	VoiceRelays     []audiosettings.Relay `json:"voice_relays" jsonschema:"中継プロバイダー経由のクラウドの声。動画と同じ API キー（list_credentials）を使う"`
+	VoiceKeyProblem string                `json:"voice_key_problem,omitempty" jsonschema:"選択中の中継プロバイダーの API キーが未設定のとき、画面と実行の失敗が言うのと同じ文"`
 }
 
 func localProvider(l *audiosettings.Local, role localvoice.Role, keySet bool) LocalProvider {
@@ -69,6 +71,7 @@ func (h handlers) audioSection(ctx context.Context) (AudioProvidersSection, erro
 		return AudioProvidersSection{}, err
 	}
 	return AudioProvidersSection{
+		VoiceRelays: v.Relays, VoiceKeyProblem: v.MissingRelayKey(),
 		Available: true, Problem: v.Problem, VoiceProvider: string(v.Settings.VoiceProvider), LipSyncProvider: string(v.Settings.LipSyncProvider),
 		FallbackToCloud: v.Settings.FallbackToCloud,
 		Voice:           localProvider(v.Voice, localvoice.RoleVoice, v.VoiceKeySet),
@@ -83,7 +86,7 @@ func (h handlers) getAudio(ctx context.Context, _ Input) (AudioProvidersSection,
 
 // SetAudioInput lists the choices to change. A choice that is not given keeps what is saved.
 type SetAudioInput struct {
-	VoiceProvider   *string `json:"voice_provider,omitempty" jsonschema:"声のプロバイダー: elevenlabs・local（GPT-SoVITS）・irodori（Irodori-TTS）。この PC で動かせないときにローカルを選ぶと validation（理由つき）"`
+	VoiceProvider   *string `json:"voice_provider,omitempty" jsonschema:"声のプロバイダー: elevenlabs・fal・replicate・openrouter（中継経由。それぞれの API キーが必要）・local（GPT-SoVITS）・irodori（Irodori-TTS）。この PC で動かせないときにローカルを選ぶと validation（理由つき）"`
 	LipSyncProvider *string `json:"lip_sync_provider,omitempty" jsonschema:"口パクのプロバイダー: synclabs か local。この PC で動かせないときに local を選ぶと validation（理由つき）"`
 	FallbackToCloud *bool   `json:"fallback_to_cloud,omitempty" jsonschema:"ローカルが使えないとき、実行の開始前の検査でその実行全体をクラウドで作る。オンにするとクラウドの API 費用が出ることがある"`
 }

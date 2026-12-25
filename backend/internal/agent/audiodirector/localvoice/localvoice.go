@@ -23,10 +23,31 @@ const (
 	// Local is the local voice GPT-SoVITS (the value is the one the settings have always held), Irodori the local voice Irodori-TTS.
 	Local   Provider = "local"
 	Irodori Provider = "irodori"
+	// Fal, Replicate and OpenRouter are cloud voices sold by an API aggregator (package relayvoice).
+	Fal        Provider = "fal"
+	Replicate  Provider = "replicate"
+	OpenRouter Provider = "openrouter"
 )
 
 // Valid reports whether p is a provider of the Audio Director ("" selects ElevenLabs).
-func (p Provider) Valid() bool { return p == "" || p == ElevenLabs || p == Local || p == Irodori }
+func (p Provider) Valid() bool { return p.UsesClones() || p.IsLocal() || p.IsRelay() }
+
+// UsesClones reports whether p speaks with the voices cloned for a Project: only the official ElevenLabs API has them.
+func (p Provider) UsesClones() bool { return p == "" || p == ElevenLabs }
+
+// IsRelay reports whether p is a cloud voice sold by an API aggregator.
+func (p Provider) IsRelay() bool { return p == Fal || p == Replicate || p == OpenRouter }
+
+// NoRelayClone says why a cloned voice is not used through an aggregator.
+const NoRelayClone = "クローンした声は ElevenLabs の公式アカウントの声で、中継プロバイダー経由では使えないため、既定の声で話します"
+
+// CloneNotes is what a run that speaks through p tells the user of the cloned voices of its Project.
+func CloneNotes(p Provider, clones []domain.VoiceClone) []string {
+	if !p.IsRelay() || len(clones) == 0 {
+		return nil
+	}
+	return []string{NoRelayClone}
+}
 
 // IsLocal reports whether p speaks on this machine (it needs reference voices and a local runtime).
 func (p Provider) IsLocal() bool { return p == Local || p == Irodori }

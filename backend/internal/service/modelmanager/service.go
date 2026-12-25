@@ -43,6 +43,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/instlog"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/loraimport"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/mmlicense"
+	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/recovery"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager/vramcache"
 	"github.com/ousiassllc/mam/backend/internal/service/modelsettings"
 )
@@ -137,14 +138,15 @@ type Deps struct {
 type Service struct {
 	Deps
 	*mmlicense.Book
-	cat     *catalog.Catalog
-	state   *store.Store
-	engine  *engine.Installer
-	proc    *proc.Manager
-	tracker *track.Tracker
-	bundled bool
-	mu      sync.Mutex
-	active  map[string]string // target -> job id of the queued or running job
+	cat      *catalog.Catalog
+	state    *store.Store
+	engine   *engine.Installer
+	proc     *proc.Manager
+	tracker  *track.Tracker
+	bundled  bool
+	mu       sync.Mutex
+	Recovery recovery.Restarter // restarts the engine that stopped answering
+	active   map[string]string  // target -> job id of the queued or running job
 	// activeDest is where an import job writes (models/<folder>/<name>), by target.
 	activeDest map[string]string
 	targets    map[string]*sync.Mutex

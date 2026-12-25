@@ -25,7 +25,7 @@ input[type="range"] {
   background: transparent;
   cursor: pointer;
   /* Hidden by default; in forced-colors mode the outline is what shows the focus (the thumb's ring is a box-shadow). */
-  outline: 2px solid transparent;
+  outline: 3px solid transparent;
   outline-offset: 2px;
 }
 
@@ -78,17 +78,17 @@ input[type="range"]::-moz-range-thumb {
   background: var(--thumb-face);
 }
 
-/* Keyboard focus: the ring of the other controls (2px --focus, offset 2, here a gap in the page's colour) around the thumb. */
+/* Keyboard focus: the ring of the other controls (3px --focus, offset 2, here a gap in the page's colour) around the thumb. */
 input[type="range"]:not(:disabled):focus-visible::-webkit-slider-thumb {
   box-shadow:
     0 0 0 2px var(--bone),
-    0 0 0 4px var(--focus);
+    0 0 0 5px var(--focus);
 }
 
 input[type="range"]:not(:disabled):focus-visible::-moz-range-thumb {
   box-shadow:
     0 0 0 2px var(--bone),
-    0 0 0 4px var(--focus);
+    0 0 0 5px var(--focus);
 }
 
 /* Windows forced colours (high contrast): the author's colours are dropped, so name the system's. */

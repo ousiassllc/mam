@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/localcfg"
 )
@@ -16,7 +17,9 @@ type EndpointView struct {
 	BaseURL        string
 	MaxConcurrency int
 	TimeoutSeconds int
-	Key            KeyStatus
+	// UnresponsiveSeconds is the unresponsive limit with the default applied; 0 for a kind without one.
+	UnresponsiveSeconds int
+	Key                 KeyStatus
 }
 
 // ModelView is a model defined on an endpoint. ID is what take.model_name and cost_ledger_entry.provider hold
@@ -54,7 +57,7 @@ func (s *Service) View() (View, error) {
 			s.Logger.Warn("read the API key status of a local endpoint failed", "endpoint", name, "err", err)
 			key = KeyStatus{Unavailable: true}
 		}
-		v.Endpoints = append(v.Endpoints, EndpointView{Name: name, Kind: e.Kind, BaseURL: e.BaseURL, MaxConcurrency: e.Concurrency(), TimeoutSeconds: e.Timeout(), Key: key})
+		v.Endpoints = append(v.Endpoints, EndpointView{Name: name, Kind: e.Kind, BaseURL: e.BaseURL, MaxConcurrency: e.Concurrency(), TimeoutSeconds: e.Timeout(), UnresponsiveSeconds: int(e.UnresponsiveLimit() / time.Second), Key: key})
 	}
 	for _, key := range slices.Sorted(maps.Keys(cfg.LocalModels)) {
 		endpoint, name, _ := localcfg.SplitKey(key)

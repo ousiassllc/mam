@@ -6,7 +6,7 @@
 export const BUTTON =
   'inline-flex min-h-8 items-center justify-center rounded-md px-3 py-1 text-sm font-semibold transition-colors ' +
   'disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ' +
-  'focus-visible:focus-ring motion-reduce:transition-none';
+  'focus-thick focus-visible:focus-ring motion-reduce:transition-none';
 
 /**
  * The look of `atoms.LinkButton` (the sub action: a --mute underline, Regular): the text-only button of a row. The same string as `linkButtonClass` of

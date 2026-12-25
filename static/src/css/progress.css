@@ -1,8 +1,7 @@
 /*
  * The common progress bar (guide O12): every <progress> of the app. Height 6px, fully round, the rail is --accent-soft and the
- * fill is --accent. The browser's own bar (the blue fill, the frame, 16px high) is switched off (appearance: none). The classes
- * of the budget meter (accent-danger / accent-warning / accent-success: the approved exception of spec/components/color-rules.md §4)
- * take the fill of their state colour; the browser would paint those with `accent-color`, which appearance: none no longer reads.
+ * fill is --accent. The browser's own bar (the blue fill, the frame, 16px high) is switched off (appearance: none). The budget
+ * meter is the same bar (#1221): what is near or at the limit is said in words beside it, not by a state colour.
  */
 progress {
   --progress-fill: var(--accent);
@@ -16,18 +15,6 @@ progress {
   overflow: hidden;
   background: var(--progress-rest);
   color: var(--progress-fill);
-}
-
-progress.accent-danger {
-  --progress-fill: var(--danger);
-}
-
-progress.accent-warning {
-  --progress-fill: var(--warning);
-}
-
-progress.accent-success {
-  --progress-fill: var(--success);
 }
 
 progress::-webkit-progress-bar {
@@ -51,11 +38,5 @@ progress::-moz-progress-bar {
     --progress-fill: Highlight;
     --progress-rest: GrayText;
     forced-color-adjust: none;
-  }
-
-  progress.accent-danger,
-  progress.accent-warning,
-  progress.accent-success {
-    --progress-fill: Highlight;
   }
 }

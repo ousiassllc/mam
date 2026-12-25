@@ -21,6 +21,7 @@ type managedStub struct {
 	key   string
 	err   error
 	asked atomic.Int32
+	lease chan struct{} // when set, Lease waits until it is closed (the GPU is busy)
 }
 
 func (m *managedStub) InUse() bool { return m.inUse.Load() }
@@ -28,6 +29,17 @@ func (m *managedStub) InUse() bool { return m.inUse.Load() }
 func (m *managedStub) Endpoint(context.Context) (string, string, error) {
 	m.asked.Add(1)
 	return m.url, m.key, m.err
+}
+
+func (m *managedStub) Lease(ctx context.Context) (func(), error) {
+	if m.lease != nil {
+		select {
+		case <-m.lease:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return func() {}, nil
 }
 
 func managedBackend(t *testing.T, settings string, m *managedStub) llm.Backend {
@@ -84,4 +96,23 @@ func TestLocalBackend_ManagedServerThatWasCancelledIsNotUnreachable(t *testing.T
 
 	require.Error(t, err)
 	assert.False(t, localllm.IsUnreachable(err), "the caller gave up: the server did not fail")
+}
+
+// While the GPU is leased to a generation the call does not start the managed server, and the wait is not part of its timeout.
+func TestLocalBackend_ReserveWaitsForTheGPUBeforeTheServerIsAsked(t *testing.T) {
+	m := &managedStub{lease: make(chan struct{})}
+	m.inUse.Store(true)
+	r, ok := managedBackend(t, "http://127.0.0.1:1", m).(llm.Reserver)
+	require.True(t, ok)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := r.Reserve(ctx)
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Zero(t, m.asked.Load())
+
+	close(m.lease)
+	release, err := r.Reserve(context.Background())
+	require.NoError(t, err)
+	release()
 }

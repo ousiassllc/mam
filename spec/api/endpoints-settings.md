@@ -177,7 +177,7 @@ HTMX 専用の断片（`#mam-modal-body` に入る）。HTMX でない GET は 4
 
 | 操作 | 成功の本文 | 失敗 |
 |------|-----------|------|
-| `PUT /settings/audio`（フォーム `voice_provider`＝`elevenlabs` / `local`、`lip_sync_provider`＝`synclabs` / `local`、`fallback_to_cloud`＝`1`。フォームに無い項目は保存済みのまま。`fallback_to_cloud` だけは、無ければオフ（チェックボックスの外れ）） | **200**。分類の本文（`#audio-panel`。`hx-swap="outerHTML"`）に `role="status"` の「保存しました。次の音声作成から使われます」。`audio.json` に保存し、再起動後も残る | **422**: 知らないプロバイダー、またはこの PC で動かせないローカル（macOS・NVIDIA の GPU 無し・ビデオメモリ不足など）。`role="alert"` にランタイム管理の理由とクラウドの案内。書かない。**409**: `audio.json` が読めない（書き換えない）。**500**: 書き込めない |
+| `PUT /settings/audio`（フォーム `voice_provider`＝`elevenlabs` / `fal` / `replicate` / `openrouter` / `local` / `irodori`、`lip_sync_provider`＝`synclabs` / `local`、`fallback_to_cloud`＝`1`。フォームに無い項目は保存済みのまま。`fallback_to_cloud` だけは、無ければオフ（チェックボックスの外れ）） | **200**。分類の本文（`#audio-panel`。`hx-swap="outerHTML"`）に `role="status"` の「保存しました。次の音声作成から使われます」。`audio.json` に保存し、再起動後も残る | **422**: 知らないプロバイダー、またはこの PC で動かせないローカル（macOS・NVIDIA の GPU 無し・ビデオメモリ不足など）。`role="alert"` にランタイム管理の理由とクラウドの案内。書かない。**409**: `audio.json` が読めない（書き換えない）。**500**: 書き込めない |
 
 ルートは `audiosettings.Service` があるときだけ登録する（ない構成では 404）。規則は [../architecture/model-adapters-m3.md](../architecture/model-adapters-m3.md) §14.10、画面は [../components/settings-screen-categories.md](../components/settings-screen-categories.md) §9。同じ設定を MCP の `get_audio_providers`・`set_audio_providers` で読み書きできる（[mcp-tools-settings-policy.md](mcp-tools-settings-policy.md)）。
 

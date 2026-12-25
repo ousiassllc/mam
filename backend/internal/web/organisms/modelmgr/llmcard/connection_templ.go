@@ -117,7 +117,7 @@ func ConnectionSection(d Connection) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"outerHTML\" hx-sync=\"this:drop\" hx-disabled-elt=\"find button[type=submit]\" data-testid=\"mm-llm-connection-form\"><div class=\"flex flex-col gap-1\"><label class=\"text-sm text-ink\" for=\"mm-llm-base-url\">ベース URL</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"outerHTML\" hx-sync=\"this:drop\" hx-disabled-elt=\"find button[type=submit]\" data-testid=\"mm-llm-connection-form\"><div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"mm-llm-base-url\">ベース URL</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -142,7 +142,7 @@ func ConnectionSection(d Connection) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</p></div><div class=\"flex flex-col gap-1\"><label class=\"text-sm text-ink\" for=\"mm-llm-api-key\">API キー（任意）</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</p></div><div class=\"flex flex-col gap-1\"><label class=\"text-xs text-mute\" for=\"mm-llm-api-key\">API キー（任意）</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -171,7 +171,7 @@ func ConnectionSection(d Connection) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.Choice("mt-1", templ.Attributes{"type": "checkbox", "name": "unload", "value": "1", "checked": d.Unload, "disabled": d.Pinned, "data-testid": "mm-llm-unload"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = atoms.Switch("", templ.Attributes{"name": "unload", "value": "1", "checked": d.Unload, "disabled": d.Pinned, "data-testid": "mm-llm-unload"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

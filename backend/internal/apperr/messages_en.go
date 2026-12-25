@@ -20,6 +20,14 @@ var messagesEn = map[string]string{ //nolint:gosec // texts of errors (they say 
 	"timeout.cause":  "The other side did not answer in time.",
 	"timeout.remedy": "Wait a while and try again. A cloud model may keep generating on the other side and be billed.",
 
+	"comfyui_unresponsive.cause":  "The local ComfyUI did not answer for {after}, so the generation was given up.",
+	"comfyui_unresponsive.remedy": "The bundled ComfyUI is restarted automatically (the model manager shows the result). Check and restart an external ComfyUI, then run it again.",
+
+	"gpu_not_freed.cause":  "The {service} of this PC could not be stopped or unloaded before the generation, so the GPU memory was not freed.",
+	"gpu_not_freed.remedy": "Stop {service} under \"Local LLM\" in the model manager, then run it again.",
+	"gpu_stuck.cause":      "A job of the ComfyUI of this PC ({service}) was not seen to stop, so no generation could start on the GPU.",
+	"gpu_stuck.remedy":     "Restart ComfyUI, then run it again.",
+
 	"stalled.cause":  "The local generation showed no progress for {after} and was stopped.",
 	"stalled.remedy": "Check that ComfyUI has not stopped. If a heavy model shows no progress for long, raise the timeout (the time without progress before stopping) of the endpoint in Settings.",
 
@@ -83,8 +91,12 @@ var messagesEn = map[string]string{ //nolint:gosec // texts of errors (they say 
 	"local_llm_unreachable.cause":  "Cannot connect to the local server. The local LLM server (Ollama, LM Studio, llama.cpp server, ...) did not answer.",
 	"local_llm_unreachable.remedy": "Check that the server is running and that the base URL under \"Connect to another server\" on the Local LLM page of the model manager is right (Ollama: http://localhost:11434, LM Studio: http://localhost:1234). LM Studio needs its local server started (Start Server).",
 
-	"generation_time_limit.cause":  "The generation ran past the time limit (Max generation time).",
-	"generation_time_limit.remedy": "Raise the time limit in Settings or review the Policy.",
+	"generation_time_limit.cause":  "The generation reached the ceiling of Max generation time.",
+	"generation_time_limit.remedy": "Raise the ceiling in Settings, or leave it empty (no ceiling).",
+	"provider_stalled.cause":       "Progress stopped: the job of the provider stayed in one state for {after}, so it was given up.",
+	"provider_stalled.remedy":      "Check the job in the provider's console, then run it again. The job may go on at the provider and be billed.",
+	"provider_unresponsive.cause":  "No response: the provider's API did not answer for {after}, so the generation was given up.",
+	"provider_unresponsive.remedy": "Check the network and the provider's status, then run it again. The job may go on at the provider and be billed.",
 
 	"media_timeout.cause":  "The video / audio processing (ffmpeg) ran past its time limit.",
 	"media_timeout.remedy": "Check that the source file is not broken or too large and run it again.",

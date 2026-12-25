@@ -58,7 +58,7 @@ templ endpointDetails(e Endpoint) {
 
 // endpointCard is the card of an endpoint: the buttons that test it, change it, open its models and delete it. A pinned
 // file leaves the ones that change it disabled, with the reason.
-templ endpointCard(pinned bool, note string, e Endpoint, kind cardKind, oob bool) {
+templ endpointCard(pinned bool, e Endpoint, kind cardKind, oob bool) {
 	@settingsui.CardItem(e.card(kind, oob)) {
 		@atoms.SmallButtonFor(atoms.ToneNeutral, "接続テスト", e.Name, templ.Attributes{
 			"type":            "button",
@@ -68,12 +68,12 @@ templ endpointCard(pinned bool, note string, e Endpoint, kind cardKind, oob bool
 			"hx-sync":         "this:drop",
 			"hx-disabled-elt": "this",
 		})
-		@atoms.SmallButtonFor(atoms.ToneNeutral, "編集", e.Name, guard(pinned, note, modal.OpenAttrs(editURL(e.Name, kind), EditFocusKey(e.Name))))
+		@atoms.SmallButtonFor(atoms.ToneNeutral, "編集", e.Name, guard(pinned, modal.OpenAttrs(editURL(e.Name, kind), EditFocusKey(e.Name))))
 		if kind == cardList && !e.NoPage {
 			@atoms.SmallButtonLinkFor(atoms.ToneNeutral, "モデル（"+itoa(len(e.Models))+"）", e.Name, templ.SafeURL(paths.LocalEndpoint(e.Name)), nil)
 		}
 		if kind == cardList {
-			@atoms.SmallButtonFor(atoms.ToneDanger, "削除", e.Name, guard(pinned, note, templ.Attributes{
+			@atoms.SmallButtonFor(atoms.ToneDanger, "削除", e.Name, guard(pinned, templ.Attributes{
 				"type":       "button",
 				"hx-delete":  paths.LocalEndpoint(e.Name),
 				"hx-target":  listSelector,
@@ -93,22 +93,22 @@ func editURL(name string, kind cardKind) string {
 	return paths.LocalEndpoint(name, "edit")
 }
 
-// guard is attrs of a control that changes the settings file; for a pinned file it is a disabled button that says why
-// (the request is never sent).
-func guard(pinned bool, note string, attrs templ.Attributes) templ.Attributes {
+// guard is attrs of a control that changes the settings file; for a pinned file it is a disabled button (the request is
+// never sent; why is the note at the top of the page).
+func guard(pinned bool, attrs templ.Attributes) templ.Attributes {
 	if !pinned {
 		return attrs
 	}
-	return templ.Attributes{"type": "button", "disabled": true, "title": note}
+	return templ.Attributes{"type": "button", "disabled": true}
 }
 
 // EndpointCardOOB is the card of an endpoint as the answer of a save: it replaces the card with its id out of band. On
 // the page of the endpoint it is the summary at its head.
 templ EndpointCardOOB(e Endpoint, onPage bool) {
 	if onPage {
-		@endpointCard(false, "", e, cardPage, true)
+		@endpointCard(false, e, cardPage, true)
 	} else {
-		@endpointCard(false, "", e, cardList, true)
+		@endpointCard(false, e, cardList, true)
 	}
 }
 

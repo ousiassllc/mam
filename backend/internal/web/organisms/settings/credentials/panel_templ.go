@@ -269,7 +269,7 @@ func row(p ProviderView, unavailable, oob bool) templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			if unavailable {
-				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, openLabel(p), p.Label, templ.Attributes{"type": "button", "disabled": true, "title": unavailableReason, "data-focus-key": FocusKey(p.Provider)}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, openLabel(p), p.Label, templ.Attributes{"type": "button", "disabled": true, "data-focus-key": FocusKey(p.Provider)}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

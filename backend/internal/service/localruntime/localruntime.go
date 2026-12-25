@@ -152,15 +152,15 @@ type instance struct {
 	proc    *proc.Manager
 	// work serializes the jobs of the runtime (two installs never write the same files).
 	work sync.Mutex
-	// call serializes the requests to the server of a runtime that does one thing at a time (MuseTalk: one generation on the GPU): a
-	// request holds its one slot, and one that waits can give up with its context.
+	// call serializes the requests to a server that does one thing at a time (MuseTalk on the GPU); a waiter can give up with its context.
 	call chan struct{}
 	// token is the token of the server's current start ("" for a runtime without one); see tokenFor.
 	tokenMu sync.Mutex
 	token   string
 	log     logMark // where the log of the latest start begins (failure.go)
 	// tool is set while a script of mam's own holds the runtime (BeginTool).
-	tool atomic.Bool
+	tool      atomic.Bool
+	startedBy atomic.Pointer[string] // View.StartedBy
 }
 
 // Service is the manager of the local runtimes.

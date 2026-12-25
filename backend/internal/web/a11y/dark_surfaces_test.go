@@ -152,7 +152,7 @@ func TestTokens_TheModalGlassHidesWhatIsBehind(t *testing.T) {
 	fill, alpha := rgba(t, dark, "glass-modal-bg")
 	assert.Equal(t, [3]float64{20, 20, 18}, fill, "the guide's glass colour")
 	assert.Less(t, alpha, 1.0, "still glass (guide C10)")
-	scrim, scrimAlpha := rgba(t, block(t, ":root {"), "scrim")
+	scrim, scrimAlpha := rgba(t, dark, "scrim")
 
 	overWhite := over(fill, alpha, over(scrim, scrimAlpha, [3]float64{255, 255, 255}))
 	for _, text := range []string{"ink", "mute", "mute-on-soft"} {

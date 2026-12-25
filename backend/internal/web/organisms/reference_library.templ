@@ -158,14 +158,16 @@ templ referenceUploadForm(d ReferenceLibraryData, oob bool) {
 				}
 			</div>
 			<div>
-				<label for="ref-new-name" class="mb-1 block text-sm text-mute">名前（100 文字以内。Character / Product / Location は登場する名前と揃える）</label>
+				<label for="ref-new-name" class="mb-1 block text-xs text-mute">名前</label>
 				@atoms.Input(atoms.FieldMd, "w-full", templ.Attributes{
-					"id":        "ref-new-name",
-					"name":      "name",
-					"type":      "text",
-					"required":  true,
-					"maxlength": intText(domain.MaxReferenceNameRunes),
+					"id":               "ref-new-name",
+					"name":             "name",
+					"type":             "text",
+					"required":         true,
+					"maxlength":        intText(domain.MaxReferenceNameRunes),
+					"aria-describedby": "ref-new-name-help",
 				})
+				<p id="ref-new-name-help" class="mt-1 text-sm text-ink">100 文字以内。Character / Product / Location は登場する名前と揃えてください。</p>
 			</div>
 			<div>
 				<label for="ref-new-tags" class="mb-1 block text-xs text-mute">タグ（カンマ区切り、10 個まで）</label>

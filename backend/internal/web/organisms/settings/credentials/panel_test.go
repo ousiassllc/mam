@@ -55,7 +55,7 @@ func TestPanel_UnavailableDisablesTheButtonsAndSaysWhy(t *testing.T) {
 	assert.NotContains(t, html, "hx-get=")
 	assert.NotContains(t, html, "hx-delete=")
 	assert.Contains(t, html, `disabled`)
-	assert.Contains(t, html, `title="キーストアを利用できません"`)
+	assert.Contains(t, html, "キーストアを利用できません", "why the buttons are off is said on the page")
 }
 
 // A card answers for its provider only, so the cards of the others (and what is open in them) are not touched.
@@ -129,6 +129,6 @@ func TestPanel_TheProblemsAreInTheInkOfThePageWithNoYellow(t *testing.T) {
 
 	assert.Contains(t, html, `data-testid="credential-unavailable"`)
 	assert.Contains(t, html, `data-testid="api-provider-problem"`)
-	assert.Contains(t, html, "border-l-2")
+	assert.Contains(t, html, "flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm")
 	assert.NotContains(t, html, "warning")
 }

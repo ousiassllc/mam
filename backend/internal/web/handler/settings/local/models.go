@@ -222,7 +222,7 @@ func (h Handlers) DeleteModel(c *gin.Context) {
 	}
 	e, _ := h.endpointOf(endpoint)
 	settingshttp.Render(c, http.StatusOK, templ.Join(
-		view.ModelRows(false, "", e), view.EndpointCardOOB(e, true), atoms.ToastOOB("モデル「"+name+"」を削除しました"),
+		view.ModelRows(false, e), view.EndpointCardOOB(e, true), atoms.ToastOOB("モデル「"+name+"」を削除しました"),
 	))
 }
 

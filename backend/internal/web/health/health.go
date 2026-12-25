@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/healthsvc"
 )
 
 // Body is the JSON of the health check on every route that serves it.
@@ -16,9 +16,9 @@ type Body struct {
 	Database string `json:"database"`
 }
 
-// Response is the one place a HealthStatus becomes an HTTP answer: 200 when everything the
+// Response is the one place a healthsvc.Status becomes an HTTP answer: 200 when everything the
 // app needs works, 503 otherwise. GET /healthz and GET /api/v1/health both use it.
-func Response(st service.HealthStatus) (int, Body) {
+func Response(st healthsvc.Status) (int, Body) {
 	status := http.StatusOK
 	if !st.OK {
 		status = http.StatusServiceUnavailable
@@ -27,7 +27,7 @@ func Response(st service.HealthStatus) (int, Body) {
 }
 
 // Handler reports readiness of the local server and its database as JSON.
-func Handler(svc *service.HealthService) gin.HandlerFunc {
+func Handler(svc *healthsvc.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		status, body := Response(svc.Check(c.Request.Context()))
 		c.JSON(status, body)

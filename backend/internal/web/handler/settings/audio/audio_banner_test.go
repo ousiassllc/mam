@@ -67,5 +67,5 @@ func audioPanel(page string) string {
 
 // withoutCommercialMarks drops the "商用注意" marks, which stay on their own tone.
 func withoutCommercialMarks(html string) string {
-	return strings.ReplaceAll(html, `border border-warning/40 bg-warning/10 text-warning">商用注意`, `">商用注意`)
+	return strings.ReplaceAll(html, `border border-warning/40 bg-warning/10 text-warning-on-soft">商用注意`, `">商用注意`)
 }

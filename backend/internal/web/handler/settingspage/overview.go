@@ -180,6 +180,9 @@ func providerName(p audioview.Provider) string {
 			return l.Local.Name + "（この PC）"
 		}
 	}
+	if r, ok := p.ChosenRelay(); ok {
+		return r.Label
+	}
 	return p.CloudLabel
 }
 

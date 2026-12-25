@@ -132,8 +132,8 @@ templ promptFields(c Compose) {
 			@gentesttier.WeightBar()
 		}
 		<div class="flex flex-wrap items-center gap-3">
-			<label class="flex items-center gap-2 text-sm" data-testid="gt-translate">
-				@atoms.Choice("", templ.Attributes{"type": "checkbox", "name": FieldTranslate, "value": "1", "checked": c.Translate, "data-testid": "gt-translate-input"})
+			<label class="flex items-center gap-2 text-sm text-ink" data-testid="gt-translate">
+				@atoms.Switch("", templ.Attributes{"name": FieldTranslate, "value": "1", "checked": c.Translate, "data-testid": "gt-translate-input"})
 				<span>英語に訳して送る</span>
 			</label>
 			@help.Toggle(help.ID("英訳"), "英訳")

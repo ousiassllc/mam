@@ -8,6 +8,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain/modellicense"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
+	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/relayvoice"
 	"github.com/ousiassllc/mam/backend/internal/modelmgr/proc"
 	"github.com/ousiassllc/mam/backend/internal/service/localruntime"
 )
@@ -73,6 +74,14 @@ type View struct {
 	Voice, Irodori, LipSync *Local
 	// VoiceKeySet and LipSyncKeySet say whether the API key of the cloud provider (elevenlabs, synclabs) is stored. The key is never read.
 	VoiceKeySet, LipSyncKeySet bool
+	// Relays are the cloud voices sold by an API aggregator, in the order of the screen.
+	Relays []Relay
+}
+
+// Relay is one aggregator's voice and whether its API key is stored.
+type Relay struct {
+	relayvoice.Route
+	KeySet bool `json:"key_set" jsonschema:"その API キーが設定済みか（値は返さない）"`
 }
 
 // View reads the settings, the state of both local providers and whether the cloud keys are stored.
@@ -98,25 +107,42 @@ func (s *Service) View(ctx context.Context) (View, error) {
 			return View{}, err
 		}
 	}
-	if v.VoiceKeySet, err = s.keySet(localvoice.RoleVoice); err != nil {
+	if v.VoiceKeySet, err = s.configured(localvoice.RoleVoice.CloudKeyID()); err != nil {
 		return View{}, err
 	}
-	if v.LipSyncKeySet, err = s.keySet(localvoice.RoleLipSync); err != nil {
+	if v.LipSyncKeySet, err = s.configured(localvoice.RoleLipSync.CloudKeyID()); err != nil {
 		return View{}, err
+	}
+	for _, r := range relayvoice.Routes() {
+		ok, err := s.configured(string(r.Vendor))
+		if err != nil {
+			return View{}, err
+		}
+		v.Relays = append(v.Relays, Relay{Route: r, KeySet: ok})
 	}
 	return v, nil
+}
+
+// MissingRelayKey is the sentence of a chosen aggregator whose API key is not stored ("" otherwise): a run fails with the same words.
+func (v View) MissingRelayKey() string {
+	for _, r := range v.Relays {
+		if r.Provider == v.Settings.VoiceProvider && !r.KeySet {
+			return r.MissingKey()
+		}
+	}
+	return ""
 }
 
 // UnreadableMessage is what the screen and the tools say of a settings file that cannot be read.
 const UnreadableMessage = "設定ファイル（audio.json）を読めません。壊れていれば、直すか削除してください（削除すると、声は ElevenLabs・口パクは Sync Labs の既定に戻ります）"
 
-func (s *Service) keySet(role localvoice.Role) (bool, error) {
-	if s.keys == nil {
+func (s *Service) configured(provider string) (bool, error) {
+	if s == nil || s.keys == nil {
 		return false, nil
 	}
-	ok, err := s.keys.Configured(role.CloudKeyID())
+	ok, err := s.keys.Configured(provider)
 	if err != nil {
-		return false, fmt.Errorf("read whether the %s API key is stored: %w", role.CloudKeyID(), err)
+		return false, fmt.Errorf("read whether the %s API key is stored: %w", provider, err)
 	}
 	return ok, nil
 }

@@ -26,8 +26,8 @@
 | GET | `/settings/local-models/endpoints/:name` | 接続先のサブページ。無ければ 404（名前 `new` はこの URL に行けない） |
 | GET | `/settings/local-models/health` | 設定画面の概要のカード用の接続状態の断片。[endpoints-settings.md](endpoints-settings.md) §1 |
 | GET | `/settings/local-models/endpoints/new` | 接続先の追加のモーダル。固定ファイルでは 409（理由と「閉じる」） |
-| POST | `/settings/local-models/endpoints` | 接続先の登録。フォーム `name`・`kind`（`comfyui` / `openai-compat`）・`base_url`・`max_concurrency`・`timeout_seconds`・`api_key`（任意）。リンクローカルの `base_url` は 422。名前 `new` も 422（`/settings/local-models/endpoints/new` は追加フォームの URL で、接続先の名前が `new` だと将来そのサブページ `/settings/local-models/endpoints/:name` に行けなくなるため。MCP の `create_local_endpoint` も同じ検査）。すでに保存済みの設定にある `new` は読み込めるが、サブページは開けない（settings-screen.md §3） |
-| GET | `/settings/local-models/endpoints/:name/edit` | 編集のモーダル（`base_url`・`max_concurrency`・`timeout_seconds` だけ。`?page=1` はサブページで開いたとき） |
+| POST | `/settings/local-models/endpoints` | 接続先の登録。フォーム `name`・`kind`（`comfyui` / `openai-compat`）・`base_url`・`max_concurrency`・`timeout_seconds`・`unresponsive_seconds`（ComfyUI のみ）・`api_key`（任意）。リンクローカルの `base_url` は 422。名前 `new` も 422（`/settings/local-models/endpoints/new` は追加フォームの URL で、接続先の名前が `new` だと将来そのサブページ `/settings/local-models/endpoints/:name` に行けなくなるため。MCP の `create_local_endpoint` も同じ検査）。すでに保存済みの設定にある `new` は読み込めるが、サブページは開けない（settings-screen.md §3） |
+| GET | `/settings/local-models/endpoints/:name/edit` | 編集のモーダル（`base_url`・`max_concurrency`・`timeout_seconds`・`unresponsive_seconds` だけ。`?page=1` はサブページで開いたとき） |
 | PUT | `/settings/local-models/endpoints/:name` | 変更。名前・種類のフィールドは読まない |
 | DELETE | `/settings/local-models/endpoints/:name` | 接続先とそのモデル・キーの削除（使用中のモデルがあれば 422） |
 | POST | `/settings/local-models/endpoints/:name/test` | 保存済みの接続先の接続テスト。結果の行（`TestResult`）だけを返す。到達できないのは 200 の失敗の行（要求自体は成功） |

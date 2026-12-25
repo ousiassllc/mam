@@ -11,6 +11,10 @@ type Update struct {
 	Percent int
 	// Message says what the model is doing ("ComfyUI: KSampler"); may be empty.
 	Message string
+	// Waiting says the call has not started: it waits for the GPU (Percent is meaningless then).
+	Waiting bool
+	// Status says how long the call has run and whether it is moving; Percent is 0 when the model tells none.
+	Status string
 }
 
 // Func receives the Updates of a call. It MUST NOT block and may be called from any goroutine.

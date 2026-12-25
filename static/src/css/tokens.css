@@ -25,6 +25,8 @@
   /* Supporting text on a hovered row or a selected face (guide §1): --mute with 15% of --ink mixed in. It is written once, here, and follows --mute and --ink of the theme
      (the Dark blocks of tokens-dark.css set those on the same element): Light #5c5c5e (--mute is 4.29:1 on --accent-soft #e7e7e5, this is 5.39:1), Dark #9c9c9f (--mute is 4.46:1 on #262624 and 4.22:1 on #2a2a2a, this is 5.54:1 / 5.24:1). */
   --mute-on-soft: color-mix(in srgb, var(--mute) 85%, var(--ink));
+  /* A warning text on a soft face (mam's rule; a 10% warning tint, --accent-soft, --row-hover): --warning with 15% of --ink mixed in, the same idea as --mute-on-soft. --warning itself stays for the text on --surface / --bone, the icons and the edges. */
+  --warning-on-soft: color-mix(in srgb, var(--warning) 85%, var(--ink));
   /* A rule drawn on the selected face --accent-soft (the quote line of a reply in the user's bubble): --border in Light as it was, --mute in Dark, where --border is that face (tokens-dark.css). */
   --rule-on-soft: var(--border);
   /* The fill of a card, a panel, a list (bg-card; bg-panel where Light has no fill) is the soft glass in Dark (guide C13: --surface-soft, edge, top highlight, blur(20px) saturate(1.4); no drop shadow). Light keeps what it was:
@@ -82,8 +84,8 @@
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 35%, var(--mute));
   --scrollbar-thumb-active: color-mix(in srgb, var(--ink) 65%, var(--mute));
 
-  /* The scrim behind a modal (O1): black in both themes (a veil over the page, not a surface). */
-  --scrim: rgb(0 0 0 / 0.7);
+  /* The scrim behind a modal (O1), a rule of mam: a near black veil over the page (#050505, never a pure black, guide C8), thinner in Light than in Dark (tokens-dark.css). */
+  --scrim: rgb(5 5 5 / 0.32);
 
   /* Motion (M1): hover is colour / background only, in --motion-base. */
   --motion-fast: 120ms;
@@ -128,6 +130,7 @@
   --color-info: var(--info);
   --color-row-hover: var(--row-hover);
   --color-mute-on-soft: var(--mute-on-soft);
+  --color-warning-on-soft: var(--warning-on-soft);
   --color-rule-on-soft: var(--rule-on-soft);
   --color-panel-nav: var(--panel-nav);
   /* bg-panel / bg-card are utilities of glass.css (a fill and the soft glass in Dark), so the theme names no colour for them. */
@@ -137,7 +140,7 @@
 
 /* The fonts of the guide (T1; the files are dist/fonts.css, written by static/fonts.mjs): Sora for Latin text, Noto Sans JP for
    Japanese, JetBrains Mono for code and for numbers that line up (font-mono; add tabular-nums where digits stack).
-   The size scale (T3): xs 12 · sm 14 · base 16 · lg 18 · xl 24 (h3) · 2xl 32 (h2) · 3xl 40 (h1), each with its line height (T4).
+   The size scale (T3): xs 12 · th 13 (table column headers only) · sm 14 · base 16 · lg 18 · xl 24 (h3) · 2xl 32 (h2) · 3xl 40 (h1), each with its line height (T4).
    Tailwind's own scale is switched off (--text-*: initial), so text-4xl and the like do not compile. */
 @theme {
   --font-sans: Sora, "Noto Sans JP", sans-serif;
@@ -146,6 +149,9 @@
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.6;
+  /* 13px: only the header of a table column (<th scope="col">), a rule of mam. */
+  --text-th: 0.8125rem;
+  --text-th--line-height: 1.6;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.7;
   --text-base: 1rem;
@@ -188,6 +194,14 @@
   --default-transition-timing-function: var(--ease-out);
 }
 
+/* The width of the focus ring (#1221): 2px, and 3px on a control that is pressed or dragged (a button, a switch, a checkbox, a radio, a slider's thumb, a segment,
+   a chip or card that holds a radio / checkbox). Not inherited, so that a 3px card does not thicken the ring of a link inside it. */
+@property --focus-ring-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 2px;
+}
+
 /* Body text (T3, T4): 16px Regular at 1.8 — a long Japanese text is not set tight. */
 @layer base {
   body {
@@ -200,11 +214,17 @@
     font-weight: 600;
   }
 
-  /* The focus ring of a control that says nothing about it (C3): the same 2px solid --focus, offset 2 as the `focus-ring` utility below, not the
+  /* The 3px controls that the element itself tells apart (#1221). A link-type button (underline) is a text link: 2px. A button-looking <a> or <label>, a chip
+     and a card say `focus-thick` below; a button that is a field (the model picker) says `focus-thin`. */
+  :where(button:not(.underline), input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"])) {
+    --focus-ring-width: 3px;
+  }
+
+  /* The focus ring of a control that says nothing about it (C3): the same solid --focus, offset 2 as the `focus-ring` utility below, not the
      browser's own ring. :where() adds no specificity and the utilities layer wins over this one, so `focus-visible:outline-none` and
      `focus-visible:focus-ring` on a control still decide its ring. */
   :where(a, button, summary, [tabindex], input:is([type="checkbox"], [type="radio"], [type="file"]), video[controls], audio[controls]):focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-ring-width) solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -226,11 +246,25 @@
   }
 }
 
-/* The focus ring (C3): 2px solid --focus, offset 2. A utility so that every control says it the same way
+/* The focus ring (C3): solid --focus (--focus-ring-width: 2px or 3px), offset 2. A utility so that every control says it the same way
    (focus-visible:focus-ring, peer-focus-visible:focus-ring, ...). */
 @utility focus-ring {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: 2px;
+}
+
+@utility focus-thick {
+  --focus-ring-width: 3px;
+}
+
+@utility focus-thin {
+  --focus-ring-width: 2px;
+}
+
+/* The ring comes at once (M1: a focus takes 0-120ms; #1221): Tailwind's transition-colors also lists outline-color, which would fade the ring in over
+   --motion-base. This replaces its list; the hover colours change as before. */
+@utility transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
 }
 
 /* The sizes of an icon (I2): width and height from --icon-*, so that one change of a token moves every icon. */

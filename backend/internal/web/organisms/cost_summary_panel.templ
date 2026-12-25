@@ -22,8 +22,11 @@ templ CostSummaryPanel(projectID string, s domain.CostSummary) {
 				<dd class="text-xs text-mute">上限: { ceilingText(s.ProjectCeiling) }</dd>
 				if s.ProjectCeiling != nil {
 					<dd class="mt-1">
-						<progress class={ meterClass(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } value={ intText(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } max="100" aria-label="Project budget の消化率"></progress>
+						<progress class="h-1.5 w-full" value={ intText(spentPercent(s.Project.Estimated, s.ProjectCeiling)) } max="100" aria-label="Project budget の消化率"></progress>
 					</dd>
+					if note := meterNote(spentPercent(s.Project.Estimated, s.ProjectCeiling)); note != "" {
+						<dd class="mt-1 text-xs text-ink" data-testid="budget-meter-note">{ note }</dd>
+					}
 				}
 			</div>
 			<div class="rounded-lg border border-border bg-panel p-3">
@@ -40,11 +43,11 @@ templ CostSummaryPanel(projectID string, s domain.CostSummary) {
 			<p class="text-sm text-mute">Scene がまだありません。</p>
 		} else {
 			<table class="w-full text-left text-sm">
-				<thead class="text-xs text-mute">
+				<thead>
 					<tr>
-						<th scope="col" class="py-1 pr-2 font-semibold">Scene / Shot</th>
-						<th scope="col" class="py-1 pr-2 text-right font-semibold">推定</th>
-						<th scope="col" class="py-1 text-right font-semibold">実コスト</th>
+						<th scope="col" class="py-1 pr-2 text-th font-normal text-mute">Scene / Shot</th>
+						<th scope="col" class="py-1 pr-2 text-right text-th font-normal text-mute">推定</th>
+						<th scope="col" class="py-1 text-right text-th font-normal text-mute">実コスト</th>
 					</tr>
 				</thead>
 				<tbody>

@@ -5,6 +5,7 @@ import (
 	"net/url"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/shotprompt"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/viaprovider"
 )
@@ -63,7 +64,7 @@ func (b openRouter) GenerateVideo(ctx context.Context, _ string, req modeladapte
 		if err := fetch(ctx, b.API, b.BaseURL()+"/videos/"+url.PathEscape(job.ID), auth, &st); err != nil {
 			return false, err
 		}
-		switch st.Status {
+		switch liveness.Seen(ctx, st.Status) {
 		case "completed":
 			return true, nil
 		case "failed", "cancelled", "expired":

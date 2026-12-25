@@ -43,9 +43,16 @@ type Deps struct {
 	// after the Scene / Shot plan (#1108). Nil: the sentence leaves them out.
 	Facts func(ctx context.Context, projectID string) (references, characters int, err error)
 	// Gate starts the generation by itself after the Scene / Shot plan (spec/spec.md §4.3). Nil: off; the user starts each Shot.
-	Gate   *genstage.Gate
+	Gate *genstage.Gate
+	// Hold keeps the pipeline of a Project waiting for the user: a Project whose plan variants were proposed does not plan by itself,
+	// and a variant Project does not start generating before its estimate is confirmed (Issue #1302). hasScenes tells whether the
+	// Scene / Shot plan exists. Nil: nothing is held.
+	Hold   Hold
 	Logger *slog.Logger
 }
+
+// Hold decides whether a Project waits (Deps.Hold).
+type Hold func(ctx context.Context, p domain.Project, hasScenes bool) (bool, error)
 
 // Pipeline runs the planning stages. It holds no per-Project state: every step derives what is left to do from what is stored.
 type Pipeline struct {
@@ -56,6 +63,7 @@ type Pipeline struct {
 	facts    func(ctx context.Context, projectID string) (references, characters int, err error)
 	chat     Chat
 	gate     *genstage.Gate
+	hold     Hold
 	logger   *slog.Logger
 
 	producer     *planning.Producer
@@ -67,7 +75,7 @@ type Pipeline struct {
 // New returns a Pipeline. Deps.Logger must be set.
 func New(d Deps) *Pipeline {
 	return &Pipeline{
-		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, logger: d.Logger,
+		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, hold: d.Hold, logger: d.Logger,
 		producer:     planning.NewProducer(d.LLM),
 		writer:       planning.NewWriter(d.LLM),
 		director:     planning.NewDirector(d.LLM),
@@ -79,6 +87,9 @@ func New(d Deps) *Pipeline {
 func (s *Pipeline) NeedsWork(ctx context.Context, p domain.Project) (bool, error) {
 	if p.Mode != domain.ModeAuto {
 		return false, nil
+	}
+	if held, err := s.held(ctx, p); err != nil || held {
+		return false, err
 	}
 	switch p.State {
 	case domain.StateDraft:
@@ -117,6 +128,9 @@ func (s *Pipeline) Advance(ctx context.Context, projectID string) error {
 		if p.Mode != domain.ModeAuto {
 			return nil // DIRECTOR MODE: the user drives
 		}
+		if held, err := s.held(ctx, p); err != nil || held {
+			return err
+		}
 		var progressed bool
 		switch p.State {
 		case domain.StateDraft:
@@ -132,6 +146,17 @@ func (s *Pipeline) Advance(ctx context.Context, projectID string) error {
 			return err
 		}
 	}
+}
+
+func (s *Pipeline) held(ctx context.Context, p domain.Project) (bool, error) {
+	if s.hold == nil {
+		return false, nil
+	}
+	has, err := s.plans.HasScenes(ctx, p.ID)
+	if err != nil {
+		return false, err
+	}
+	return s.hold(ctx, p, has)
 }
 
 // scriptStage is PLANNING: Producer → Writer make a script version; the script checkpoint decides
@@ -243,8 +268,16 @@ func (s *Pipeline) shotPlanStage(ctx context.Context, p domain.Project) (bool, e
 	if err := s.plans.SavePlan(ctx, p.ID, plan, board); err != nil {
 		return false, err
 	}
+	held, err := s.held(ctx, p)
+	if err != nil {
+		return false, err
+	}
 	done := fmt.Sprintf("Scene / Shot の計画ができました（%d Scene / %d Shot）。補助ビューの「Scene / Shot」で構成を確認できます。", len(plan.Scenes), plan.ShotCount())
-	if err := s.chat.Announce(ctx, p.ID, domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: done + "\n" + s.mainLineWait(ctx, p.ID, plan.ShotCount()).Text()}); err != nil {
+	next := "合計見積もりの確認を待っています。元のプロジェクトの「複数案」で確認すると生成が始まります。"
+	if !held {
+		next = s.mainLineWait(ctx, p.ID, plan.ShotCount()).Text()
+	}
+	if err := s.chat.Announce(ctx, p.ID, domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindText, Content: done + "\n" + next}); err != nil {
 		s.logger.Error("post plan notice failed", "project_id", p.ID, "err", err)
 	}
 	return true, nil // the generation starts next (the gate does nothing while it is off: the user starts each Shot)

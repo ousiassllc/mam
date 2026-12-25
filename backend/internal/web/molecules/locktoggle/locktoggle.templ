@@ -66,7 +66,7 @@ templ Toggle(d Data) {
 			<input type="hidden" name={ h.Name } value={ h.Value }/>
 		}
 		<span class="w-40 shrink-0 text-ink">{ d.label() }</span>
-		<span role="group" aria-label={ d.label() + " の制御" } class="inline-flex gap-1 rounded-md bg-accent-soft p-1">
+		<span role="group" aria-label={ d.label() + " の制御" } class="inline-flex gap-2 rounded-md bg-accent-soft p-1">
 			for _, m := range d.modes() {
 				<button type="submit" name="mode" value={ string(m) } aria-pressed={ boolText(d.Mode == m) } class={ lockModeClass(d.Mode == m) } data-ripple>{ m.Label() }</button>
 			}

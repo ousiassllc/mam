@@ -17,6 +17,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/credential"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
+	"github.com/ousiassllc/mam/backend/internal/gpugate"
 )
 
 // Options of Build.
@@ -34,6 +35,11 @@ type Options struct {
 	// Prepare, when set, runs before every call of a model of a registered endpoint (the bundled ComfyUI is
 	// started here when it is not running). A failure is the failure of the call.
 	Prepare PrepareFunc
+	// Unresponsive, when set, is told that the ComfyUI of an endpoint stopped answering (localcfg.UnresponsiveError). It
+	// MUST NOT block.
+	Unresponsive func(endpoint string)
+	// Hold, when set, keeps the GPU from the next job while a cancelled one of an endpoint of this PC may still run.
+	Hold func() *gpugate.Hold
 }
 
 // Build returns the backends of cfg. A model of an endpoint that cannot be built (a bad base URL) is
@@ -58,6 +64,12 @@ func Build(cfg modeladapter.Config, keys credential.Store, o Options) modeladapt
 			continue
 		}
 		c.PollEvery = o.PollEvery
+		if o.Unresponsive != nil {
+			c.OnUnresponsive = func() { o.Unresponsive(name) }
+		}
+		if localcfg.OnThisGPU(e.BaseURL) {
+			c.Hold = o.Hold
+		}
 		clients[name] = c
 	}
 	for key, m := range cfg.LocalModels {

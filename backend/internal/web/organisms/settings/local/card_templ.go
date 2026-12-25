@@ -143,7 +143,7 @@ func endpointDetails(e Endpoint) templ.Component {
 
 // endpointCard is the card of an endpoint: the buttons that test it, change it, open its models and delete it. A pinned
 // file leaves the ones that change it disabled, with the reason.
-func endpointCard(pinned bool, note string, e Endpoint, kind cardKind, oob bool) templ.Component {
+func endpointCard(pinned bool, e Endpoint, kind cardKind, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -183,7 +183,7 @@ func endpointCard(pinned bool, note string, e Endpoint, kind cardKind, oob bool)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, "編集", e.Name, guard(pinned, note, modal.OpenAttrs(editURL(e.Name, kind), EditFocusKey(e.Name)))).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneNeutral, "編集", e.Name, guard(pinned, modal.OpenAttrs(editURL(e.Name, kind), EditFocusKey(e.Name)))).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -198,7 +198,7 @@ func endpointCard(pinned bool, note string, e Endpoint, kind cardKind, oob bool)
 				return templ_7745c5c3_Err
 			}
 			if kind == cardList {
-				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneDanger, "削除", e.Name, guard(pinned, note, templ.Attributes{
+				templ_7745c5c3_Err = atoms.SmallButtonFor(atoms.ToneDanger, "削除", e.Name, guard(pinned, templ.Attributes{
 					"type":       "button",
 					"hx-delete":  paths.LocalEndpoint(e.Name),
 					"hx-target":  listSelector,
@@ -228,13 +228,13 @@ func editURL(name string, kind cardKind) string {
 	return paths.LocalEndpoint(name, "edit")
 }
 
-// guard is attrs of a control that changes the settings file; for a pinned file it is a disabled button that says why
-// (the request is never sent).
-func guard(pinned bool, note string, attrs templ.Attributes) templ.Attributes {
+// guard is attrs of a control that changes the settings file; for a pinned file it is a disabled button (the request is
+// never sent; why is the note at the top of the page).
+func guard(pinned bool, attrs templ.Attributes) templ.Attributes {
 	if !pinned {
 		return attrs
 	}
-	return templ.Attributes{"type": "button", "disabled": true, "title": note}
+	return templ.Attributes{"type": "button", "disabled": true}
 }
 
 // EndpointCardOOB is the card of an endpoint as the answer of a save: it replaces the card with its id out of band. On
@@ -257,12 +257,12 @@ func EndpointCardOOB(e Endpoint, onPage bool) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if onPage {
-			templ_7745c5c3_Err = endpointCard(false, "", e, cardPage, true).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = endpointCard(false, e, cardPage, true).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = endpointCard(false, "", e, cardList, true).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = endpointCard(false, e, cardList, true).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

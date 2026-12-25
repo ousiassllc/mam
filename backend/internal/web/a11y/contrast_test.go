@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ousiassllc/mam/backend/internal/web/a11y/uisrc"
 )
 
 // text-neutral-500 (#737373) is 3.78:1 on the neutral-900 cards and 4.18:1 on the neutral-950 page:
@@ -81,4 +83,35 @@ func TestTokens_PlaceholderIsMute(t *testing.T) {
 func TestTokens_RuleOnSoftShowsOnTheSelectedFaceInDark(t *testing.T) {
 	assert.Equal(t, tokenValue(t, "light", "border"), tokenValue(t, "light", "rule-on-soft"), "Light is unchanged")
 	assert.GreaterOrEqual(t, contrast(tokenValue(t, "dark", "rule-on-soft"), tokenValue(t, "dark", "accent-soft")), 3.0, "Dark")
+}
+
+// A warning's words on a soft face take --warning-on-soft (mam's rule, color-rules.md §3): the 10% warning tint over --surface, --bone or --accent-soft, and
+// --accent-soft / --row-hover as they are, are AA (4.5:1) in both themes. --warning itself falls short on the tint in Light, which is the reason for the token.
+func TestTokens_WarningOnSoftIsReadableOnEverySoftFace(t *testing.T) {
+	for _, theme := range []string{"light", "dark"} {
+		text := tokenValue(t, theme, "warning-on-soft")
+		for _, face := range []string{"surface", "bone", "accent-soft"} {
+			tint := over(tokenValue(t, theme, "warning"), 0.1, tokenValue(t, theme, face))
+			assert.GreaterOrEqual(t, contrast(text, tint), 4.5, "text-warning-on-soft on bg-warning/10 over --%s in %s", face, theme)
+		}
+		for _, face := range []string{"accent-soft", "row-hover"} {
+			assert.GreaterOrEqual(t, contrast(text, tokenValue(t, theme, face)), 4.5, "text-warning-on-soft on --%s in %s", face, theme)
+		}
+	}
+	tint := over(tokenValue(t, "light", "warning"), 0.1, tokenValue(t, "light", "accent-soft"))
+	assert.Less(t, contrast(tokenValue(t, "light", "warning"), tint), 4.5, "the reason --warning-on-soft exists")
+}
+
+// No text on the 10% warning tint is --warning: it takes --warning-on-soft. An icon or an edge stays --warning.
+func TestSources_WarningTintTextIsOnSoft(t *testing.T) {
+	plain := regexp.MustCompile(`(?:^|[^\w-])text-warning(?:[^\w-]|$)`)
+	for _, path := range uisrc.ColorSources(t) {
+		src, err := os.ReadFile(path)
+		require.NoError(t, err)
+		for n, line := range strings.Split(string(src), "\n") {
+			if strings.Contains(line, "bg-warning/10") {
+				assert.NotRegexp(t, plain, line, "%s:%d: text on bg-warning/10 is text-warning-on-soft", path, n+1)
+			}
+		}
+	}
 }

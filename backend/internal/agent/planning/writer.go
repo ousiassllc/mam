@@ -25,6 +25,8 @@ type ScriptInput struct {
 	Feedback string
 	// Notes are the production notes the Writer may use as context (spec/spec.md §9.4).
 	Notes []domain.NoteView
+	// Rules are further fixed conditions of this script (the Brand constraints and the angle of a plan variant), "" for none.
+	Rules string
 }
 
 const writerSystem = systemPrefix + `あなたは Writer Agent です。コンセプトと構成から脚本を書きます。
@@ -47,7 +49,7 @@ scenes は動画の流れの順に並べ、全体の長さが Brief の Duration
 // Write returns the Script.
 func (w *Writer) Write(ctx context.Context, in ScriptInput) (domain.Script, error) {
 	user := "## Creative Brief\n" + briefText(in.Brief, in.Template) +
-		"\n## コンセプトと構成\n" + mustJSON(in.Concept) + "\n" + feedbackText(in.Previous, in.Feedback) + notesText(in.Notes)
+		"\n## コンセプトと構成\n" + mustJSON(in.Concept) + "\n" + feedbackText(in.Previous, in.Feedback) + notesText(in.Notes) + in.Rules
 	s, err := llm.CompleteJSON[domain.Script](ctx, w.llm, llm.AgentWriter, llm.Request{System: writerSystem, User: user})
 	if err != nil {
 		return domain.Script{}, fmt.Errorf("writer: %w", err)

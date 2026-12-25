@@ -1,0 +1,37 @@
+name: GPT-SoVITS macOS wheels
+
+# Builds the Apple Silicon wheels of the parts GPT-SoVITS needs that PyPI only has as source (scripts/gptsovits-macos/build.sh;
+# spec/architecture/model-manager/local-runtime.md §16.2). Manual only: it uploads a workflow artifact and publishes nothing.
+# Publishing the wheels to a GitHub Release is a separate step by hand, described in the spec.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      # python-build-standalone, the interpreter the macOS runtime is to be assembled with (spec §16.2), so the tags match.
+      PYTHON_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.10.22%2B20261009-aarch64-apple-darwin-install_only.tar.gz
+      PYTHON_SHA256: 02d1a66b5fe8676e6df5084f4e0b71779a4e6f1c46f192d3d3a12b7eb3a789ec
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the wheels
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/python.tar.gz" "$PYTHON_URL"
+          echo "$PYTHON_SHA256  $RUNNER_TEMP/python.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/python.tar.gz" -C "$RUNNER_TEMP"
+          bash scripts/gptsovits-macos/build.sh "$RUNNER_TEMP/python/bin/python3" wheels
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gptsovits-macos-wheels
+          path: wheels/
+          if-no-files-found: error

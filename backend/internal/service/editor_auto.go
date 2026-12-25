@@ -31,6 +31,7 @@ func (s *EditorService) AdvanceAuto(ctx context.Context, projectID string) {
 		return // a run is going on; it looks at the Project again when it ends
 	}
 	defer unlock()
+	defer s.variants.ExportReady(ctx, projectID) // a pattern of a submission set is exported once it is READY (#1302)
 	// ctx stays cancelable, so that Close does not wait for the stages of the chain: what a stage
 	// stores and announces survives it (EditorService.announce, backTo), and the one that was
 	// cut short is not reported, since it stopped for the shutdown.
@@ -208,7 +209,7 @@ func (s *EditorService) resumeAuto(ctx context.Context) {
 // autoWaiting tells the states in which AdvanceAuto has something to start.
 func autoWaiting(state domain.ProjectState) bool {
 	switch state {
-	case domain.StateVisualDesign, domain.StateGenerating, domain.StateJudging, domain.StateRepairing, domain.StateAudio:
+	case domain.StateVisualDesign, domain.StateGenerating, domain.StateJudging, domain.StateRepairing, domain.StateAudio, domain.StateReady:
 		return true
 	}
 	return false

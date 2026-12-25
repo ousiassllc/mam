@@ -17,15 +17,19 @@
 | 補助の文字 | `text-mute`（補助・キャプション用。本文の長文には使わない） | 旧パレットの `text-neutral-500` は使わない（`a11y/contrast_test.go`） |
 | 主要な文字 | `text-ink` | |
 | アイコンの色 | `text-accent`（インク色） | 飾りなので 1.4.11 の対象外だが、見える色にしておく |
-| フォーカスの輪 | `focus-visible:focus-ring`（`tokens.css` の `@utility`。`outline: 2px solid var(--focus)` + `outline-offset: 2px`。`--focus` はライト `#4a72d0`・ダーク `#60a5fa`） | `peer-focus-visible:focus-ring`（チャットの添付）も同じ。輪は `outline` なので Windows のハイコントラスト（`forced-colors`）でも描かれ、`ring-*` の影の輪は使わない。輪を出さない見出しなどは `focus-visible:outline-none` |
+| フォーカスの輪 | `focus-visible:focus-ring`（`tokens.css` の `@utility`。`outline: var(--focus-ring-width) solid var(--focus)` + `outline-offset: 2px`。太さは部品の種類で 3px / 2px（[color-rules.md](color-rules.md) §1「輪の太さと出方」）。色は `--focus` の実線だけ。`--focus` はライト `#4a72d0`・ダーク `#60a5fa`） | `peer-focus-visible:focus-ring`（チャットの添付）も同じ。輪は `outline` なので Windows のハイコントラスト（`forced-colors`）でも描かれ、`ring-*` の影の輪は使わない。輪を出さない見出しなどは `focus-visible:outline-none` |
 | ホバー | `hover:border-mute hover:bg-row-hover`（一覧・表の行・リンクのカード。ダークは `#262624`）。ボタンは `hover:bg-accent-soft` | 見た目の補助。ホバーだけに意味を持たせない |
 | 動き | 色・背景の `transition-colors`（`--motion-base` 180ms・`--ease-out`）と `motion-reduce:transition-none`。拡大・移動・アニメーションは使わない。例外は下の「動き（#1040）」 | #797（`prefers-reduced-motion`）。スピナーは処理中表示なので、reduced-motion でも回す（#1040） |
 | 主ボタンの `bg-accent` | `atoms.TonePrimary` の実ボタン専用 | カードの見た目に使わない（カードはリンクであってボタンではない） |
 | 状態 | `atoms.Badge`（neutral / info / warn / ok / error）と文字。**色だけで伝えない**（#790・#795） | §2 の対応表 |
 | カードの枠 | `border-border` は飾り。カードはタイトルの文字とフォーカスの輪で見分ける | 入力欄の枠のコントラスト（`field_border_test`）の対象ではない |
 | スライダー（`input[type=range]`。#955） | アプリの**すべて**のスライダーが `static/src/css/slider.css` の共通の見た目（レール 4px・つまみ 16px の丸（6px は進捗バー O12 の高さで、スライダーではない）。塗り `--accent`・残り `--accent-soft`・つまみ `--surface` に `--border` 1px の縁）。`focus-visible`（`--focus` の輪）・無効（`--mute`）を持つ。色は [color-rules.md](color-rules.md) §4.1。値は `<output>` を横（参照画像・LoRA の強さ）か上（プロンプトマッチの目標）に置く（動画の再生位置は、下のタイムコードが値） | 要素は `<input type=range>` のまま（矢印キー・ドラッグ・範囲・刻み・初期値は変えない）。WebKit にレールの塗りの疑似要素が無いので、塗りは `--fill`（`components/slider/slider.ts` が値から書く。Lit は `sliderStyle()`）と `linear-gradient` で描く。新しいスライダーは class で見た目を足さず、幅・並べ方だけ書く |
-| 進捗バー（`<progress>`。ガイド O12） | アプリの**すべて**の `<progress>` が `static/src/css/progress.css` の共通の見た目（高さ 6px・角丸 full・レール `--accent-soft`・塗り `--accent`。ブラウザ標準の青い塗り・枠は `appearance: none` で消す）。`aria-label` で名前を付ける。Windows のハイコントラストはシステムの色（`Highlight`・`GrayText`）。予算のメーターだけ、塗りが状態色（[color-rules.md](color-rules.md) §4 の承認済みの例外）。Lit の独自の帯（動画プレイヤーの読み込み）も高さ 6px・角丸 full・`role="progressbar"` と `aria-valuenow` | 値のない（不明な）作業にはバーを出さない（[jobs-screen.md](jobs-screen.md)） |
-| チェックボックス（`input[type=checkbox]`。ガイド §4「フォーム」。#1268） | アプリの**すべて**のチェックボックスが `static/src/css/checkbox.css` の共通の見た目（18px・`rounded-sm`（`--r-sm`）・外枠 1px `--mute`・地は入力欄と同じ `--field`・オンは `--accent` の塗りに `--bone` のチェック。ブラウザ標準の 13 px 前後の箱は `appearance: none` で消す）。`components` レイヤーなので、`sr-only`（選ぶカードの見えない箱）・`mt-1` などのユーティリティが勝つ。無効は不透明度 .5（入力欄と同じ。O7）。フォーカスの輪は `tokens.css` の `@layer base` が出す。Windows のハイコントラストは標準の箱（`forced-colors`）。ラジオは対象外（`accent-color` のまま） | 色は `--mute` / `--accent` / `--bone` / `--field` のトークンだけ（[color-rules.md](color-rules.md)）。検査: `a11y/formstate/formstate_test.go` |
+| 進捗バー（`<progress>`。ガイド O12） | アプリの**すべて**の `<progress>` が `static/src/css/progress.css` の共通の見た目（高さ 6px・角丸 full・レール `--accent-soft`・塗り `--accent`。ブラウザ標準の青い塗り・枠は `appearance: none` で消す）。`aria-label` で名前を付ける。Windows のハイコントラストはシステムの色（`Highlight`・`GrayText`）。予算のメーターも同じ塗り（状態色にしない。#1221）で、上限に近い（80% 以上）・達した（100% 以上）はメーターの下の文（「上限に近づいています（80% 以上）。」「上限に達しました。」。`data-testid="budget-meter-note"`）で伝える。Lit の独自の帯（動画プレイヤーの読み込み）も高さ 6px・角丸 full・`role="progressbar"` と `aria-valuenow` | 値のない（不明な）作業にはバーを出さない（[jobs-screen.md](jobs-screen.md)） |
+| チェックボックス（`input[type=checkbox]`。ガイド §4「フォーム」。#1268） | アプリの**すべて**のチェックボックス（`role="switch"` を除く。次の行）が `static/src/css/checkbox.css` の共通の見た目（18px・`rounded-sm`（`--r-sm`）・外枠 1px `--mute`・地は入力欄と同じ `--field`・オンは `--accent` の塗りに `--bone` のチェック。ブラウザ標準の 13 px 前後の箱は `appearance: none` で消す）。`components` レイヤーなので、`sr-only`（選ぶカードの見えない箱）・`mt-1` などのユーティリティが勝つ。無効は不透明度 .5（入力欄と同じ。O7）。フォーカスの輪は `tokens.css` の `@layer base` が出す。Windows のハイコントラストは標準の箱（`forced-colors`）。ラジオは対象外（`accent-color` のまま） | 色は `--mute` / `--accent` / `--bone` / `--field` のトークンだけ（[color-rules.md](color-rules.md)）。検査: `a11y/formstate/formstate_test.go` |
+| スイッチ（`atoms.Switch`＝`input[type=checkbox][role=switch]`。#1220） | **続けて効くオン・オフの設定は、保存ボタンの有無に関係なくすべてスイッチ**。**同意・確認、複数から選ぶもの、選ぶカードの見えない入力、送信 1 回だけの指示（保存したキーの削除）、一覧の絞り込み（お気に入りだけ・モデルのフィルター）はチェックボックスのまま**。見た目は `static/src/css/switch.css`: トラック 36×20・つまみ 14・角丸 full。OFF は `--accent-soft`＋ `--border`（つまみ `--mute`）、ON は `--accent`・つまみ `--bone`。無効は不透明度 .4。フォーカスの輪は共通の輪。Windows のハイコントラストは `CanvasText` / `Highlight` と、つまみの位置で ON / OFF を見分ける。`checkbox.css` はスイッチに当たらない。文言は Regular 14px・`--ink`。要素はチェックボックスのままなので、送る名前・値とキーボード操作（Space）は変わらず、読み上げは「スイッチ・オン / オフ」。保存のしかたは変えない（保存ボタンのある画面は保存ボタンで保存する） | `static/src/components/layout/switch.wtest.ts`・`atoms/field_test.go` |
+| 欄の名前（#1220） | 入力・セレクト・テキストエリア・ファイルの `<label>` と欄の組の `<legend>` は **12px・Regular・`--mute`**（`--accent-soft` の地の上では `--mute-on-soft`）。`<label>` 自身か名前の `<span>` に付ける。チェックボックス・スイッチ・選ぶカードの文言、押して使う `<label>`（ファイル選択のボタン・ドロップ領域）は欄の名前ではないので対象外。長い説明は名前に入れず、欄の下の `<p class="text-sm text-ink">` に出して `aria-describedby` で結ぶ。`text-xs` を外枠に付けて入力欄や説明へ継承させない（T3） | `a11y/texttest/field_name_test.go`・`typography_test.go` |
+| 左の 2px の縦線（#1220） | **引用と現在地だけ**。色は無彩色（引用 `--border` / `--rule-on-soft`、現在地 `--accent`）。お知らせのバナー（`settingsui.Banner`・`organisms/settings/media/banner.templ`・Lit の `NOTICE_BANNER`）には付けず、アイコンと文で伝える。ツリーの入れ子の 1px の線（`organisms/branch_view.templ`）は対象外 | `molecules/settingsui/settingsui_test.go` |
+| 選択の色と ON の色（#1220） | 選択中の表示に状態色を使わない。セグメントの選択面は `--surface`、選んだカード・チップは `--accent` の枠と `--accent-soft` の地。状態色は成功・注意・エラー・情報だけ。**無効の選択肢・選択カードの不透明度は .6**（.4 では文字が読めない）。チェックボックス・ラジオの ON の色は `--accent`（チェックボックスは `checkbox.css`、ラジオは `accent-color: var(--accent)`） | `a11y/formstate/formstate_test.go` |
 
 ### 文字（Issue #1037）
 
@@ -34,10 +38,10 @@
 | 項目 | 決まり |
 |------|--------|
 | フォント（T1） | 英字・UI・日本語は `font-sans`（Sora → Noto Sans JP）、コードと桁を揃える数値は `font-mono`（JetBrains Mono）。いずれも SIL OFL。`static/fonts.mjs` が `@fontsource-variable/*` から `dist/fonts.css` と `dist/fonts/*.woff2` を作り、レイアウトが `paths.StaticFontsCSS` を読む（ネットワークからは取らない）。ライセンス全文は `THIRD_PARTY_NOTICES.md` |
-| サイズ（T3） | `text-xs` 12 · `text-sm` 14 · `text-base` 16 · `text-lg` 18 · `text-xl` 24（h3）· `text-2xl` 32（h2）· `text-3xl` 40（h1）。Tailwind の既定の大きさ（20・30・36）は無効。本文（文章として読ませる `<p>`・表の本体・一覧（`ul` / `ol` / `li`。JS が `createElement` で組み立てる行も）・コピーして使うコマンドの `pre`・カードや表の主たる値（接続先 URL・モデル ID の `code`）・警告とエラーの文（`text-warning` / `text-danger`）・入力欄（`input` / `select` / `textarea`。`type=file` と Lit の入力も）・リンク型ボタンの文字）は `text-sm` 以上、`text-xs` は 1 文の注記・バッジ・表の見出し・`dt` のラベルだけ。**2 文以上の `<p>` は `text-xs` にしない**。**`text-xs` は子に継承される**ので、`text-xs` の外枠（`div` / `label` / `details` / `form`）の中に本文・入力欄・警告・ボタンを置かない（外枠から外し、短い注記・ラベルにだけ個別に付ける）。**`label` / `legend` は名前だけ**にし、2 文以上の説明は入力欄の下の `<p class="text-sm text-ink">` に出して `aria-describedby` で結ぶ（読み上げで名前が長くならない）（`a11y/texttest/typography_test.go` の `TestSources_TextToReadIsAtLeast14px`・`TestSources_TextToReadIsNot12pxByInheritance`・`TestRendered_TextToReadIsNot12px` が検査。後の 2 つは祖先の `text-xs` と描画した HTML を見る） |
+| サイズ（T3） | `text-xs` 12 · `text-th` 13（表の列の見出しだけ。mam の規定） · `text-sm` 14 · `text-base` 16 · `text-lg` 18 · `text-xl` 24（h3）· `text-2xl` 32（h2）· `text-3xl` 40（h1）。Tailwind の既定の大きさ（20・30・36）は無効。本文（文章として読ませる `<p>`・表の本体・一覧（`ul` / `ol` / `li`。JS が `createElement` で組み立てる行も）・コピーして使うコマンドの `pre`・カードや表の主たる値（接続先 URL・モデル ID の `code`）・警告とエラーの文（`text-warning` / `text-danger`）・入力欄（`input` / `select` / `textarea`。`type=file` と Lit の入力も）・リンク型ボタンの文字）は `text-sm` 以上、`text-xs` は 1 文の注記・バッジ・`dt` のラベルだけ。**2 文以上の `<p>` は `text-xs` にしない**。**`text-xs` は子に継承される**ので、`text-xs` の外枠（`div` / `label` / `details` / `form`）の中に本文・入力欄・警告・ボタンを置かない（外枠から外し、短い注記・ラベルにだけ個別に付ける）。**`label` / `legend` は名前だけ**にし、2 文以上の説明は入力欄の下の `<p class="text-sm text-ink">` に出して `aria-describedby` で結ぶ（読み上げで名前が長くならない）（`a11y/texttest/typography_test.go` の `TestSources_TextToReadIsAtLeast14px`・`TestSources_TextToReadIsNot12pxByInheritance`・`TestRendered_TextToReadIsNot12px` が検査。後の 2 つは祖先の `text-xs` と描画した HTML を見る） |
 | 行間（T4） | サイズごとに `xs` 1.6 · `sm` 1.7 · `base` 1.8 · `lg` 1.7 · `xl` 1.5 · `2xl` 1.4 · `3xl` 1.3。`body` は 16px・1.8 |
-| ウェイト（T2） | Regular（400）と SemiBold（600）の 2 段だけ。SemiBold は見出し（`h1`〜`h4`）・ボタン・`<summary>`・表の見出し行だけ。ナビ・リンク・ラベル・数値には付けない（現在地は色と背景で示す）。`font-medium` は使わない |
-| 数値（T5） | 桁を揃える数値（金額・容量）は `font-mono tabular-nums`、表の数値列は右寄せ（件数・実績・日時の列も `font-mono tabular-nums`。日時は左寄せのままでよい）。表の見出し行（列の見出し `<th scope="col">` すべて）は `text-xs font-semibold text-mute`（`font-normal` にしない。`TestSources_HeaderRowOfATableIsSemiBold`）、行の見出し（`<th scope="row">`）と `<legend>` は Regular（`font-normal`） |
+| ウェイト（T2） | Regular（400）と SemiBold（600）の 2 段だけ。SemiBold は見出し（`h1`〜`h4`）・ボタン・`<summary>`・`<strong>` だけ。表の見出し（列・行）は Regular。ナビ・リンク・ラベル・数値には付けない（現在地は色と背景で示す）。`font-medium` は使わない |
+| 数値（T5） | 桁を揃える数値（金額・容量）は `font-mono tabular-nums`、表の数値列は右寄せ（件数・実績・日時の列も `font-mono tabular-nums`。日時は左寄せのままでよい）。表の列の見出し（`<th scope="col">` すべて。mam の規定。#1222）は `text-th`（13px）・`font-normal`・`text-mute`（`--accent-soft` の地の上は `text-mute-on-soft`。`TestSources_ColumnHeadersAre13pxRegularMute`）、行の見出し（`<th scope="row">`）と `<legend>` は Regular（`font-normal`） |
 
 ### 形・余白・線（Issue #1038）
 
@@ -59,7 +63,7 @@
 
 | 項目 | 決まり |
 |------|--------|
-| ホバー・フォーカス（M1） | 色・背景だけ、`--motion-base` 180ms（フォーカスは即時〜`--motion-fast` 120ms）。`transition-colors` が既定でこの値を取る。光彩・拡大はしない |
+| ホバー・フォーカス（M1） | 色・背景だけ、`--motion-base` 180ms（フォーカスは即時〜`--motion-fast` 120ms）。`transition-colors` が既定でこの値を取り、対象に `outline-color` を含めない（フォーカスの輪は即時に出る。#1221）。光彩・拡大はしない |
 | 処理中表示（M3） | スピナー（`atoms.Spinner`）と、更新ボタンの待ち中に出る同じスピナー（矢印のアイコンは回さず、待ち中だけスピナーに替える）は、`prefers-reduced-motion: reduce` でも回す（`motion-reduce:animate-none` を付けない）。移動・スライドの飾りだけを止める（`motion-reduce:transition-none`）。オーバーレイのフェードは reduce で 100ms 以内 |
 | リップル（M4） | **ボタンの外見（`atoms.ButtonClass` / `SmallButtonClass`・ページ送りのリンク）を使う `<label>`・`<a>` にも `data-ripple` を付ける**（`a11y/shape_test.go` の `TestSources_ButtonLookedElementsHaveTheRipple`。`transition-colors` には必ず `motion-reduce:transition-none` を添える: `TestSources_TransitionsStopForReducedMotion`）。`data-ripple` の付いたボタン（`atoms.Button` / `SmallButton` / `ButtonLink` / `…For` / `IconButton`・モーダルとトーストの閉じる・左メニューのボタン）の押下で、押した点から円が広がって消える（`--motion-slow` 280ms・`--ease-out`。円は `currentColor` の 20%）。無効なボタンと reduced-motion では出ない |
 | 出現・退出（M5） | `<dialog>`・popover・トーストは、出現がフェードイン `--motion-fade-in` 320ms（`--ease-out`）、退出がフェードアウト `--motion-fade-out` 240ms（`--ease-in`）。スクラム（`dialog::backdrop`）は `--scrim` を同じ時間でフェードする。移動は付けない。インラインアラートも同じで、閉じるボタンで `data-leaving` が付き、フェードアウトしてから取り除く。接続断の通知（`atoms.ConnectionNotice`。`[data-connection-lost]`）も同じで、つながり直すと `lib/ui/connection-notice.ts` の `hide()` が `data-leaving` を付け、フェードが終わってから取り除く。確認モーダル（`confirm.ts`）の取り除きと、モーダル・モデル選択・インラインダイアログの中身の消去は、このフェードが終わってから行う（待つのは `getAnimations()` の transition。固定時間のタイマーは使わない。`components/lib/ui/fade.ts`）。reduced-motion では 100ms 以内 |
@@ -72,12 +76,12 @@
 |------|--------|
 | スクラムで閉じる（O1） | モーダルの `<dialog>` は、外側（スクラム）のクリックで閉じる（`static/src/components/scrim`。Esc・閉じるボタンも）。**押し始めもスクラム上だったときだけ**閉じる（欄の文字をなぞり選びして、スクラム上で離しただけでは閉じない。`pointerdown` の起点を見る）。閉じるボタンは `modal.Host` と同じ、ゼロ高さの `sticky top-0` の箱に入れ、スクロールしても届く位置に置く（モデルピッカーも同じ）。**保存するフォーム**の欄（ダイアログの中の `<form>` の `input` / `select` / `textarea`。検索欄（`type=search`）、`form` が存在しない名前の欄、`hx-get` のフォーム、ページ側のフォームに属する欄は除く）を変更したダイアログだけ、先に確認のモーダル「入力した内容は保存されません。閉じますか？」を出し、入力途中の内容を巻き込んで消さない。モデルピッカー・画像ピッカー・ポーズ選択のような「選ぶだけ」のダイアログは、絞り込みを触っても外側のクリックで 1 回で閉じる。スクラムはダイアログと一緒にフェードする（M5） |
 | 確認・破壊的操作（O2） | 確認は OS 標準の `confirm()` でなく、中央のモーダル（`modal.Confirm`。`--r-xl`・`shadow-modal`・危険ボタン「実行する」と「キャンセル」）。`hx-confirm` の要素は `htmx:confirm` をこのモーダルが受けてから送る（`static/src/components/confirm`）。破壊的でない確認（コピー・作り直し・取り消し・オンにする・ダウンロード・復元・学習を始める）は、その要素の `data-confirm-tone="primary"` と `data-confirm-label="コピーする"` を `confirm.ts` が読み、危険ボタンでなく主ボタンと具体的な言葉で出す（`modal.Confirm` は両方のボタンを持ち、使わないほうを取り除く）。`AppLayout` が `#confirm-template` を埋め込む。モデルマネージャーの年齢確認・ライセンス確認もページ内の枠でなく同じ `<dialog>`（`modal.InlineHost`。`showModal()` で開く） |
-| トースト（O3） | 「保存しました」のような **1 行の短い成功の文だけ**。画面下中央（下から 24）・高さ 40・ピル・`glass-toast`（ライトは `--ink` 地に `--bone` 字、ダークはガラスに `--ink` 字）・同時に 1 つ（新しいものが前を置き換える）・3 秒で自動消去。閉じるボタンも持たない。サーバーが返す成功は `atoms.ToastOOB`（`#toast-region` の中身を置き換える） |
+| トースト（O3） | 「保存しました」のような **1 行の短い成功の文だけ**。画面下中央（下から 24）・高さ 40・ピル・`glass-toast`（ライトは `--ink` 地に `--bone` 字、ダークはガラスに `--ink` 字）・同時に 1 つ（新しいものが前を置き換える）・3 秒で自動消去（`static/src/components/toast/toast.ts` の `TOAST_MS` の 1 か所で持ち、CSS のトークンは足さない。mam の規定）。閉じるボタンも持たない。サーバーが返す成功は `atoms.ToastOOB`（`#toast-region` の中身を置き換える） |
 | インラインアラート（O3） | エラー・業務エラー（403 / 409 / 423・予算超過・LOCK 違反など）・エラー詳細は、ページ上部（`#content` の先頭の `#alert-region`）に `atoms.Alert`（お知らせ / 成功 / 注意 / エラーの 4 種。アイコン＋見出し＋本文）で出す。閉じるまで残る（長い文を読み終えるため。WCAG 2.2.1）。同じ文は重ねない。サーバーは `atoms.ErrorAlertOOB`（`beforeend`）、スクリプトは `lib/alert.ts`（エラーは `#alert-template`、注意は `#alert-warning-template`） |
 | 接続の通知（O3） | 接続が切れた通知（`atoms.ConnectionNotice`）は、警告のアイコン＋文言＋ `border-warning/40` の枠と `bg-warning/10` の地（スナックバー。影なし）。トーストではない。左下に出し（`bottom-20 left-4`。トースト `bottom-6` の上で、重ならない）、幅は `max-w-[calc(100vw-2rem)]`・ボタンは `flex-wrap` で折り返す |
 | 入力欄の無効（O7。#1258） | `Input`・`Select`・`Textarea`（`atoms.fieldClass`）と Lit の入力・セレクト・テキストエリア（タイムラインのクリップ）の無効は不透明度 .5（`disabled:opacity-50`・`disabled:cursor-not-allowed`。ボタンの .4 とは別の値）。画面は欄ごとに別の値を足さない | `a11y/formstate/formstate_test.go` |
 | ボタン型の選択（チャットの選択肢・選択チップ。O7。#1265） | 無効は不透明度 .6（`disabled:opacity-60` / `peer-disabled:opacity-60`。ボタンの .4 では、題が Light で 2.81:1・補足が約 1.7:1 になり読めない。.6 で題は Light 5.35:1 以上。補足は有効時の `text-mute-on-soft` に .6 をかけると、文字内で一番濃い画素の実測で Light 2.74:1・Dark 3.15:1（レビューの測り方では Light 2.07:1・Dark 2.34:1 で 2.5:1 に届かなかった。こちらでは再現できていない）なので、余裕を持たせて、無効のときは題と同じ `--ink` にする（チャットの選択肢の補足は `group-disabled:text-ink`、答え済みの組は `in-data-answered:text-ink`）。補足も 2.5:1 以上（Light 5.5:1・Dark 7.2:1）。有効な選択肢との違いは、不透明度と枠の濃さ）。`pick.Glow`（モデルのカード）はガイドに値が無いので .6 のまま | 〃 |
-| 設定の表の見出し行（§4「テーブル」。#1264） | `thead` に `border-b border-border`（下線 1px）。見出しは `text-xs text-mute font-semibold` | 〃 |
+| 設定の表の見出し行（§4「テーブル」。#1264） | `thead` に `border-b border-border`（下線 1px）。見出しは `text-th text-mute font-normal`（上の「数値（T5）」の行の列の見出し） | 〃 |
 | カードの中の入れ子の面（§4「カード」。#1266） | エラー・コマンドの `<pre>`（`modelmgr` のエンジン・ランタイムの失敗内容、FaceFusion の手順のコマンド）の地は `bg-bone`（カードの `--surface` と同色にしない）。Light は白のカードの上に bone、Dark は `--surface` の上に `--bone` | 〃 |
 | ボタン（O7） | `font-semibold`・`rounded-md`・無効は不透明度 .4（`disabled:opacity-40`・`disabled:cursor-not-allowed`。リンク型ボタン `LinkButton` / `LinkButtonFor`・Lit の行のボタン・`modelpick` の入力風のボタンも）・小は高さ 32（`min-h-8`）・標準は 40（`min-h-10`）。種類は主（`TonePrimary`）・サブ（`ToneNeutral`。透明＋ `border-border`）・ゴースト（`ToneGhost`）・危険（`ToneDanger`）。`<label>` でファイル選択を開くものなど、ボタンに見える `<button>` でない要素は `atoms.ButtonClass` / `SmallButtonClass` の class を使う |
 | アコーディオン（O8） | native の `<details>`。見出し `<summary>` は SemiBold・`text-sm text-ink`・フォーカスの輪の 1 つの class（`atoms.SummaryClass`）。`<summary>` は配置の class だけを足し、太さ・色は足さない（`a11y/texttest/typography_test` が、`<summary>` が `atoms.SummaryClass` を使うかを見る） |
@@ -221,7 +225,7 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 </dialog>
 ```
 
-- **見た目**: 面・枠・影は `glass-modal`（ライトは `--surface`・`border-border`・`--shadow-modal`。ダークはガラスで、塗りは背後の文字が透けない濃さの `--glass-modal-bg`）。背後のスクラムはクラスでなく `tokens.css` の `--scrim`（`rgb(0 0 0 / 0.7)`）を `static/src/css/motion.css` が `dialog::backdrop` に当てる。
+- **見た目**: 面・枠・影は `glass-modal`（ライトは `--surface`・`border-border`・`--shadow-modal`。ダークはガラスで、塗りは背後の文字が透けない濃さの `--glass-modal-bg`）。背後のスクラムはクラスでなく `tokens.css` の `--scrim`（mam の規定。ライト `rgb(5 5 5 / 0.32)`・ダーク `rgb(5 5 5 / 0.6)`。[color-rules.md](color-rules.md) §1）を `static/src/css/motion.css` が `dialog::backdrop` に当てる。
 - **置く場所**: 設定の各ページの枠（`pages/settings_pages.templ`。1 ページに 1 つ）。`AppLayout` には足さない（他の画面に不要な要素を出さない。§8 の質問 4）。幅は既定 40rem（640 px）で、1024 px のウィンドウでも余白が残る。広い内容（モデルの割り当て表）は `data-size="lg"` で `max-w-3xl`。高さは画面の高さ − 4rem までで、超えたら中がスクロールする（700 px の高さでも収まる）。
 - **断片の形**（`GET …/edit` などが返す。ルートの根は `#mam-modal-content`）: `<h2 id="mam-modal-title">`（モーダルの名前）→ 任意で `<p id="mam-modal-desc">` → 本文（フォーム）→ フッター（`キャンセル`（`type=button data-modal-close`）と `保存`）。**最初に触る要素に `autofocus` を 1 つだけ付ける**（最初の入力欄。編集できる欄が無いときは閉じるボタン）。エラーは本文の先頭の `<p role="alert" id="mam-modal-error" tabindex="-1">`。
 - **開く**: 開くボタンは `hx-get="{URL}" hx-target="#mam-modal-body" hx-swap="innerHTML" data-modal-open data-focus-key="{キー}"` を持つ（属性は `modal.OpenAttrs(url, focusKey)` が作る）。応答が `#mam-modal-body` に入ったら（`htmx:afterSwap`）、`static/src/components/modal/` が `dialog.showModal()` を呼び、`autofocus` の要素へフォーカスする。応答が 404・409 でも、理由の断片（`role="alert"` と「閉じる」だけ）を同じように表示する（`main.ts` が HTML のエラー応答を swap する）。
@@ -331,6 +335,11 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 | 0.50 | 2026-12-08 | 入力欄の無効を .5・ボタン型の選択の無効を .4・設定の表の見出し行の下線・入れ子の `<pre>` の地 `bg-bone`・チェックボックスの共通の見た目（`checkbox.css`）を §1 に足した。Light も変わる（今回は Light も直す指定） | #1258 #1264 #1265 #1266 #1268 |
 | 0.51 | 2026-11-16 | §1 のプロンプトの重み調整の表で、モデルの注と `mam-weight-note` の黄色の `text-warning` を `text-ink`（`settingsui.Note` と同じ形）に改めた | Issue #1163 |
 | 0.52 | 2026-12-24 | §4 の「見た目」と §1 の面の行を、ダークのモーダルの塗りを濃いガラス（`--glass-modal-bg`）にした | #1287 |
+| 0.53 | 2026-12-24 | §11 にツールチップ部品を足し、ブラウザ標準の `title` 属性をやめた（無効ボタンの理由は近くの文言にした） | #1300 |
+| 0.54 | 2026-12-24 | §9 のスクラムの色をテーマ別の `--scrim`（mam の規定）にした | #1218 |
+| 0.55 | 2026-12-24 | §1 に 13px の段（`text-th`。表の列の見出しだけ）を足し、列の見出しを 13px・Regular・`--mute` にした。トーストの 3 秒の持ち場所を書いた | #1222 |
+| 0.56 | 2026-12-24 | §1 にスイッチ（`atoms.Switch`。チェックボックスとの使い分け）・欄の名前（12px・`--mute`）・左の 2px の縦線（引用と現在地だけ。お知らせバナーから外す）・選択の色と ON の色の行を足した | #1220: スイッチ・選択の色・欄の名前・左の縦線の規定 |
+| 0.57 | 2026-12-24 | §1 のフォーカスの輪の太さを部品の種類で 3px / 2px にし、即時に出すこと（M1）と、予算のメーターを常に `--accent` の塗りにして上限の文を出すことを書いた | #1221 |
 
 ## 8. オーナーへの確認事項と決定（2026-10-25: すべて推奨する既定で決定）
 
@@ -413,3 +422,27 @@ type StatusLine struct{ Tone atoms.BadgeTone; Text string } // Text は Badge �
 初回ガイド（`organisms/onboarding/`。[onboarding-screen.md](onboarding-screen.md)）は #866 の対象外で、変えない。ただし「API キーとログイン」の区画（`credentials.Section`・`chatgpt.SectionIf`）を共有しているため、そこに入る「?」は初回ガイドにも出る（同じ部品・同じ動き。§9）。
 | 0.51 | 2026-12-08 | ボタン型の選択（チャットの選択肢・選択チップ）の無効を .4 から .6 に上げた（題が Light 2.81:1・補足が約 1.7:1 で薄すぎた。.6 で題は 3:1 以上、補足は 2.5:1 以上）。ボタンの .4 と入力欄の .5 は変えない | #1272: #1265 の無効な選択肢が薄すぎる |
 | 0.52 | 2026-12-08 | チャットの選択肢の補足を、無効のとき（と答え済みの組）は題と同じ `--ink` にした（有効時の `--mute-on-soft` に .6 をかけた補足は、一番濃い画素の実測で Light 2.74:1・Dark 3.15:1。レビューの測り方の Light 2.07:1・Dark 2.34:1 は再現できていないが、2.5:1 に余裕を持たせるため）。補足は Light 5.5:1・Dark 7.2:1 になる。題の見え方・.6 の不透明度・上端フェードは変えない | #1272: 「動画を作りたい」の無効な補足が 2.5:1 に届かない |
+
+## 11. ツールチップ（`static/src/components/tooltip/`。Issue #1300）
+
+ブラウザ標準の `title` 属性は使わない（キーボードとタッチで読めず、見た目と遅延を決められない）。短い補足は `data-tooltip="文"` を持たせる。`title` が残るのは `<iframe>` の名前だけで、`a11y/titleattr/title_attr_test.go`（`TestSources_HaveNoTitleAttribute`）が、HTML の属性・`templ.Attributes` の `"title"`・TS の `setAttribute('title')` / `.title =` の再混入を落とす。
+
+### 11.1 使い方
+
+| 属性 | 意味 |
+|------|------|
+| `data-tooltip="文"` | ツールチップの文。空なら出ない。文だけ（中にボタンやリンクは置かない） |
+| `data-tooltip-clip` | 画面の文字の全文。文字が切れている（省略記号・たたんだサイドメニュー）ときだけ出し、全部見えている所には何も出さない |
+| `data-tooltip-clipped` | `data-tooltip-clip` の持ち主が文字そのものでないとき（サイドメニューのリンクなど）、切れを測る子 |
+
+- **文字がすでに見えている所には何も足さない**（全文の補足は `data-tooltip-clip` を付ける）。
+- **無効ボタンの理由はツールチップにしない**（無効のボタンはフォーカスできない）。近くの文言で言う: API キーの「設定」はキーストアの文、キーの保存はモーダルの文、固定ファイルの操作は画面の上の注記、追加ノードの導入はカードの注記、選んだ結果の ZIP 保存は「カードをタップで選ぶ」。
+- **キーボード**: リンク・ボタン・入力欄の中の持ち主は、そのコントロール（欄は `<label>`）にフォーカスが来たときに出る。中に複数あるとき（モデルのカードのバッジ）は「見えている語: 文」を行で並べる。それ以外の持ち主は、スクリプトが `tabindex="0"` を付ける（`data-tooltip-clip` は切れている間だけ）。`htmx:load` で後から入った中身にも付ける。カードのクリック領域の下になる持ち主は前に出す（`[data-card] [data-tooltip-tab]`）。
+
+### 11.2 振る舞いと見た目
+
+- 表示の遅延はホバー 400ms、キーボードのフォーカス（`:focus-visible`）は即時。タッチのポインターでは出さない。
+- 消える: ポインターが離れる（ツールチップの上に移る間は残る。WCAG 1.4.13）・フォーカスが外れる・押す・`Esc`・持ち主が差し替えや閉じたダイアログで無くなる。`Esc` はツールチップだけを閉じ、下のヘルプやモーダルは次の `Esc` で閉じる（`main.ts` で最初に `installTooltip()` を呼ぶ）。
+- `popover="manual"` の 1 つの箱を、持ち主のモーダルの `<dialog>` の中（無ければ `body`）に置く（top layer。親の `overflow` に切られず、モーダルの中でも inert にならない）。位置は「?」ヘルプと同じ `lib/ui/place.ts`（下。はみ出せば左へ・上へ）。スクロール・窓の大きさ・htmx の差し替えに追従する。
+- `role="tooltip"`。持ち主の名前（`aria-label`・文字）が文を含まないときだけ、表示中に `aria-describedby` を付ける。読み上げ用の名前（`aria-label` など）は変えない。
+- 12px・padding 6×10・角丸 4px・幅は最大 `min(24rem, 100vw − 1rem)` で折り返す。面はポップオーバーのガラス（§1）。フェードイン 320ms（`motion.css`。reduced motion は 100ms）。

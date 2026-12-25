@@ -89,7 +89,7 @@ func TestLockToggle_OnlyTheCurrentModeLooksSet(t *testing.T) {
 		html := render(t, locktoggle.Toggle(locktoggle.Data{
 			DOMID: "lock-s1-camera", URL: "/shots/s1/locks", Parameter: domain.ParamCamera, Mode: mode,
 		}))
-		assert.Contains(t, html, `class="inline-flex gap-1 rounded-md bg-accent-soft p-1"`, "%s: the track of the segments is --accent-soft", mode)
+		assert.Contains(t, html, `class="inline-flex gap-2 rounded-md bg-accent-soft p-1"`, "%s: the track of the segments is --accent-soft", mode)
 
 		buttons := lockButton.FindAllStringSubmatch(html, -1)
 		require.Len(t, buttons, 3, mode)

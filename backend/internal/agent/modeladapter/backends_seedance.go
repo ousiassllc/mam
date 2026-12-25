@@ -100,7 +100,7 @@ func (b seedanceBackend) GenerateVideo(ctx context.Context, apiModel string, req
 		if err := unmarshal(b.api, d, &st); err != nil {
 			return false, err
 		}
-		switch st.Status {
+		switch seen(ctx, st.Status) {
 		case "succeeded":
 			if st.Content.VideoURL == "" {
 				return false, b.empty("video")

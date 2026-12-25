@@ -31,6 +31,7 @@ const (
 	FieldBaseURL      = "base_url"
 	FieldConcurrency  = "max_concurrency"
 	FieldTimeout      = "timeout_seconds"
+	FieldUnresponsive = "unresponsive_seconds"
 	FieldAPIKey       = "api_key"
 	FieldMedia        = "media"
 	FieldTemplate     = "template"
@@ -84,8 +85,10 @@ type Endpoint struct {
 	BaseURL        string
 	MaxConcurrency int
 	TimeoutSeconds int
-	Key            Key
-	Models         []Model
+	// Unresponsive is unresponsive_seconds (ComfyUI only; 0 for another kind).
+	Unresponsive int
+	Key          Key
+	Models       []Model
 	// NoPage is an endpoint whose name is the address of the form that adds one ("new"): it has no page of its own, so
 	// its models cannot be opened (a name the service refuses now, kept in a file saved before). It is deleted and made again.
 	NoPage bool
@@ -142,6 +145,7 @@ type EndpointForm struct {
 	BaseURL        string
 	MaxConcurrency string
 	TimeoutSeconds string
+	Unresponsive   string
 }
 
 // ModelStart is the first step of a ComfyUI model: a template, or a workflow to import (with its media).

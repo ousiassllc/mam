@@ -19,7 +19,7 @@ func TestProjectPolicy_EffectiveUsesTheDefaultsOfTheQualityPolicy(t *testing.T) 
 
 	assert.Less(t, fast.MaxRetries, balanced.MaxRetries)
 	assert.Less(t, balanced.MaxRetries, max.MaxRetries)
-	assert.Less(t, fast.MaxGenerationTime, max.MaxGenerationTime)
+	assert.Zero(t, max.MaxGenerationTime, "no Quality Policy cuts a job off for the time it takes")
 	assert.Less(t, fast.MinAcceptanceScore, balanced.MinAcceptanceScore)
 	assert.Less(t, balanced.MinAcceptanceScore, max.MinAcceptanceScore)
 	assert.Less(t, fast.MinAxisScore, max.MinAxisScore)

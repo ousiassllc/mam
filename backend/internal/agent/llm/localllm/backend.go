@@ -67,6 +67,8 @@ type ManagedServer interface {
 	// Endpoint starts the server when it is stopped and gives its address and the key of this start (every request of the start carries it; a web
 	// page cannot know it). An error says why it cannot run now (not installed, the GPU is busy, ...).
 	Endpoint(ctx context.Context) (baseURL, key string, err error)
+	// Lease waits until the GPU is free of local image and video generation (when InUse) and holds it off until release is called.
+	Lease(ctx context.Context) (release func(), err error)
 }
 
 // Option changes the backend that Add registers.
@@ -108,6 +110,14 @@ func (b *backend) capsOf(base, model string) caps {
 		return *v.(*caps)
 	}
 	return caps{}
+}
+
+// Reserve implements llm.Reserver: the wait for the GPU happens before the timeout of the call starts.
+func (b *backend) Reserve(ctx context.Context) (func(), error) {
+	if b.managed == nil {
+		return func() {}, nil
+	}
+	return b.managed.Lease(ctx)
 }
 
 // Complete implements llm.Backend.

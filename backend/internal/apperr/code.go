@@ -34,6 +34,9 @@ const (
 	CodeRateLimited      Code = "rate_limited"           // 429
 	CodeServerError      Code = "server_error"           // 5xx
 	CodeConnectionFailed Code = "connection_failed"      // the endpoint could not be reached
+	CodeUnresponsive     Code = "comfyui_unresponsive"   // a ComfyUI answered nothing for its unresponsive limit
+	CodeGPUNotFreed      Code = "gpu_not_freed"          // a local LLM of mam could not be stopped or unloaded before a generation
+	CodeGPUStuck         Code = "gpu_stuck"              // a cancelled job of a local ComfyUI was not seen to stop
 	CodeCircuitOpen      Code = "circuit_open"           // calls to the vendor are paused after repeated failures
 	CodeVRAM             Code = "vram_oom"               // the GPU ran out of memory (CUDA OOM)
 	CodeDiskFull         Code = "disk_full"              // no free disk space
@@ -44,6 +47,8 @@ const (
 	CodeLLMInvalidOutput Code = "llm_invalid_output"     // the LLM answered something that is not the requested form
 	CodeLocalLLMDown     Code = "local_llm_unreachable"  // the local OpenAI-compatible LLM server (Ollama, LM Studio, llama.cpp server) did not answer
 	CodeGenTimeLimit     Code = "generation_time_limit"  // the Max generation time of the Policy ran out
+	CodeProviderStalled  Code = "provider_stalled"       // a cloud job stayed in one state for too long
+	CodeProviderSilent   Code = "provider_unresponsive"  // a cloud job's status got no answer for the vendor's timeout
 	CodeMediaTimeout     Code = "media_timeout"          // ffmpeg / ffprobe ran past its limit
 	CodeDownloadCorrupt  Code = "download_corrupt"       // the downloaded file does not match its checksum or size
 	CodeInstallFailed    Code = "install_failed"         // an install of a model, a node or a runtime stopped for a reason the installer worded
@@ -157,6 +162,9 @@ var specs = map[Code]spec{
 	CodeRateLimited:      {ClassRateLimited, nil},
 	CodeServerError:      {ClassUpstream, nil},
 	CodeConnectionFailed: {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
+	CodeUnresponsive:     {ClassUpstream, []Place{PlaceModelMgr, PlaceLocalModels}},
+	CodeGPUNotFreed:      {ClassConflict, []Place{PlaceModelMgr}},
+	CodeGPUStuck:         {ClassConflict, []Place{PlaceModelMgr, PlaceLocalModels}},
 	CodeCircuitOpen:      {ClassUpstream, nil},
 	CodeVRAM:             {ClassUpstream, nil},
 	CodeDiskFull:         {ClassUnavailable, []Place{PlaceModelMgr}},
@@ -167,6 +175,8 @@ var specs = map[Code]spec{
 	CodeLLMInvalidOutput: {ClassUpstream, []Place{PlaceLLM}},
 	CodeLocalLLMDown:     {ClassUpstream, []Place{PlaceLLM}},
 	CodeGenTimeLimit:     {ClassUpstream, []Place{PlaceSettings}},
+	CodeProviderStalled:  {ClassUpstream, nil},
+	CodeProviderSilent:   {ClassUpstream, nil},
 	CodeMediaTimeout:     {ClassUpstream, nil},
 	CodeDownloadCorrupt:  {ClassUpstream, []Place{PlaceModelMgr}},
 	CodeInstallFailed:    {ClassUpstream, []Place{PlaceModelMgr}},

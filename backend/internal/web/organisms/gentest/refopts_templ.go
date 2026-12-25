@@ -36,7 +36,7 @@ func refOptions(c Compose) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if c.Media != "video" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col gap-3\" data-gt-options data-testid=\"gt-ref-options\"><label class=\"flex items-center gap-2 text-sm\" data-gt-avoid")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col gap-3\" data-gt-options data-testid=\"gt-ref-options\"><label class=\"flex items-center gap-2 text-sm text-ink\" data-gt-avoid")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -50,7 +50,7 @@ func refOptions(c Compose) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = atoms.Choice("", templ.Attributes{"type": "checkbox", "name": FieldAvoidPose, "value": "on", "checked": c.AvoidPose, "disabled": !c.RefUI().Show(), "data-testid": "gt-avoid-pose"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = atoms.Switch("", templ.Attributes{"name": FieldAvoidPose, "value": "on", "checked": c.AvoidPose, "disabled": !c.RefUI().Show(), "data-testid": "gt-avoid-pose"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

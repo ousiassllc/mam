@@ -21,10 +21,10 @@
  * Listeners are on the document: a help in a swapped body works too.
  */
 
+import { place } from '../lib/ui/place';
+
 const TOGGLE = '[data-help-toggle]';
 const PANEL = '[data-help-panel]';
-const GAP = 6;
-const EDGE = 8;
 
 function toggleOf(panel: Element): HTMLElement | null {
   return panel.id ? document.querySelector<HTMLElement>(`${TOGGLE}[aria-controls="${CSS.escape(panel.id)}"]`) : null;
@@ -32,23 +32,6 @@ function toggleOf(panel: Element): HTMLElement | null {
 
 function openPanel(): HTMLElement | null {
   return document.querySelector<HTMLElement>(`${PANEL}:popover-open`);
-}
-
-/** Puts the open `panel` by `toggle`, inside the window. */
-function place(panel: HTMLElement, toggle: HTMLElement): void {
-  const width = document.documentElement.clientWidth;
-  const height = window.innerHeight;
-  const at = toggle.getBoundingClientRect();
-  const w = panel.offsetWidth;
-  const h = panel.offsetHeight;
-  const left = Math.max(EDGE, Math.min(at.left, width - w - EDGE));
-  let top = at.bottom + GAP;
-  if (top + h > height - EDGE) {
-    const above = at.top - GAP - h;
-    top = above >= EDGE ? above : Math.max(EDGE, height - h - EDGE);
-  }
-  panel.style.left = `${left}px`;
-  panel.style.top = `${top}px`;
 }
 
 function replace(): void {

@@ -291,7 +291,7 @@ func Box(f Form) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</label></div><fieldset class=\"flex flex-wrap items-end gap-3 text-xs text-ink\" aria-describedby=\"gt-assign-help\"><legend class=\"mb-1\">続けてスロットに割り当てる</legend> <label class=\"flex flex-col gap-1\" for=\"gt-assign-target\"><span>対象</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</label></div><fieldset class=\"flex flex-wrap items-end gap-3 text-xs text-ink\" aria-describedby=\"gt-assign-help\"><legend class=\"mb-1 text-xs text-mute\">続けてスロットに割り当てる</legend> <label class=\"flex flex-col gap-1\" for=\"gt-assign-target\"><span class=\"text-xs text-mute\">対象</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -317,7 +317,7 @@ func Box(f Form) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</label> <label class=\"flex flex-col gap-1\" for=\"gt-assign-id\"><span>対象の ID</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</label> <label class=\"flex flex-col gap-1\" for=\"gt-assign-id\"><span class=\"text-xs text-mute\">対象の ID</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -325,7 +325,7 @@ func Box(f Form) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</label> <label class=\"flex flex-col gap-1\" for=\"gt-assign-slot\"><span>スロット（face・body など）</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</label> <label class=\"flex flex-col gap-1\" for=\"gt-assign-slot\"><span class=\"text-xs text-mute\">スロット（face・body など）</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

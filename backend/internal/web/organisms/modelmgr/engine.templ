@@ -76,6 +76,9 @@ templ EngineCard(e Engine) {
 }
 
 templ installedCard(e Engine) {
+	if e.Recovery != "" {
+		<p class="text-sm text-ink" role="status" data-testid="mm-engine-recovery">{ e.Recovery }</p>
+	}
 	if e.State == "failed" && e.ProcessError != "" {
 		<pre class="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-bone face-dense p-2 text-sm text-danger focus-visible:focus-ring" role="alert" tabindex="0" aria-label={ EngineName + " の失敗内容" } data-testid="mm-engine-failure">{ e.ProcessError }</pre>
 	}

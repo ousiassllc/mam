@@ -255,12 +255,11 @@ func Card(n domain.NoteView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</label> <label class=\"flex items-center gap-1 text-sm\"><input type=\"hidden\" name=\"pinned\" value=\"false\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</label> <label class=\"flex items-center gap-2 text-sm\"><input type=\"hidden\" name=\"pinned\" value=\"false\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = atoms.Choice("", templ.Attributes{
-			"type":    "checkbox",
+		templ_7745c5c3_Err = atoms.Switch("", templ.Attributes{
 			"name":    "pinned",
 			"value":   "true",
 			"checked": n.Pinned,

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/liveness"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/viaprovider"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
@@ -85,7 +86,7 @@ func (b fal) GenerateVideo(ctx context.Context, _ string, req modeladapter.Video
 		if err := fetch(ctx, b.API, request+"/status", auth, &st); err != nil {
 			return false, err
 		}
-		return st.Status == "COMPLETED", nil // IN_QUEUE, IN_PROGRESS
+		return liveness.Seen(ctx, st.Status) == "COMPLETED", nil // IN_QUEUE, IN_PROGRESS
 	})
 	if err != nil {
 		return modeladapter.VideoResult{}, err

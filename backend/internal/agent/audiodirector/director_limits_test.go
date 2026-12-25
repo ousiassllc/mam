@@ -19,7 +19,7 @@ func TestDirector_ALineWithoutAnElevenLabsKeyIsRefusedBeforeThePlannerRuns(t *te
 	el := audiodirector.NewElevenLabs(audiodirector.Config{BaseURL: "http://127.0.0.1:1"}, keys(t, false), nil)
 	ledger := &fakeLedger{}
 	d := audiodirector.New(audiodirector.Deps{
-		Providers: audiodirector.ElevenLabsProviders(el), Planner: audiodirector.NewPlanner(model), Ledger: ledger, Tools: tools(t), Root: t.TempDir(),
+		Providers: audiodirector.Providers{Speech: el, Music: el, Sounds: el, Cloner: el}, Planner: audiodirector.NewPlanner(model), Ledger: ledger, Tools: tools(t), Root: t.TempDir(),
 	})
 
 	_, err := d.Produce(context.Background(), audiodirector.Input{

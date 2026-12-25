@@ -37,6 +37,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/shotgen"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/shotplan"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/takes"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/variants"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/videoprovider"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/workflows"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/worldnotes"
@@ -61,6 +62,7 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	shotgen.Register(r, svc)
 	shotaudio.Register(r, svc)
 	takes.Register(r, svc)
+	variants.Register(r, svc)
 
 	worldnotes.Register(r, svc)
 

@@ -11,6 +11,8 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/router/settingsroutes"
 	"github.com/ousiassllc/mam/backend/internal/router/shotaudioroutes"
+	"github.com/ousiassllc/mam/backend/internal/router/staticfs"
+	"github.com/ousiassllc/mam/backend/internal/router/variantroutes"
 	"github.com/ousiassllc/mam/backend/internal/router/voiceroutes"
 	"github.com/ousiassllc/mam/backend/internal/service"
 	"github.com/ousiassllc/mam/backend/internal/web/handler"
@@ -51,11 +53,12 @@ func New(services *service.Services, opts Options) *gin.Engine {
 	settingsroutes.Register(engine, services, opts.Settings, logger)
 	voiceroutes.Register(engine, services)
 	shotaudioroutes.Register(engine, services)
+	variantroutes.Register(engine, services)
 	return engine
 }
 
 func registerStatic(engine *gin.Engine, static fs.FS) {
 	if static != nil {
-		engine.StaticFS(paths.StaticPrefix, httpFS(static))
+		engine.StaticFS(paths.StaticPrefix, staticfs.New(static))
 	}
 }

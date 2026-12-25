@@ -17,15 +17,15 @@ export interface TakeActions {
 
 export function renderTakeTable(takes: TakeScore[], minAxis: number, actions: TakeActions) {
   return html`<table class="w-full text-left text-sm" data-scores>
-    <thead class="text-xs text-mute">
+    <thead>
       <tr>
-        <th class="px-2 py-1 font-semibold">Take</th>
-        <th class="px-2 py-1 text-right font-semibold">Product</th>
-        <th class="px-2 py-1 text-right font-semibold">Acting</th>
-        <th class="px-2 py-1 text-right font-semibold">Camera</th>
-        <th class="px-2 py-1 text-right font-semibold">Continuity</th>
-        <th class="px-2 py-1 font-semibold">Status</th>
-        <th class="px-2 py-1 font-semibold"><span class="sr-only">操作</span></th>
+        <th scope="col" class="px-2 py-1 text-th font-normal text-mute">Take</th>
+        <th scope="col" class="px-2 py-1 text-right text-th font-normal text-mute">Product</th>
+        <th scope="col" class="px-2 py-1 text-right text-th font-normal text-mute">Acting</th>
+        <th scope="col" class="px-2 py-1 text-right text-th font-normal text-mute">Camera</th>
+        <th scope="col" class="px-2 py-1 text-right text-th font-normal text-mute">Continuity</th>
+        <th scope="col" class="px-2 py-1 text-th font-normal text-mute">Status</th>
+        <th scope="col" class="px-2 py-1 text-th font-normal text-mute"><span class="sr-only">操作</span></th>
       </tr>
     </thead>
     <tbody>

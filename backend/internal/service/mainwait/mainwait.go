@@ -17,6 +17,8 @@ type Reader struct {
 	World      *repository.WorldRepository
 	// Gate starts the generation by itself; nil (or off): the main line waits for the user to start each Shot.
 	Gate *genstage.Gate
+	// Held is the orchestrator's stages.Hold: a Project that is held waits for its estimate to be confirmed, not for the main line. Nil: none is.
+	Held func(ctx context.Context, p domain.Project, hasScenes bool) (bool, error)
 }
 
 // Facts counts the Reference Library items and the Characters of the Project.
@@ -42,6 +44,11 @@ func (r Reader) Wait(ctx context.Context, p domain.Project) (mainline.Wait, erro
 	scenes, err := r.Plans.ListScenes(ctx, p.ID)
 	if err != nil {
 		return mainline.Wait{}, err
+	}
+	if r.Held != nil {
+		if held, err := r.Held(ctx, p, len(scenes) > 0); err != nil || held {
+			return mainline.Wait{}, err
+		}
 	}
 	w := mainline.Wait{}
 	var waiting []string

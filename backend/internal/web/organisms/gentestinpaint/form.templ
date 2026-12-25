@@ -41,10 +41,13 @@ templ Form(p Page) {
 				}
 				<input type="hidden" name="ref" value={ p.SourceRef }/>
 			} else {
-				<label class="flex flex-col gap-1 text-ink" for="gt-inpaint-source">
-					<span class="text-sm">画像ファイル（PNG・JPEG・WebP）。履歴やプロジェクトの画像は、その画面のリンクからも開けます。</span>
-					<input id="gt-inpaint-source" class="text-sm text-ink" type="file" name="source" accept="image/png,image/jpeg,image/webp"/>
-				</label>
+				<div class="flex flex-col gap-1">
+					<label class="flex flex-col gap-1" for="gt-inpaint-source">
+						<span class="text-xs text-mute">画像ファイル（PNG・JPEG・WebP）</span>
+						<input id="gt-inpaint-source" class="text-sm text-ink" type="file" name="source" accept="image/png,image/jpeg,image/webp" aria-describedby="gt-inpaint-source-help"/>
+					</label>
+					<p id="gt-inpaint-source-help" class="text-sm text-ink">履歴やプロジェクトの画像は、その画面のリンクからも開けます。</p>
+				</div>
 			}
 			<mam-mask-paint src={ p.SourceURL } mask-src={ p.MaskURL } source-input="gt-inpaint-source" data-testid="gt-mask"></mam-mask-paint>
 			<input type="file" name="mask" accept="image/png" hidden data-testid="gt-inpaint-mask"/>
@@ -62,7 +65,7 @@ templ Form(p Page) {
 			<input id="gt-inpaint-denoise" name="denoise" type="range" min="0.05" max="1" step="0.05" value={ p.Denoise }/>
 		</label>
 		<fieldset class="flex flex-col gap-2">
-			<legend class="text-sm">モデル</legend>
+			<legend class="text-xs text-mute">モデル</legend>
 			if !p.HasModel {
 				<p class="text-sm text-ink" data-testid="gt-inpaint-none">一部だけ描き直せるモデルがありません。SDXL か FLUX.1 dev のインペイントを導入してください。</p>
 			}
@@ -70,8 +73,8 @@ templ Form(p Page) {
 				@modelpick.Field(p.Model)
 			}
 		</fieldset>
-		<label class="flex items-center gap-2 text-sm" data-testid="gt-inpaint-translate">
-			<input type="checkbox" name="translate" value="1" checked?={ p.Translate }/>
+		<label class="flex items-center gap-2 text-sm text-ink" data-testid="gt-inpaint-translate">
+			@atoms.Switch("", templ.Attributes{"name": "translate", "value": "1", "checked": p.Translate})
 			英語に訳して送る
 		</label>
 		if p.HasModel {

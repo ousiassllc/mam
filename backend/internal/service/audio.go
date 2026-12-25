@@ -10,6 +10,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
+	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
+	"github.com/ousiassllc/mam/backend/internal/apperr"
 	"github.com/ousiassllc/mam/backend/internal/apperr/errmap"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/media"
@@ -39,7 +41,7 @@ type AudioOptions = audiosettings.Settings
 // GenerateAudioWith is GenerateAudio with the choices of the run.
 func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branchID string, opts AudioOptions) (_ EditorView, err error) {
 	if field := localvoice.InvalidProvider(opts.VoiceProvider, opts.LipSyncProvider); field != "" {
-		return EditorView{}, invalid(field, "声のプロバイダー（voice_provider）は elevenlabs か local、口パクのプロバイダー（lip_sync_provider）は synclabs か local を指定してください")
+		return EditorView{}, invalid(field, "声のプロバイダー（voice_provider）は elevenlabs・fal・replicate・openrouter・local・irodori のどれか、口パクのプロバイダー（lip_sync_provider）は synclabs か local を指定してください")
 	}
 	if s.audio == nil || !s.tools.Available() {
 		return EditorView{}, ErrUnavailable
@@ -98,7 +100,7 @@ func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branch
 	if err != nil {
 		return EditorView{}, err
 	}
-	in.Voices = localvoice.VoiceIDs(clones)
+	in.Voices, notes = localvoice.VoiceIDs(clones), append(notes, localvoice.CloneNotes(in.VoiceProvider, clones)...)
 	in.RunID = domain.NewID()
 	tl, err := s.audio.Produce(ctx, in)
 	if err != nil {
@@ -210,6 +212,7 @@ func (s *EditorService) videoClips(ctx context.Context, tl domain.EditTimeline) 
 func audioError(logger *slog.Logger, err error) error {
 	var (
 		pe  *audiodirector.ProviderError
+		me  *modeladapter.ProviderError
 		be  *audiodirector.BudgetError
 		api *llm.APIError
 	)
@@ -227,6 +230,8 @@ func audioError(logger *slog.Logger, err error) error {
 		return aiError(err) // the voice vendor, or any failure errmap knows
 	case errors.Is(err, llm.ErrInvalidOutput), errors.Is(err, llm.ErrNoAPIKey), errors.Is(err, llm.ErrTimeout), errors.Is(err, llm.ErrCircuitOpen), errors.As(err, &api):
 		return aiError(err) // the Audio Director's planner
+	case errors.As(err, &me): // a voice relay's unusable answer: errmap has no words for a failure under a 2xx
+		return aiError(apperr.New(apperr.CodeUpstream).Wrap(err))
 	}
 	return mediaError(logger, "what.audio_mix", err)
 }

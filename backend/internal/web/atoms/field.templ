@@ -46,6 +46,19 @@ templ Textarea(size FieldSize, layout string, attrs templ.Attributes, value stri
 	<textarea class={ fieldClass(size, layout) } { attrs... }>{ value }</textarea>
 }
 
+// Switch is an on/off setting that stays in effect (a consent and a choice of several are a Choice): a checkbox that is read as a switch and drawn by
+// switch.css. name, value and checked go in attrs; type and role are the switch's own.
+templ Switch(layout string, attrs templ.Attributes) {
+	<input
+		type="checkbox"
+		role="switch"
+		if layout != "" {
+			class={ layout }
+		}
+		{ attrs... }
+	/>
+}
+
 // Choice is a checkbox or radio <input>; type, name, value and checked go in attrs.
 templ Choice(layout string, attrs templ.Attributes) {
 	<input
