@@ -106,6 +106,29 @@ func restore(clips []domain.EditClip, manual map[string]domain.EditClip) {
 	}
 }
 
+// storyLast moves the last story clip behind the additional Shots that follow it, so that a new Rough Cut with an end
+// card closes on the story and not on a cutaway (what keepCardLast does when the Shots are added). It stays put when
+// another clip is the card already, or the user took the card off it. It changes clips in place.
+func storyLast(clips []domain.EditClip, manual map[string]domain.EditClip) {
+	i := len(clips) - 1
+	for i >= 0 && (clips[i].Kind == domain.ClipInsert || clips[i].Kind == domain.ClipReaction) {
+		i--
+	}
+	if i < 0 || i == len(clips)-1 {
+		return
+	}
+	for j, c := range clips {
+		old := manual[c.ShotID]
+		card := c.EndCard || old.Manual.Layout && old.EndCard
+		if j != i && card || j == i && old.Manual.Layout && !old.EndCard {
+			return
+		}
+	}
+	story := clips[i]
+	copy(clips[i:], clips[i+1:])
+	clips[len(clips)-1] = story
+}
+
 // keepCardLast moves the end card back to the end when only additional Shots follow it: a card in the middle of the
 // cut would have its price and call to action over a picture that goes on. A layout set by hand stays where it is.
 func keepCardLast(clips []domain.EditClip, inserted func(domain.EditClip) bool) {

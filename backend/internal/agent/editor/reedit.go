@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/endcard"
 	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -37,6 +38,7 @@ type revision struct {
 // shortened or removed.
 func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, notes []string, changed bool, err error) {
 	// The cut already runs on under its transitions: the pace is judged as the Editor Judge does.
+	had := endcard.TextCounts(in.Timeline.Clips)
 	tl, _ = advance(in, in)
 	ruled := slices.Clone(tl.Clips) // the cut before the model's changes
 	if j.llm != nil {
@@ -45,6 +47,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		}
 		PlaceRequired(tl, in.Brief.RequiredTexts, in.Shots)
 	}
+	endcard.Added(tl, had)
 	if want, ok := briefSeconds(in); ok {
 		planned := 0.0
 		for _, c := range tl.Clips {

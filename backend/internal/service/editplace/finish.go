@@ -9,7 +9,6 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor/endcard"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
-	"github.com/ousiassllc/mam/backend/internal/domain/stylepreset"
 )
 
 // Finish is the Editor Agent's work on a new Rough Cut: Advance, then CoverTransitions, then DefaultMotion on the
@@ -25,6 +24,9 @@ func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.Edi
 		if old, ok := manual[c.ShotID]; ok && old.Manual.Texts {
 			keepTexts(c, old)
 		}
+	}
+	if preset != nil && preset.EndCard(string(in.Template)) {
+		storyLast(in.Timeline.Clips, manual)
 	}
 	tl, notes := editor.Advance(in)
 	if preset != nil {
@@ -64,36 +66,15 @@ func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.Edi
 		highlight(tl.Clips, in.Shots)
 	}
 	restore(tl.Clips, manual)
-	// The end card comes before the texts are laid again, which have to know the card: it leaves texts and a layout set
-	// by hand.
+	// The end card comes before the texts are laid again, which have to know the card: it leaves texts set by hand.
 	if preset != nil && preset.EndCard(string(in.Template)) {
 		notes = append(notes, endcard.Apply(&tl, in.Template, preset.Animation != "", func(i int) bool { return !open(tl.Clips[i]) })...)
 	}
+	// The required texts the hand-set texts left off the screen are laid again.
 	if len(manual) > 0 {
-		notes = append(notes, layAgain(tl, in, preset)...)
+		had := endcard.TextCounts(tl.Clips)
+		notes = append(notes, editor.PlaceRequired(tl, in.Brief.RequiredTexts, in.Shots)...)
+		endcard.Added(tl, had)
 	}
 	return tl, notes
-}
-
-// layAgain lays the required texts the hand-set texts left off the screen. What is added enters as the preset says and
-// sits as on an end card where it lands on one; the texts of the user are not touched.
-func layAgain(tl domain.EditTimeline, in editor.JudgeInput, preset *stylepreset.Preset) []string {
-	had := make([]int, len(tl.Clips))
-	for i, c := range tl.Clips {
-		had[i] = len(c.Texts)
-	}
-	notes := editor.PlaceRequired(tl, in.Brief.RequiredTexts, in.Shots)
-	for i := range tl.Clips {
-		c := &tl.Clips[i]
-		added := c.Texts[had[i]:]
-		if preset != nil {
-			for j := range added {
-				added[j].Animation = preset.TextAnimation(added[j].Role)
-			}
-		}
-		if c.EndCard && len(added) > 0 {
-			copy(added, endcard.Arrange(added, c.Length(), preset == nil || preset.Animation != ""))
-		}
-	}
-	return notes
 }

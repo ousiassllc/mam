@@ -24,8 +24,9 @@ const (
 	glowSigma = 6
 )
 
-// matrices are the names swscale has for the color_space ffprobe reports.
-var matrices = map[string]string{"bt709": "bt709", "smpte170m": "smpte170m", "bt470bg": "bt470bg", "bt2020nc": "bt2020"}
+// matrices are the names the scale filter has for the color_space ffprobe reports. BT.470BG goes by bt601: ffmpeg 7 and
+// 8.0 do not know it by its own name.
+var matrices = map[string]string{"bt709": "bt709", "smpte170m": "smpte170m", "bt470bg": "bt601", "bt2020nc": "bt2020"}
 
 // rgb and yuv are the filters into and out of the RGB pass of a picture of colorSpace. The matrix of the source is named
 // both ways and put back on the frames: ffmpeg 4.4 and 6.1 lose it in RGB and shift the colour of the product.

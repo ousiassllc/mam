@@ -110,3 +110,19 @@ func TestApply_WithoutAnimationThePriceAndTheCallToActionStillFollowEachOther(t 
 	assert.Empty(t, texts[0].Animation)
 	assert.Empty(t, texts[1].Animation)
 }
+
+// A call to action laid on an end card that already has a price follows it, and the texts that were there stay.
+func TestAdded_ACallToActionLaidOnAnEndCardFollowsThePriceThere(t *testing.T) {
+	price := textel.Element{Role: textel.RolePrice, Text: "1,280円", Position: textel.PositionBottom, Start: 0.3}
+	tl := domain.EditTimeline{Clips: []domain.EditClip{{ShotID: "a", Out: 3, EndCard: true, Texts: []textel.Element{price}}}}
+	had := endcard.TextCounts(tl.Clips)
+	tl.Clips[0].Texts = append(tl.Clips[0].Texts, textel.Element{Role: textel.RoleCTA, Text: "詳しくはこちら", Position: textel.PositionTop})
+
+	endcard.Added(tl, had)
+
+	require.Len(t, tl.Clips[0].Texts, 2)
+	assert.Equal(t, price, tl.Clips[0].Texts[0])
+	cta := tl.Clips[0].Texts[1]
+	assert.Equal(t, textel.PositionBottom, cta.Position)
+	assert.Greater(t, cta.Start, price.Start)
+}

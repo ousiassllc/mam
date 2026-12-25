@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/stylepreset"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
@@ -18,23 +19,75 @@ const (
 	ctaShare   = 0.3
 )
 
-// Apply lays the last clip of tl out as the end card, changing tl.Clips in place, and returns notes on what it did.
-// skip(i) leaves clip i alone, and so does a layout set by hand; texts set by hand are not moved. Without animate the
-// price and the call to action still follow each other, but appear at once. Only the product and short video templates
-// close on a card.
+// Apply lays out the end card of tl, changing tl.Clips in place, and returns notes on what it did. The card is the clip
+// that is one already (the user made or kept it so), else the last clip, unless the user took the card off it. skip(i)
+// leaves clip i alone; texts set by hand are not moved. Without animate the price and the call to action still follow
+// each other, but appear at once. Only the product and short video templates close on a card.
 func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, animate bool, skip func(i int) bool) []string {
 	last := len(tl.Clips) - 1
-	if template != domain.TemplateProductCM && template != domain.TemplateSNSShort || last < 0 || skip(last) || tl.Clips[last].Manual.Layout ||
-		// The user already made another clip the card.
-		slices.ContainsFunc(tl.Clips, func(c domain.EditClip) bool { return c.EndCard && c.Manual.Layout }) {
+	if template != domain.TemplateProductCM && template != domain.TemplateSNSShort || last < 0 {
 		return nil
 	}
-	c := &tl.Clips[last]
-	c.EndCard = true
-	if !c.Manual.Texts {
-		c.Texts = Arrange(c.Texts, c.Length(), animate)
+	var cards []int
+	for i, c := range tl.Clips {
+		if c.EndCard {
+			cards = append(cards, i)
+		}
 	}
-	return []string{fmt.Sprintf("クリップ %d をエンドカードにした（商品名・PR は上、価格 → CTA の順に下）", last+1)}
+	if len(cards) == 0 && !tl.Clips[last].Manual.Layout {
+		cards = []int{last}
+	}
+	var notes []string
+	for _, i := range cards {
+		if skip(i) {
+			continue
+		}
+		c := &tl.Clips[i]
+		c.EndCard = true
+		if !c.Manual.Texts {
+			c.Texts = Arrange(c.Texts, c.Length(), animate)
+		}
+		notes = append(notes, fmt.Sprintf("クリップ %d をエンドカードにした（商品名・PR は上、価格 → CTA の順に下）", i+1))
+	}
+	return notes
+}
+
+// TextCounts is how many texts each clip has, for Added.
+func TextCounts(clips []domain.EditClip) []int {
+	out := make([]int, len(clips))
+	for i, c := range clips {
+		out[i] = len(c.Texts)
+	}
+	return out
+}
+
+// Added dresses the texts laid on tl since had was counted (TextCounts): they enter as the preset of tl says and, on an
+// end card, sit and follow each other as the card places them. The texts that were there are not touched.
+func Added(tl domain.EditTimeline, had []int) {
+	preset, ok := stylepreset.Named(stylepreset.Setting(tl.Style.Preset))
+	for i := range tl.Clips {
+		c := &tl.Clips[i]
+		added := c.Texts[had[i]:]
+		if len(added) == 0 {
+			continue
+		}
+		if ok {
+			for j := range added {
+				added[j].Animation = preset.TextAnimation(added[j].Role)
+			}
+		}
+		if !c.EndCard {
+			continue
+		}
+		pending := slices.Clone(added)
+		n := 0
+		for _, e := range Arrange(c.Texts, c.Length(), !ok || preset.Animation != "") {
+			if k := slices.IndexFunc(pending, func(p textel.Element) bool { return p.Role == e.Role && p.Text == e.Text }); k >= 0 {
+				added[n], n = e, n+1
+				pending = slices.Delete(pending, k, k+1)
+			}
+		}
+	}
 }
 
 // Arrange is a copy of the texts of an end card of length seconds: the product name and the PR mark at the top, the

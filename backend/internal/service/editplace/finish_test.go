@@ -90,6 +90,38 @@ func TestFinish_TextsLaidAgainOnAnEndCardTakeItsPlacesAndThePresetsEntrance(t *t
 	}
 }
 
+// A Reshoot insert can end the story. A new Rough Cut with an end card still closes on the last story Shot, as when the
+// insert was added.
+func TestFinish_AnAdditionalShotAtTheEndDoesNotBecomeTheEndCard(t *testing.T) {
+	clean, _ := stylepreset.Named(stylepreset.Clean)
+	in := twoShots()
+	in.Timeline = editor.RoughCut([]editor.ShotCut{
+		{ShotID: "a", TakeID: "ta", Planned: 3, TakeSeconds: 5},
+		{ShotID: "b", TakeID: "tb", SceneIndex: 1, Planned: 3, TakeSeconds: 5},
+		{ShotID: "c", TakeID: "tc", SceneIndex: 1, Planned: 1.5, TakeSeconds: 5, Kind: domain.ClipInsert},
+	})
+	in.Shots["c"] = editor.ShotFacts{SelectedTakeID: "tc", TakeReady: true}
+
+	tl, _ := editplace.Finish(in, nil, editplace.Style{Preset: &clean})
+
+	require.Len(t, tl.Clips, 3)
+	assert.Equal(t, []string{"a", "c", "b"}, []string{tl.Clips[0].ShotID, tl.Clips[1].ShotID, tl.Clips[2].ShotID})
+	assert.Equal(t, []bool{false, false, true}, []bool{tl.Clips[0].EndCard, tl.Clips[1].EndCard, tl.Clips[2].EndCard})
+	assert.Contains(t, roles(tl.Clips[2]), textel.RolePrice)
+}
+
+// Changing the layout of the end card (a crop here) does not take the places and the order of its texts away.
+func TestFinish_AnEndCardWithAHandSetLayoutIsStillArranged(t *testing.T) {
+	clean, _ := stylepreset.Named(stylepreset.Clean)
+	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean})
+	prev.Clips[1].Crop, prev.Clips[1].Manual.Layout = editfx.Crop{X: 0.1, Y: 0.1, W: 0.8, H: 0.8}, true
+
+	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean, Previous: prev})
+
+	assert.Equal(t, prev.Clips[1].Crop, tl.Clips[1].Crop)
+	assert.Equal(t, prev.Clips[1].Texts, tl.Clips[1].Texts)
+}
+
 func TestFinish_AClipTheUserMadeTheEndCardIsTheOnlyOne(t *testing.T) {
 	clean, _ := stylepreset.Named(stylepreset.Clean)
 	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean})
