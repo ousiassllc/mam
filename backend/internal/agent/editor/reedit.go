@@ -46,9 +46,12 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 			planned += c.Length()
 		}
 		fixed := func(i int) bool { return in.Shots[tl.Clips[i].ShotID].EditingFixed }
-		fill(tl, min(want, planned),
-			func(i int) bool { return fixed(i) || tl.Clips[i].In != ruled[i].In || tl.Clips[i].Out != ruled[i].Out },
-			func(i int) bool { return fixed(i) || tl.Clips[i].Transition != ruled[i].Transition })
+		changedRange := func(i int) bool { return fixed(i) || tl.Clips[i].In != ruled[i].In || tl.Clips[i].Out != ruled[i].Out }
+		fill(tl, min(want, planned), changedRange, func(i int) bool { return fixed(i) || tl.Clips[i].Transition != ruled[i].Transition })
+		// The model's transitions give way only when keeping them leaves the cut too short for the Brief.
+		if tl.Duration() < want*(1-DurationTolerance) {
+			fill(tl, min(want, planned), changedRange, fixed)
+		}
 	}
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)

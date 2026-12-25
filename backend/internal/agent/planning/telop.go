@@ -38,21 +38,32 @@ func scriptTelops(sc domain.ScriptScene) []string {
 // "-5") are not among them.
 const sentenceMarks = "！!？?。、…「」『』"
 
-// writes reports whether one of the telops (one a line) already writes text, sentence marks and spacing aside.
-func writes(telops, text string) bool {
-	key := func(s string) string {
-		return strings.Map(func(r rune) rune {
-			if unicode.IsSpace(r) || strings.ContainsRune(sentenceMarks, r) {
-				return -1
-			}
-			return r
-		}, s)
-	}
-	want := key(text)
+// unmarked is s without its sentence marks and spaces.
+func unmarked(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || strings.ContainsRune(sentenceMarks, r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// respell gives the telop line of a frame that differs from text only in sentence marks and spacing the spelling of the
+// script, so that it matches the required texts as the script's would. It reports whether there was such a line.
+func respell(shots []domain.ShotStoryboard, text string) bool {
+	want := unmarked(text)
 	if want == "" { // marks only, like "！？"
-		return strings.Contains(telops, text)
+		return false
 	}
-	return slices.ContainsFunc(strings.Split(telops, "\n"), func(line string) bool { return strings.Contains(key(line), want) })
+	for i := range shots {
+		lines := strings.Split(shots[i].Telop, "\n")
+		if j := slices.IndexFunc(lines, func(line string) bool { return unmarked(line) == want }); j >= 0 {
+			lines[j] = text
+			shots[i].Telop = strings.Join(lines, "\n")
+			return true
+		}
+	}
+	return false
 }
 
 // placeTelops makes sure every telop of the script is on a frame of its scene, whatever the model
@@ -66,7 +77,7 @@ func placeTelops(script domain.Script, board domain.Storyboard) {
 	for i, sc := range script.Scenes {
 		shots := board.Shots[i]
 		for _, text := range scriptTelops(sc) {
-			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return writes(s.Telop, text) }) {
+			if len(shots) == 0 || slices.ContainsFunc(shots, func(s domain.ShotStoryboard) bool { return strings.Contains(s.Telop, text) }) || respell(shots, text) {
 				continue
 			}
 			at := slices.IndexFunc(shots, func(s domain.ShotStoryboard) bool { return s.Telop == "" })

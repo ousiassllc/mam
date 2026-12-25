@@ -52,3 +52,19 @@ func TestReedit_KeepsTheRequiredTextsOfARewrittenCaption(t *testing.T) {
 	assert.True(t, textel.Shown(in.Brief.RequiredTexts[0], tl.Clips[0].Caption, tl.Clips[0].Texts) ||
 		textel.Shown(in.Brief.RequiredTexts[0], tl.Clips[1].Caption, tl.Clips[1].Texts))
 }
+
+// The model's transitions give way when keeping them would leave the cut too short for the Brief.
+func TestReedit_CutsTheModelsTransitionsThatWouldLeaveTheCutTooShort(t *testing.T) {
+	cut := editor.RoughCut([]editor.ShotCut{
+		{ShotID: "s1", TakeID: "t1", SceneIndex: 0, Planned: 5, TakeSeconds: 5},
+		{ShotID: "s2", TakeID: "t2", SceneIndex: 1, Planned: 5, TakeSeconds: 5},
+		{ShotID: "s3", TakeID: "t3", SceneIndex: 2, Planned: 5, TakeSeconds: 5},
+	})
+	in := editor.JudgeInput{Brief: domain.Brief{Duration: "15秒"}, Timeline: cut, Shots: map[string]editor.ShotFacts{}}
+	model := &fakeLLM{answer: `{"clips":[{"clip_index":2,"transition":{"type":"dissolve","seconds":1.5}},{"clip_index":3,"transition":{"type":"dissolve","seconds":1.5}}]}`}
+
+	tl, _, err := editor.NewJudge(model).Reedit(context.Background(), in, nil)
+
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, tl.Duration(), 15*(1-editor.DurationTolerance))
+}
