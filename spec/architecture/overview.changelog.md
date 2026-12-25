@@ -106,3 +106,4 @@
 | 1.99 | 2026-11-28 | §5 の `worktrack/` の行に、載っていなかったボイストレーニング（`voice_train`）を足した（最終レビューの指摘。#1228 の追記の補正） | Issue #1228 |
 | 1.100 | 2026-11-30 | §5 の `prompt-weight/` の行に、載っていなかった `<mam-weight-note>` を足した | Issue #1238: 実装（`mam-weight-note.ts`）と `spec/components/gentest-screen.md`・`gentest-tiers.md` は 3 つ挙げているのに、概要だけ 2 つだった |
 | 1.101 | 2026-12-25 | §5 の `Services.Close` の説明に、ジョブ状態の変化で起こした後続処理の終了を最初に待つことを足し、`bgwork/` の行に `Group` を足した | PR #1318: `Services.Close` が後続処理を待つようになったのに、停止順の説明が追随していなかった |
+| 1.102 | 2026-12-25 | §5: `modeladapter/aspectsize/` の GPT Image のサイズを向きで決める | Issue #1320: 3:4 などの縦長が横長のサイズになっていた |

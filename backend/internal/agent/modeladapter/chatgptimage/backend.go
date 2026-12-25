@@ -169,8 +169,22 @@ func (b *Backend) newRequest(ctx context.Context, method, url string, body io.Re
 	return r, nil
 }
 
+// canvas states the shape of the picture in words. The Codex endpoint ignores the size of the image_generation tool and
+// takes the shape from the prompt only, so without this every picture comes back landscape (Issue #1320).
+func canvas(aspect string) string {
+	w, h := aspectsize.Parse(aspect)
+	shape := "square"
+	switch {
+	case w < h:
+		shape = "portrait (taller than wide)"
+	case w > h:
+		shape = "landscape (wider than tall)"
+	}
+	return fmt.Sprintf("Canvas: the whole image must have a %d:%d aspect ratio, %s.", w, h, shape)
+}
+
 func content(req modeladapter.ImageRequest) []map[string]any {
-	parts := []map[string]any{{"type": "input_text", "text": req.Prompt}}
+	parts := []map[string]any{{"type": "input_text", "text": req.Prompt + "\n\n" + canvas(req.AspectRatio)}}
 	for _, in := range req.Inputs {
 		parts = append(parts, map[string]any{
 			"type": "input_image", "image_url": "data:" + in.MimeType + ";base64," + base64.StdEncoding.EncodeToString(in.Data),
