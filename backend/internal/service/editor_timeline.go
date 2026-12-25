@@ -183,6 +183,11 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 		return domain.EditTimeline{}, nil, err
 	}
 	tl, notes := editor.Advance(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts})
+	tl, covered := editor.CoverTransitions(tl, facts)
+	notes = append(notes, covered...)
+	if n := editor.DefaultMotion(tl.Clips, project.ProductionTemplate, func(c domain.EditClip) bool { return !facts[c.ShotID].EditingFixed }); n > 0 {
+		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
+	}
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}

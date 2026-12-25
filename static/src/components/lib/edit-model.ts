@@ -4,7 +4,27 @@
  * keep the editor from offering what it would refuse.
  */
 
-export type TransitionType = 'cut' | 'fade' | 'fade_black' | 'dissolve';
+export type TransitionType =
+  | 'cut'
+  | 'fade'
+  | 'fade_black'
+  | 'dissolve'
+  | 'slide_left'
+  | 'slide_right'
+  | 'slide_up'
+  | 'smooth_left'
+  | 'smooth_right'
+  | 'fade_white'
+  | 'zoom_in'
+  | 'hblur'
+  | 'cover_left';
+
+/** The slow camera move of a clip's picture. The editor keeps it as it is (it is set by the Rough Cut or through MCP). */
+export interface ClipMotion {
+  type: 'push_in' | 'pull_out' | 'pan_left' | 'pan_right';
+  amount: number;
+  easing: 'smooth' | 'linear';
+}
 
 export interface EditTransition {
   type: TransitionType;
@@ -46,6 +66,9 @@ export interface TextElement {
   start_seconds?: number;
   /** Seconds it stays; to the end of the clip when omitted or 0. */
   duration_seconds?: number;
+  /** How it appears (none when omitted); kept as it is by the editor. */
+  animation?: 'fade' | 'slide_up' | 'pop';
+  animation_seconds?: number;
 }
 
 /** A clip of GET /api/v1/projects/:id/edit-timeline. */
@@ -63,6 +86,7 @@ export interface EditClip {
   out_point: number;
   start: number;
   transition: EditTransition;
+  motion?: ClipMotion;
   video_url?: string;
   thumbnail_url?: string;
 }
@@ -80,6 +104,15 @@ export const TRANSITION_LABEL: Record<TransitionType, string> = {
   fade: 'フェード',
   fade_black: '暗転',
   dissolve: 'ディゾルブ',
+  slide_left: 'スライド（左へ）',
+  slide_right: 'スライド（右へ）',
+  slide_up: 'スライド（上へ）',
+  smooth_left: 'なめらか（左へ）',
+  smooth_right: 'なめらか（右へ）',
+  fade_white: '白転',
+  zoom_in: 'ズームイン',
+  hblur: '横ブラー',
+  cover_left: 'カバー（左へ）',
 };
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -237,7 +270,7 @@ export function removeText(clips: EditClip[], index: number, at: number): EditCl
 /** The body of PUT /edit-timelines/:id. */
 export function toPayload(clips: EditClip[]): {
   clips: Array<
-    Pick<EditClip, 'shot_id' | 'take_id' | 'in_point' | 'out_point' | 'transition'> & {
+    Pick<EditClip, 'shot_id' | 'take_id' | 'in_point' | 'out_point' | 'transition' | 'motion'> & {
       kind: ClipKind;
       caption: string;
       texts: TextElement[];
@@ -254,6 +287,7 @@ export function toPayload(clips: EditClip[]): {
       in_point: c.in_point,
       out_point: c.out_point,
       transition: i === 0 ? { type: 'cut', seconds: 0 } : c.transition,
+      ...(c.motion ? { motion: c.motion } : {}),
     })),
   };
 }

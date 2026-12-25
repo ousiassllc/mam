@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/media"
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
 
@@ -49,11 +51,6 @@ func (s *EditorService) roughInfo(ctx context.Context, ver domain.EditTimelineVe
 	return dst, info, err
 }
 
-// transitionNames maps the Edit Timeline transitions to ffmpeg's.
-var transitionNames = map[domain.TransitionType]string{
-	domain.TransitionCut: "cut", domain.TransitionFade: "fade", domain.TransitionFadeBlack: "fadeblack", domain.TransitionDissolve: "dissolve",
-}
-
 // cuts turns the Edit Timeline into what Render takes. A clip whose Take file is gone fails the
 // stage. A clip that Lip Sync redid (lipSync) plays that picture instead of its Take's.
 func (s *EditorService) cuts(ctx context.Context, tl domain.EditTimeline, lipSync []domain.LipSyncClip) ([]media.Cut, error) {
@@ -67,7 +64,11 @@ func (s *EditorService) cuts(ctx context.Context, tl domain.EditTimeline, lipSyn
 		if !ok {
 			return nil, conflict("クリップ %d の Take のファイルが見つかりません。編集し直してください", i+1)
 		}
-		cut := media.Cut{Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: transitionNames[c.Transition.Type], Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts}
+		cut := media.Cut{
+			Path: s.assetPath(src.path), Start: c.In, End: c.Out, Transition: c.Transition.Type.XFade(), Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts,
+			// The picture kinds are the domain's Motion types; the zero Motion is none.
+			Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
+		}
 		if j := slices.IndexFunc(lipSync, func(l domain.LipSyncClip) bool { return l.ClipIndex == i+1 && l.TakeID == c.TakeID }); j >= 0 {
 			if !s.fileExists(lipSync[j].Path) {
 				return nil, conflict("クリップ %d の Lip Sync の映像ファイルが見つかりません。音声を作り直してください", i+1)

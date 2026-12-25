@@ -165,7 +165,7 @@ func Export(svc *service.EditorService) gin.HandlerFunc {
 }
 
 // SaveEditTimeline saves the clips the timeline editor sends as the next version
-// (PUT /edit-timelines/:id, JSON {"clips":[{shot_id,take_id,in_point,out_point,transition}]}).
+// (PUT /edit-timelines/:id, JSON {"clips":[{shot_id,take_id,in_point,out_point,transition,motion}]}).
 // It answers 204; the editor reloads the timeline it now has.
 func SaveEditTimeline(svc *service.EditorService) gin.HandlerFunc {
 	return func(c *gin.Context) {

@@ -130,7 +130,7 @@ export class MamTimelineEditor extends LitElement {
 
 M1 の実装（F-18 Simple。`static/src/components/timeline-editor/`）:
 
-- 編集項目は Shot Selection（クリップのドラッグ or ↑↓での並べ替え、「外す」）・Cut Point（開始/終了秒）・Timing（区間の長さ、最短 0.5 秒）・Transition（`cut`/`fade`/`fade_black`/`dissolve` と長さ、先頭クリップにはなし）。範囲は `spec/requirements/functional.md` §3.6。純関数は `lib/edit-model.ts`（並べ替え・トリム・Transition・開始時刻の再計算・保存 payload）に置き、サーバー（`domain.EditTimeline.Normalize`）が最終判定する
+- 編集項目は Shot Selection（クリップのドラッグ or ↑↓での並べ替え、「外す」）・Cut Point（開始/終了秒）・Timing（区間の長さ、最短 0.5 秒）・Transition（サーバーが返す `transitions` の種類と長さ、先頭クリップにはなし。クリップの `motion` とテキストの `animation` は編集せず、保存時にそのまま返す）。範囲は `spec/requirements/functional.md` §3.6。純関数は `lib/edit-model.ts`（並べ替え・トリム・Transition・開始時刻の再計算・保存 payload）に置き、サーバー（`domain.EditTimeline.Normalize`）が最終判定する
 - 保存は PUT で「次の版」を作る。表示中の版より新しい版があるとサーバーが 409 を返し、エディタは変更を保持したままエラーのアラート（`#alert-region`。エディタの中に通知の箱は持たない）を出す（変更を戻す/読み直しで最新を取得）。保存に成功したら最新の版を再読込し、再読込にも成功したら「保存しました」のトースト（`showToast()`）を出して `timeline-updated`（detail: `{id}`）を発火する。再読込に失敗したときは「保存は完了しましたが、最新の版の再読込に失敗しました。「変更を戻す」で再読込してください（<原因>）」とエラーのアラートに出し、`timeline-updated` は発火しない（画面は古い版のまま「未保存の変更あり」になり、「変更を戻す」で読み直せる）。編集画面の `#editor-actions` が `hx-trigger="timeline-updated from:body"`（`hx-swap="none"`）で各ステージの結果の領域を再取得する
 - サーバーの Rough Cut 作成・Editor Judge・Final QC がタイムラインを差し替えたり Judge 結果・編集可否を変えたときは、応答の `HX-Trigger: timeline-reload` で `htmx` が発火するイベントを受けて読み直す。読み直しで未保存の編集は失われない: サーバーの版が表示中の版と同じなら、編集中の内容を保ったまま `readonly` などサーバー由来の値だけを更新し、新しい版に差し替わっていた（Rough Cut の作り直し）ときだけ編集を破棄して「最新の版に差し替わったため、未保存の変更は破棄されました」を注意のアラート（`#alert-warning-template`）で通知する。「変更を戻す」は確認のモーダル（`confirmDialog()`。「未保存の変更を破棄して、最新の版を読み直しますか？」）で確かめてから最新の版で置き換える（取り消せないため。キャンセルなら何もしない）。保存後の再読込は従来どおり最新の版で置き換える
 - プレビューは `<mam-video-player video-src=preview_url>`（保存済みの版の Rough Cut を下書き品質でレンダリングしたもの）。未保存の編集はプレビューに反映されない
@@ -344,3 +344,4 @@ export class MamComfyFrame extends LitElement {
 | 1.114 | 2026-11-12 | §4.2 の `<mam-timeline-editor>` の通知・確認を案件ガイド（`lit-widgets-guide.md` W8・W10）に合わせた: 成功はトースト、エラーと版の差し替えで未保存の編集を破棄した旨はアラート（`alert.ts` に注意の種別を足し、`AppLayout` に `#alert-warning-template` を足した）、「変更を戻す」は確認のモーダル付き、空状態は破線の枠。保存成功後のフォーカスはクリップ一覧（§5.2） | Issue #1091 |
 | 1.115 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない）。#1171: `/static/brand/`（ロゴ・favicon・アプリアイコン）を足した |
 | 1.116 | 2026-12-24 | `mam-timeline-editor` のテキスト要素の編集を追記 | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
+| 1.117 | 2026-12-25 | `mam-timeline-editor` の Transition の種類の追加と、`motion` / `animation` の保持を追記 | Issue #1326・#1327・#1330 |

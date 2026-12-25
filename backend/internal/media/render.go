@@ -9,6 +9,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay"
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 )
 
 // Video codecs Render writes.
@@ -32,6 +33,8 @@ type Cut struct {
 	Caption string
 	// Texts are the text elements drawn over the cut, normalized (textel.Normalize).
 	Texts []textel.Element
+	// Motion is the camera move of the picture; the texts do not move with it.
+	Motion picture.Motion
 }
 
 // Length is the duration of the cut in seconds.
@@ -40,7 +43,7 @@ func (c Cut) Length() float64 { return c.End - c.Start }
 // RenderOptions choose the output of Render.
 type RenderOptions struct {
 	// Width and Height are the size of the picture; zero takes the size of the first cut. Cuts
-	// of another shape are scaled to fit and centred on black.
+	// of another shape are scaled to fit and laid over a blurred copy of themselves.
 	Width, Height int
 	// Codec is CodecH264 (the default), CodecH265 or CodecVP9.
 	Codec string
@@ -172,9 +175,11 @@ func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, captions []str
 	}
 	var parts []string
 	for i, c := range cuts {
+		// The move comes before the texts, which stay still.
+		move := c.Motion.Filter(c.Length(), infos[0].FPS)
 		parts = append(parts, fmt.Sprintf(
-			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p%s[v%d]",
-			i, sec(c.Start), sec(c.End), infos[0].FrameRate, w, h, w, h, captions[i], i))
+			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,%s,setsar=1,format=yuv420p%s[v%d]",
+			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Fit(i, infos[i].Width, infos[i].Height, w, h, move), captions[i], i))
 		if audio {
 			parts = append(parts, fmt.Sprintf(
 				"[%d:a]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]",

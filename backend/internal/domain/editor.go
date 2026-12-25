@@ -8,27 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
-
-// TransitionType is how a clip of the Edit Timeline follows the one before it (F-18 Simple).
-type TransitionType string
-
-// Transition types. Cut is a hard cut; the others overlap the two clips for Transition.Seconds.
-const (
-	TransitionCut       TransitionType = "cut"
-	TransitionFade      TransitionType = "fade"
-	TransitionFadeBlack TransitionType = "fade_black"
-	TransitionDissolve  TransitionType = "dissolve"
-)
-
-// TransitionTypes lists every valid TransitionType.
-func TransitionTypes() []TransitionType {
-	return []TransitionType{TransitionCut, TransitionFade, TransitionFadeBlack, TransitionDissolve}
-}
-
-// Valid reports whether t is a known transition.
-func (t TransitionType) Valid() bool { return slices.Contains(TransitionTypes(), t) }
 
 // Limits of the Edit Timeline.
 const (
@@ -61,8 +43,8 @@ func (k ClipKind) Valid() bool { return slices.Contains(ClipKinds(), k) }
 
 // Transition is the switch from the previous clip into this one.
 type Transition struct {
-	Type    TransitionType `json:"type"`
-	Seconds float64        `json:"seconds"`
+	Type    editfx.TransitionType `json:"type"`
+	Seconds float64               `json:"seconds"`
 }
 
 // EditClip is one Shot of the Edit Timeline: the part of its Take from In to Out, and the
@@ -82,6 +64,8 @@ type EditClip struct {
 	In            float64    `json:"in_point"`
 	Out           float64    `json:"out_point"`
 	Transition    Transition `json:"transition"`
+	// Motion is the slow camera move of the picture (zero for none).
+	Motion editfx.Motion `json:"motion,omitzero"`
 }
 
 // Length is the duration of the clip in seconds.
@@ -139,18 +123,22 @@ func (t EditTimeline) Normalize() (EditTimeline, error) {
 			return EditTimeline{}, invalidTimeline("クリップ %d の%s", i+1, err)
 		}
 		if c.Transition.Type == "" {
-			c.Transition.Type = TransitionCut
+			c.Transition.Type = editfx.TransitionCut
 		}
 		if !c.Transition.Type.Valid() {
 			return EditTimeline{}, invalidTimeline("クリップ %d の Transition が正しくありません: %s", i+1, c.Transition.Type)
 		}
 		switch {
-		case i == 0 || c.Transition.Type == TransitionCut:
-			c.Transition = Transition{Type: TransitionCut}
+		case i == 0 || c.Transition.Type == editfx.TransitionCut:
+			c.Transition = Transition{Type: editfx.TransitionCut}
 		case !finite(c.Transition.Seconds) || c.Transition.Seconds <= 0 || c.Transition.Seconds > MaxTransitionSeconds:
 			return EditTimeline{}, invalidTimeline("クリップ %d の Transition は 0 秒より長く %.0f 秒以下にしてください", i+1, MaxTransitionSeconds)
 		}
-		c.Kind, c.Caption, c.Texts = kind, caption, texts
+		motion, ok := c.Motion.Normalize()
+		if !ok {
+			return EditTimeline{}, invalidTimeline("クリップ %d の Motion が正しくありません（種類: none / push_in / pull_out / pan_left / pan_right、量: 0 より大きく %.1f 以下、イージング: smooth / linear）", i+1, editfx.MaxMotionAmount)
+		}
+		c.Kind, c.Caption, c.Texts, c.Motion = kind, caption, texts, motion
 		out.Clips[i] = c
 	}
 	return out, nil
@@ -159,7 +147,7 @@ func (t EditTimeline) Normalize() (EditTimeline, error) {
 // OverlapSeconds is how long clip i overlaps the clip before it: the transition length, capped
 // at half of the shorter of the two clips so that no clip is used up by its two transitions.
 func (t EditTimeline) OverlapSeconds(i int) float64 {
-	if i <= 0 || i >= len(t.Clips) || t.Clips[i].Transition.Type == TransitionCut {
+	if i <= 0 || i >= len(t.Clips) || t.Clips[i].Transition.Type == editfx.TransitionCut {
 		return 0
 	}
 	return min(t.Clips[i].Transition.Seconds, t.Clips[i-1].Length()/2, t.Clips[i].Length()/2)

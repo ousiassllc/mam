@@ -248,3 +248,4 @@
 | 1.241 | 2026-12-25 | `GET` / `PUT /projects/:id/draft-generation`・`GET` / `POST /shots/:id/promotion`（ドラフト生成と仕上げ）を足した | Issue #1305 |
 | 1.242 | 2026-12-25 | §2.11 に開始・終了フレームの確認・作り直し・差し替えの `/shots/:id/frames…` と `GET /projects/:id/assets/:assetId/frames` を足した | Issue #1303 |
 | 1.243 | 2026-12-25 | `PUT /settings/decision-models`（判断モデルの割り当て）を足した（`endpoints-settings.md`） | Issue #1309 |
+| 1.244 | 2026-12-25 | Edit Timeline の `transitions` を 13 種類にし、`clips[].motion` と `clips[].texts[].animation` / `animation_seconds` を追加（`PUT /edit-timelines/:id` も受け付ける） | Issue #1326・#1327・#1330 |

@@ -8,26 +8,27 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
-func clip(shot string, in, out float64, tr domain.TransitionType, sec float64) domain.EditClip {
+func clip(shot string, in, out float64, tr editfx.TransitionType, sec float64) domain.EditClip {
 	return domain.EditClip{ShotID: shot, TakeID: "t-" + shot, In: in, Out: out, Transition: domain.Transition{Type: tr, Seconds: sec}}
 }
 
 func TestEditTimeline_DurationSubtractsTheOverlapOfEveryTransition(t *testing.T) {
 	tl := domain.EditTimeline{Clips: []domain.EditClip{
-		clip("a", 0, 4, domain.TransitionCut, 0),
-		clip("b", 1, 3, domain.TransitionFade, 0.5),
-		clip("c", 0, 2, domain.TransitionCut, 0),
+		clip("a", 0, 4, editfx.TransitionCut, 0),
+		clip("b", 1, 3, editfx.TransitionFade, 0.5),
+		clip("c", 0, 2, editfx.TransitionCut, 0),
 	}}
 
 	assert.InDelta(t, 7.5, tl.Duration(), 1e-9)
 	assert.Equal(t, []float64{0, 3.5, 5.5}, tl.Starts())
 
 	tl = domain.EditTimeline{Clips: []domain.EditClip{ // a transition is capped at half of the shorter clip
-		clip("a", 0, 4, domain.TransitionCut, 0),
-		clip("b", 0, 1, domain.TransitionDissolve, 2),
+		clip("a", 0, 4, editfx.TransitionCut, 0),
+		clip("b", 0, 1, editfx.TransitionDissolve, 2),
 	}}
 	assert.InDelta(t, 0.5, tl.OverlapSeconds(1), 1e-9)
 	assert.InDelta(t, 4.5, tl.Duration(), 1e-9)
@@ -53,8 +54,8 @@ func TestEditTimeline_Normalize(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			tl := domain.EditTimeline{Clips: []domain.EditClip{
-				clip("a", 0, 2, domain.TransitionFade, 1),
-				clip("b", 0, 2, domain.TransitionFade, 0.25),
+				clip("a", 0, 2, editfx.TransitionFade, 1),
+				clip("b", 0, 2, editfx.TransitionFade, 0.25),
 			}}
 			tc.mutate(&tl)
 
@@ -66,8 +67,8 @@ func TestEditTimeline_Normalize(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, domain.Transition{Type: domain.TransitionCut}, got.Clips[0].Transition, "the first clip has no transition")
-			assert.Equal(t, domain.Transition{Type: domain.TransitionFade, Seconds: 0.25}, got.Clips[1].Transition)
+			assert.Equal(t, domain.Transition{Type: editfx.TransitionCut}, got.Clips[0].Transition, "the first clip has no transition")
+			assert.Equal(t, domain.Transition{Type: editfx.TransitionFade, Seconds: 0.25}, got.Clips[1].Transition)
 		})
 	}
 }
@@ -75,11 +76,11 @@ func TestEditTimeline_Normalize(t *testing.T) {
 func TestEditTimeline_NormalizeMakesACutHaveNoLengthAndDefaultsTheType(t *testing.T) {
 	got, err := domain.EditTimeline{Clips: []domain.EditClip{
 		clip("a", 0, 2, "", 0),
-		clip("b", 0, 2, domain.TransitionCut, 1.5),
+		clip("b", 0, 2, editfx.TransitionCut, 1.5),
 	}}.Normalize()
 
 	require.NoError(t, err)
-	assert.Equal(t, domain.Transition{Type: domain.TransitionCut}, got.Clips[1].Transition)
+	assert.Equal(t, domain.Transition{Type: editfx.TransitionCut}, got.Clips[1].Transition)
 }
 
 func TestParseVoiceLine(t *testing.T) {
@@ -136,9 +137,9 @@ func TestExportOptions_SizeFollowsTheShortSideAndTheAspectRatio(t *testing.T) {
 }
 
 func TestEditTimeline_NormalizeKeepsKindTidiesTheCaptionAndRejectsAnUnknownKindOrATooLongCaption(t *testing.T) {
-	c := clip("a", 0, 2, domain.TransitionCut, 0)
+	c := clip("a", 0, 2, editfx.TransitionCut, 0)
 	c.Kind, c.Caption = domain.ClipReaction, "  えっ？\r\n\r\n\r\n本当に  "
-	plain := clip("b", 0, 2, domain.TransitionCut, 0)
+	plain := clip("b", 0, 2, editfx.TransitionCut, 0)
 
 	got, err := domain.EditTimeline{Clips: []domain.EditClip{c, plain}}.Normalize()
 
