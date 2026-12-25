@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/approvalack"
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
+	"github.com/ousiassllc/mam/backend/internal/service/directorreply"
 )
 
 // execute carries out the operations of a Command: an operation that asks for confirmation (set_budget) becomes a confirmation card and is carried out by the
@@ -27,8 +28,8 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 			return out, nil
 		}
 	}
-	// Without a Shot (nothing says which one is meant) the operations on a Shot wait for the answer to askWhichShot; the others of the same Command (a budget card, a setting,
-	// a note) are carried out, not dropped with them.
+	// Without a Shot (nothing says which one is meant) the operations on a Shot wait for the answer to directorreply.AskWhichShot; the others of the same Command (a budget
+	// card, a setting, a note) are carried out, not dropped with them.
 	askShot := false
 	if ref == nil {
 		before := len(cmd.Operations)
@@ -89,7 +90,7 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 				return out, err
 			}
 		case commandinterpreter.OpUnsupported:
-			out.lines = append(out.lines, unsupportedReply(message, op.Reason))
+			out.lines = append(out.lines, directorreply.Unsupported(message, op.Reason))
 		}
 	}
 	if err := s.confirmAndRemember(ctx, project, cmd, &out); err != nil {
@@ -97,7 +98,7 @@ func (s *DirectorService) execute(ctx context.Context, project domain.Project, r
 	}
 	err := s.switchMode(ctx, project, cmd, &out)
 	if askShot && err == nil {
-		out.lines = append(out.lines, askWhichShot)
+		out.lines = append(out.lines, directorreply.AskWhichShot)
 	}
 	return out, err
 }

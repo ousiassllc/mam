@@ -1,4 +1,4 @@
-package service
+package shotprogress_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/broker"
+	"github.com/ousiassllc/mam/backend/internal/service/shotprogress"
 )
 
 func shotReader(state domain.ShotState, during func()) func(context.Context, string) (repository.ShotRef, error) {
@@ -36,13 +37,13 @@ func drain(ch <-chan generation.Progress) []generation.Stage {
 }
 
 func TestSubscribeShot_AMessagePublishedWhileTheStateIsReadIsNotLost(t *testing.T) {
-	s := &GenerationService{progress: broker.New[generation.Progress]()}
+	progress := broker.New[generation.Progress]()
 	// The Shot reads as GENERATING, but its work ends before the read returns.
 	read := shotReader(domain.ShotGenerating, func() {
-		s.progress.Publish("s1", generation.Progress{ShotID: "s1", Stage: generation.StageDone})
+		progress.Publish("s1", generation.Progress{ShotID: "s1", Stage: generation.StageDone})
 	})
 
-	ch, cancel, err := s.subscribeShot(context.Background(), "s1", read)
+	ch, cancel, err := shotprogress.Subscribe(context.Background(), progress, "s1", read)
 	require.NoError(t, err)
 	defer cancel()
 
@@ -50,12 +51,12 @@ func TestSubscribeShot_AMessagePublishedWhileTheStateIsReadIsNotLost(t *testing.
 }
 
 func TestSubscribeShot_AShotThatStoppedWhileTheStateIsReadEndsWithIdle(t *testing.T) {
-	s := &GenerationService{progress: broker.New[generation.Progress]()}
+	progress := broker.New[generation.Progress]()
 	read := shotReader(domain.ShotEditing, func() {
-		s.progress.Publish("s1", generation.Progress{ShotID: "s1", Stage: generation.StageGenerating})
+		progress.Publish("s1", generation.Progress{ShotID: "s1", Stage: generation.StageGenerating})
 	})
 
-	ch, cancel, err := s.subscribeShot(context.Background(), "s1", read)
+	ch, cancel, err := shotprogress.Subscribe(context.Background(), progress, "s1", read)
 	require.NoError(t, err)
 	defer cancel()
 
@@ -70,8 +71,8 @@ func TestSubscribeShot_TheFirstMessageIsTheCurrentStage(t *testing.T) {
 		domain.ShotPlanning:   {ShotID: "s1", Stage: generation.StageIdle},
 		domain.ShotEditing:    {ShotID: "s1", Stage: generation.StageIdle},
 	} {
-		s := &GenerationService{progress: broker.New[generation.Progress]()}
-		ch, cancel, err := s.subscribeShot(context.Background(), "s1", shotReader(state, nil))
+		progress := broker.New[generation.Progress]()
+		ch, cancel, err := shotprogress.Subscribe(context.Background(), progress, "s1", shotReader(state, nil))
 		require.NoError(t, err)
 		select {
 		case got := <-ch:
