@@ -81,8 +81,7 @@ func (ts *takeSources) take(ctx context.Context, takeID string) (cutSource, bool
 	return src, true
 }
 
-// selected reads the Selected Take of the Shot. The second result is false when the Shot has none
-// or its file is gone.
+// selected reads the Selected Take of the Shot; false when the Shot has none or its file is gone.
 func (ts *takeSources) selected(ctx context.Context, sh domain.Shot) (cutSource, bool) {
 	return ts.take(ctx, sh.SelectedTakeID)
 }
