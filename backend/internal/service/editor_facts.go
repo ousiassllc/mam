@@ -32,7 +32,7 @@ func (s *EditorService) shotFacts(ctx context.Context, idx shotIndex, tl domain.
 	if err != nil {
 		return nil, err
 	}
-	sources, err := s.loadSources(ctx, clipTakeIDs(tl.Clips)) // a failed read is not a missing file: the Editor Judge must not report one
+	sources, err := s.loadSources(ctx, tl.TakeIDs()) // a failed read is not a missing file: the Editor Judge must not report one
 	if err != nil {
 		return nil, err
 	}

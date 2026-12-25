@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 )
 
 // FadeSeconds is the length of the cross-fade at a joint between two segments. It is shortened
@@ -25,7 +27,8 @@ func (s Segment) Length() float64 { return s.End - s.Start }
 // The joints are cross-faded (the picture, and the sound when every file has some) so that the cut
 // does not jump: this is the boundary handling of Partial Take Use ("Take A の 0〜2 秒 + Take B の
 // 2〜4 秒"). The picture takes the size and frame rate of the first segment; the others are scaled
-// to fit. A segment that runs past the end of its file is cut at the end of the file.
+// to fit, over a blurred copy of themselves when their shape differs. A segment that runs past the
+// end of its file is cut at the end of the file.
 func (t Tools) Compose(ctx context.Context, segs []Segment, dst string) (Info, error) {
 	if len(segs) == 0 {
 		return Info{}, errors.New("compose: no segment")
@@ -89,8 +92,8 @@ func composeGraph(segs []Segment, infos []Info) (graph string, audio bool) {
 	var parts []string
 	for i, s := range segs {
 		parts = append(parts, fmt.Sprintf(
-			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v%d]",
-			i, sec(s.Start), sec(s.End), first.FrameRate, w, h, w, h, i))
+			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,%s,setsar=1,format=yuv420p[v%d]",
+			i, sec(s.Start), sec(s.End), first.FrameRate, picture.Fit(i, infos[i].Width, infos[i].Height, w, h, ""), i))
 		if audio {
 			parts = append(parts, fmt.Sprintf(
 				"[%d:a]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]",

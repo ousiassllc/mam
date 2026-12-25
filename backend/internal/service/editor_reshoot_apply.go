@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -162,6 +163,13 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	}
 	clips := editplace.InsertRound(latest.Timeline.Clips, reqs, func(i int) (string, float64) { return sources[i].takeID, sources[i].seconds })
 	editor.MarkInserted(clips, reqs, brief.RequiredTexts)
+	project, err := s.getProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	editor.DefaultMotion(clips, project.ProductionTemplate, func(c domain.EditClip) bool {
+		return slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
+	})
 	tl, err := domain.EditTimeline{Clips: clips}.Normalize()
 	if err != nil {
 		return nil, fmt.Errorf("additional shots do not fit the timeline: %w", err)
@@ -173,10 +181,6 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	// The state goes first, as in Rough Cut and SaveTimeline: a Project that cannot be edited (READY /
 	// EXPORTED were judged, mixed and checked for the version they have; AWAITING_APPROVAL waits for the
 	// user) keeps its Edit Timeline, and the round waits for the Project to be edited again.
-	project, err := s.getProject(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
 	if err := s.toEditing(ctx, project); err != nil {
 		if errors.Is(err, ErrConflict) {
 			return nil, nil

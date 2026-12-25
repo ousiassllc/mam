@@ -2,10 +2,14 @@ package editplace
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
+	"github.com/ousiassllc/mam/backend/internal/media"
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
@@ -74,11 +78,59 @@ func InsertRound(clips []domain.EditClip, reqs []domain.ReshootRequest, take fun
 		}
 		clip := domain.EditClip{
 			ShotID: r.ShotID, TakeID: takeID, Kind: r.Kind, SourceSeconds: seconds, Out: out,
-			Transition: domain.Transition{Type: domain.TransitionCut},
+			Transition: domain.Transition{Type: editfx.TransitionCut},
 		}
 		at := Insertion(len(clips), func(j int) string { return clips[j].ShotID }, r.AfterShotID, placed)
 		clips = slices.Insert(clips, at, clip)
 		placed[r.ShotID] = true
 	}
 	return clips
+}
+
+// KeepFixed puts the clips prev has of the Shots in fixed back into fresh. One whose Take file is gone (playable is
+// false) is not brought back, unless the Shot has another Selected Take now. It also returns the Shots whose clip it
+// brought back.
+func KeepFixed(fresh, prev domain.EditTimeline, fixed map[string]bool, playable func(takeID string) bool) (domain.EditTimeline, map[string]bool, error) {
+	freshTake := make(map[string]string, len(fresh.Clips))
+	for _, c := range fresh.Clips {
+		freshTake[c.ShotID] = c.TakeID
+	}
+	usable := make(map[string]bool, len(fixed))
+	for _, c := range prev.Clips {
+		if fixed[c.ShotID] && (playable(c.TakeID) || freshTake[c.ShotID] != c.TakeID) {
+			usable[c.ShotID] = true
+		}
+	}
+	kept, err := editor.KeepFixedClips(fresh, prev, usable).Normalize()
+	return kept, usable, err
+}
+
+// CheckClips tells why a saved timeline is refused ("" when it is not): every clip has to play a Take of its own Shot
+// whose file is there. It takes the length of each Take from take, in place: the client's value is not trusted.
+func CheckClips(clips []domain.EditClip, shots map[string]repository.ShotRef, labels map[string]string, take func(takeID string) (shotID string, seconds float64, ok bool)) string {
+	for i := range clips {
+		c := &clips[i]
+		r, known := shots[c.ShotID]
+		if !known {
+			return fmt.Sprintf("クリップ %d の Shot がこの Project にありません", i+1)
+		}
+		shotID, seconds, ok := take(c.TakeID)
+		if !ok {
+			return fmt.Sprintf("クリップ %d（%s）の Take のファイルが見つかりません", i+1, labels[r.Shot.ID])
+		}
+		if shotID != r.Shot.ID {
+			return fmt.Sprintf("クリップ %d の Take は %s の Take ではありません", i+1, labels[r.Shot.ID])
+		}
+		c.SourceSeconds = seconds
+	}
+	return ""
+}
+
+// MediaCut is what Render takes of clip c, played from the file at path.
+func MediaCut(c domain.EditClip, path string) media.Cut {
+	return media.Cut{
+		Path: path, Start: c.In, End: c.Out, Transition: c.Transition.Type.XFade(), Overlap: c.Transition.Seconds, Caption: c.Caption, Texts: c.Texts,
+		// The picture kinds are the domain's Motion types; the zero Motion is none.
+		Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
+	}
 }

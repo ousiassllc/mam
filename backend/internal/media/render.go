@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay"
+	"github.com/ousiassllc/mam/backend/internal/media/picture"
 )
 
 // Video codecs Render writes.
@@ -32,6 +35,8 @@ type Cut struct {
 	Caption string
 	// Texts are the text elements drawn over the cut, normalized (textel.Normalize).
 	Texts []textel.Element
+	// Motion is the camera move of the picture; the texts do not move with it.
+	Motion picture.Motion
 }
 
 // Length is the duration of the cut in seconds.
@@ -40,8 +45,12 @@ func (c Cut) Length() float64 { return c.End - c.Start }
 // RenderOptions choose the output of Render.
 type RenderOptions struct {
 	// Width and Height are the size of the picture; zero takes the size of the first cut. Cuts
-	// of another shape are scaled to fit and centred on black.
+	// of another shape are scaled to fit and laid over a blurred copy of themselves.
 	Width, Height int
+	// Shape is the delivery picture (zero: none) whose aspect ratio the frame takes when Width and
+	// Height are zero and the first cut has another one: the preview is then framed as the export.
+	// The short side stays that of the first cut.
+	Shape [2]int
 	// Codec is CodecH264 (the default), CodecH265 or CodecVP9.
 	Codec string
 	// Audio is a finished audio file to lay under the picture. Empty keeps the sound of the cuts,
@@ -76,22 +85,20 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	}
 	w, h := opt.Width, opt.Height
 	if w == 0 || h == 0 {
-		w, h = infos[0].Width&^1, infos[0].Height&^1
+		w, h = frameSize(infos[0], opt.Shape)
 	}
-	var err error
-	captionDir := ""
+	// work holds what ffmpeg reads besides the inputs: the filter graph and the drawn texts.
+	work, err := os.MkdirTemp("", "mam-render-")
+	if err != nil {
+		return Info{}, fmt.Errorf("render: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(work) }()
 	captions := make([]string, len(clamped))
 	for i, c := range clamped {
 		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}
-		if captionDir == "" {
-			if captionDir, err = os.MkdirTemp("", "mam-caption-"); err != nil {
-				return Info{}, fmt.Errorf("render: %w", err)
-			}
-			defer func() { _ = os.RemoveAll(captionDir) }()
-		}
-		if captions[i], err = overlay.Filters(captionDir, i, c.Caption, c.Texts, w, h); err != nil {
+		if captions[i], err = overlay.Filters(work, i, c.Caption, c.Texts, w, h); err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
 	}
@@ -103,22 +110,47 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	if opt.Audio != "" {
 		args = append(args, "-i", opt.Audio)
 	}
-	args = append(args, "-filter_complex", graph, "-map", "[v]")
+	out := []string{"-map", "[v]"}
 	switch {
 	case opt.Audio != "":
-		args = append(args, "-map", fmt.Sprintf("%d:a", len(clamped)), "-shortest")
+		out = append(out, "-map", fmt.Sprintf("%d:a", len(clamped)), "-shortest")
 	case nativeAudio:
-		args = append(args, "-map", "[a]")
+		out = append(out, "-map", "[a]")
 	}
 	audioOut := opt.Audio != "" || nativeAudio
 	codecArgs, format, err := codecArguments(opt.Codec, audioOut, opt.Draft)
 	if err != nil {
 		return Info{}, err
 	}
-	if err := t.write(ctx, dst, format, seconds, append(args, codecArgs...)); err != nil {
-		return Info{}, err
+	err = graphfile.Run(work, graph, args, append(out, codecArgs...), func(args []string) error {
+		return t.write(ctx, dst, format, seconds, args)
+	})
+	if err != nil {
+		return Info{}, explainTransition(clamped, err)
 	}
 	return t.Probe(ctx, dst)
+}
+
+// frameSize is the frame of a Render that was given no size: the first cut's, or, when that has
+// another aspect ratio than shape, shape's ratio at the first cut's short side.
+func frameSize(first Info, shape [2]int) (w, h int) {
+	w, h = first.Width&^1, first.Height&^1
+	if shape[0] <= 0 || shape[1] <= 0 || picture.Fills(first.Width, first.Height, shape[0], shape[1]) {
+		return w, h
+	}
+	scale := float64(min(w, h)) / float64(min(shape[0], shape[1]))
+	return int(math.Round(float64(shape[0])*scale)) &^ 1, int(math.Round(float64(shape[1])*scale)) &^ 1
+}
+
+// explainTransition says, when ffmpeg failed on a transition it does not know, which one and what
+// ffmpeg has it: a system ffmpeg older than the downloaded one lacks the newest two.
+func explainTransition(cuts []Cut, err error) error {
+	for i, c := range cuts {
+		if overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+c.Transition+"'") {
+			return fmt.Errorf("この ffmpeg には Transition %s がありません（zoomin は ffmpeg 5.0 以上、coverleft は 6.1 以上が必要です）: %w", c.Transition, err)
+		}
+	}
+	return err
 }
 
 // codecArguments are the encoder arguments of the codec and the container format it goes in.
@@ -172,9 +204,11 @@ func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, captions []str
 	}
 	var parts []string
 	for i, c := range cuts {
+		// The move comes before the texts, which stay still.
+		move := c.Motion.Filter(c.Length(), infos[0].FPS)
 		parts = append(parts, fmt.Sprintf(
-			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p%s[v%d]",
-			i, sec(c.Start), sec(c.End), infos[0].FrameRate, w, h, w, h, captions[i], i))
+			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,%s,setsar=1,format=yuv420p%s[v%d]",
+			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Fit(i, infos[i].Width, infos[i].Height, w, h, move), captions[i], i))
 		if audio {
 			parts = append(parts, fmt.Sprintf(
 				"[%d:a]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]",

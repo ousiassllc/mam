@@ -1,6 +1,7 @@
 package editor_test
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -142,6 +143,30 @@ func TestSaveEditTimeline_SavesTheNextVersionAndRefusesWhatTheScreenRefuses(t *t
 	var tl editor.TimelineOutput
 	f.CallOK("get_edit_timeline", map[string]any{"project_id": f.ProjectID}, &tl)
 	assert.Equal(t, saved.ID, tl.ID, "none of the refused saves made a version")
+}
+
+func TestSaveEditTimeline_KeepsTheMotionAndTheNewTransitionsAndRendersThem(t *testing.T) {
+	f := newFixture(t)
+	id := roughCut(t, f).Timeline.ID
+	first := oneClip(f, 0, 2, map[string]any{"motion": map[string]any{"type": "push_in"}})
+	second := oneClip(f, 0, 2, map[string]any{"transition": map[string]any{"type": "smooth_left", "seconds": 0.4}})
+
+	var saved editor.TimelineOutput
+	f.CallOK("save_edit_timeline", append(first, second...).save(id), &saved)
+
+	require.Len(t, saved.Clips, 2)
+	assert.Equal(t, "push_in", string(saved.Clips[0].Motion.Type))
+	assert.InDelta(t, 0.1, saved.Clips[0].Motion.Amount, 1e-9)
+	assert.Equal(t, "smooth_left", saved.Clips[1].Transition.Type)
+	assert.Empty(t, saved.Clips[1].Motion.Type)
+	assert.InDelta(t, 3.6, saved.DurationSeconds, 0.01)
+
+	var link mcpkit.Link
+	f.CallOK("get_edit_preview_url", map[string]any{"timeline_id": saved.ID}, &link)
+	assert.Equal(t, http.StatusOK, f.Download(link.URL).Code, "the Rough Cut renders")
+
+	msg := f.CallError("save_edit_timeline", oneClip(f, 0, 2, map[string]any{"motion": map[string]any{"type": "tilt"}}).save(saved.ID))
+	assert.Contains(t, msg, "validation:")
 }
 
 func TestSaveEditTimeline_RefusesATakeOfAnotherShot(t *testing.T) {

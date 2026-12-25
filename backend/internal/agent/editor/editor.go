@@ -18,6 +18,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
@@ -46,18 +47,12 @@ func RoughCut(shots []ShotCut) domain.EditTimeline {
 		if out <= 0 || (s.TakeSeconds > 0 && s.TakeSeconds < out) {
 			out = s.TakeSeconds
 		}
-		c := domain.EditClip{ShotID: s.ShotID, TakeID: s.TakeID, Kind: s.Kind, SourceSeconds: s.TakeSeconds, Out: math.Round(out*1000) / 1000, Transition: domain.Transition{Type: domain.TransitionCut}}
+		c := domain.EditClip{ShotID: s.ShotID, TakeID: s.TakeID, Kind: s.Kind, SourceSeconds: s.TakeSeconds, Out: math.Round(out*1000) / 1000, Transition: domain.Transition{Type: editfx.TransitionCut}}
 		if i > 0 && s.SceneIndex != shots[i-1].SceneIndex && s.Kind != domain.ClipInsert && s.Kind != domain.ClipReaction {
-			c.Transition = domain.Transition{Type: domain.TransitionFade, Seconds: domain.DefaultTransitionSeconds}
+			c.Transition = domain.Transition{Type: editfx.TransitionFade, Seconds: domain.DefaultTransitionSeconds}
 		}
 		tl.Clips = append(tl.Clips, c)
 	}
-	// A fade overlaps two clips: the cut is made up to the length of the clips, so that it does not end short.
-	planned := 0.0
-	for _, c := range tl.Clips {
-		planned += c.Length()
-	}
-	fill(tl, planned, nil, nil)
 	return tl
 }
 
@@ -107,6 +102,12 @@ func NewJudge(c llm.Completer) *Judge { return &Judge{llm: c} }
 
 const judgeSystem = `あなたは AI 動画制作チームの Editor Judge です。Rough Cut（Shot を並べた編集タイムライン）を見て、問題があるかを判定します。
 見る観点: Shot の並び順と物語の流れ（Narrative Clarity）、各クリップの長さ（Timing / Pace）、Cut Point、Transition の自然さ、冒頭の掴み（Hook）、飽きさせない展開（Retention）、商品の見せ方（Product Exposure）、CTA のタイミング、字幕（Caption）、Brief の Duration と尺。
+Transition の種類と使い分け（基本は 0.5 秒未満）:
+- 場面転換・テンポアップ: slide_left / slide_right / slide_up / smooth_left / smooth_right / cover_left（0.25〜0.4 秒）
+- 商品への寄り・決め: zoom_in、fade_white
+- 高級・しっとり: fade / fade_black / hblur（0.3〜0.5 秒）。dissolve は穏やかな重ね
+- cut は切り替え効果なし
+Motion はクリップの映像に掛ける緩いカメラモーション（push_in / pull_out / pan_left / pan_right）で、テキストは動きません。
 Production Template の評価軸（優先度順）が与えられます。上位の軸を優先して見てください。
 問題は 2 種類に分けます:
 - 編集（並べ替え・長さ・Transition・字幕）で直せる問題 → finding に issue と action だけを書く。
@@ -215,12 +216,15 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 		tr := "（先頭）"
 		if i > 0 {
 			tr = string(c.Transition.Type)
-			if c.Transition.Type != domain.TransitionCut {
+			if c.Transition.Type != editfx.TransitionCut {
 				tr += fmt.Sprintf(" %.2f秒", c.Transition.Seconds)
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
 		sb.WriteString(sourceText(c))
+		if c.Motion.Type != "" {
+			fmt.Fprintf(&sb, " / Motion: %s", c.Motion.Type)
+		}
 		if c.Kind == domain.ClipInsert || c.Kind == domain.ClipReaction {
 			fmt.Fprintf(&sb, " / 種類: %s", c.Kind)
 		}

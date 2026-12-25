@@ -54,6 +54,24 @@ describe('timeline length', () => {
   });
 });
 
+describe('toPayload', () => {
+  it('sends back the Motion of a clip and the animation of its texts as they were', () => {
+    const motion = { type: 'push_in' as const, amount: 0.1, easing: 'smooth' as const };
+    const text = {
+      role: 'cta' as const,
+      text: 'buy',
+      position: 'bottom' as const,
+      align: 'center' as const,
+      animation: 'slide_up' as const,
+    };
+    const clips = [clip('a', 0, 4, { motion, texts: [text] }), clip('b', 0, 2)];
+    const sent = toPayload(setTrim(clips, 0, 0, 3, limits)).clips;
+    expect(sent[0]!.motion).toEqual(motion);
+    expect(sent[0]!.texts).toEqual([text]);
+    expect('motion' in sent[1]!).toBe(false);
+  });
+});
+
 describe('moveClip', () => {
   it('reorders the clips and recomputes the starts', () => {
     const moved = moveClip(three(), 2, 0);

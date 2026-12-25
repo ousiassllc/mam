@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 )
 
 func TestRoughCut_LaysSelectedTakesOutWithFadesBetweenScenes(t *testing.T) {
@@ -21,12 +22,12 @@ func TestRoughCut_LaysSelectedTakesOutWithFadesBetweenScenes(t *testing.T) {
 	})
 
 	require.Len(t, got.Clips, 3)
-	assert.Equal(t, 4.25, got.Clips[0].Out, "runs on to make up for the fade")
+	assert.Equal(t, 4.0, got.Clips[0].Out)
 	assert.Equal(t, 2.0, got.Clips[1].Out)
 	assert.Equal(t, 6.0, got.Clips[2].Out)
-	assert.Equal(t, domain.Transition{Type: domain.TransitionCut}, got.Clips[0].Transition)
-	assert.Equal(t, domain.Transition{Type: domain.TransitionCut}, got.Clips[1].Transition, "same Scene: a hard cut")
-	assert.Equal(t, domain.Transition{Type: domain.TransitionFade, Seconds: domain.DefaultTransitionSeconds}, got.Clips[2].Transition)
+	assert.Equal(t, domain.Transition{Type: editfx.TransitionCut}, got.Clips[0].Transition)
+	assert.Equal(t, domain.Transition{Type: editfx.TransitionCut}, got.Clips[1].Transition, "same Scene: a hard cut")
+	assert.Equal(t, domain.Transition{Type: editfx.TransitionFade, Seconds: domain.DefaultTransitionSeconds}, got.Clips[2].Transition)
 	_, err := got.Normalize()
 	assert.NoError(t, err)
 }
@@ -48,8 +49,8 @@ func judgeInput() editor.JudgeInput {
 	return editor.JudgeInput{
 		Brief: domain.Brief{Duration: "10秒"},
 		Timeline: domain.EditTimeline{Clips: []domain.EditClip{
-			{ShotID: "s1", TakeID: "t1", In: 0, Out: 5, Transition: domain.Transition{Type: domain.TransitionCut}},
-			{ShotID: "s2", TakeID: "t2", In: 0, Out: 5, Transition: domain.Transition{Type: domain.TransitionCut}},
+			{ShotID: "s1", TakeID: "t1", In: 0, Out: 5, Transition: domain.Transition{Type: editfx.TransitionCut}},
+			{ShotID: "s2", TakeID: "t2", In: 0, Out: 5, Transition: domain.Transition{Type: editfx.TransitionCut}},
 		}},
 		Shots: map[string]editor.ShotFacts{
 			"s1": {Label: "Shot 1", SelectedTakeID: "t1", TakeReady: true},
@@ -189,16 +190,16 @@ func TestRoughCut_TheFadesDoNotMakeTheCutShorterThanPlanned(t *testing.T) {
 		"spare footage keeps the fades":           {take: 6, fades: 2},
 		"without spare footage the cuts are hard": {take: 5, fades: 0},
 	} {
-		got := editor.RoughCut([]editor.ShotCut{
+		got, _ := editor.CoverTransitions(editor.RoughCut([]editor.ShotCut{
 			{ShotID: "s1", TakeID: "t1", SceneIndex: 0, Planned: 5, TakeSeconds: tc.take},
 			{ShotID: "s2", TakeID: "t2", SceneIndex: 1, Planned: 5, TakeSeconds: tc.take},
 			{ShotID: "s3", TakeID: "t3", SceneIndex: 2, Planned: 5, TakeSeconds: tc.take},
-		})
+		}), nil, nil)
 
 		assert.InDelta(t, 15.0, got.Duration(), 0.001, name)
 		fades := 0
 		for _, c := range got.Clips {
-			if c.Transition.Type == domain.TransitionFade {
+			if c.Transition.Type == editfx.TransitionFade {
 				fades++
 			}
 		}

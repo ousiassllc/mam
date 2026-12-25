@@ -29,6 +29,7 @@ func TestReedit_TheModelsShorteningSurvivesTheFades(t *testing.T) {
 			{ShotID: "s2", TakeID: "t2", SceneIndex: 1, Planned: 5, TakeSeconds: 6},
 			{ShotID: "s3", TakeID: "t3", SceneIndex: 2, Planned: 5, TakeSeconds: 6},
 		})
+		cut.Clips[2].Out = 5.5 // the last clip already runs on for what the two fades take
 		in := editor.JudgeInput{Brief: domain.Brief{Duration: "15秒"}, Timeline: cut, Shots: map[string]editor.ShotFacts{}}
 
 		tl, changed, err := editor.NewJudge(&fakeLLM{answer: tc.answer}).Reedit(context.Background(), in, nil)
@@ -38,6 +39,32 @@ func TestReedit_TheModelsShorteningSurvivesTheFades(t *testing.T) {
 		assert.Equal(t, tc.last, tl.Clips[2].Out, name)
 		assert.InDelta(t, tc.total, tl.Duration(), 0.001, name)
 	}
+}
+
+// A cut whose transitions are already covered is not lengthened again by a re-edit that changes nothing.
+func TestReedit_LeavesACoveredCutAsItIs(t *testing.T) {
+	covered, _ := editor.CoverTransitions(nemuva(1), nil, nil)
+	for _, template := range []domain.ProductionTemplate{"", domain.TemplateSNSShort} {
+		in := input(template, "15秒", covered.Clips...)
+
+		tl, changed, err := editor.NewJudge(&fakeLLM{answer: `{"clips":[]}`}).Reedit(context.Background(), in, nil)
+
+		require.NoError(t, err, template)
+		assert.False(t, changed, template)
+		assert.InDelta(t, 15, tl.Duration(), 0.001, template)
+	}
+}
+
+// What the model's shorter range leaves uncovered is made up at the joints, not past the Brief Duration.
+func TestReedit_MakesUpOnlyWhatTheCutIsShortOf(t *testing.T) {
+	covered, _ := editor.CoverTransitions(nemuva(1), nil, nil)
+	in := input("", "15秒", covered.Clips...)
+
+	tl, _, err := editor.NewJudge(&fakeLLM{answer: `{"clips":[{"clip_index":2,"out_point":5.9}]}`}).Reedit(context.Background(), in, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, 5.9, tl.Clips[1].Out, "the model's range stays")
+	assert.InDelta(t, 15, tl.Duration(), 0.001)
 }
 
 // A required text that only the caption showed stays on screen when the model rewrites the caption.

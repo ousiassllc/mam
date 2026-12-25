@@ -50,7 +50,7 @@ func captionTelops(f ShotFacts, elements []textel.Element) string {
 // area of a tall video is: the price, the call to action, the product name and the texts of a clip that shows the
 // product go to the top instead.
 func element(r textel.Required, hasProduct bool) textel.Element {
-	e := textel.Element{Role: r.Role, Text: r.Text}
+	e := textel.Element{Role: r.Role, Text: r.Text, Animation: defaultAnimation(r.Role)}
 	switch {
 	case r.Role == textel.RolePR:
 		e.Align = textel.AlignLeft

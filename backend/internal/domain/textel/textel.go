@@ -15,7 +15,7 @@ import (
 // Role is what a text element says.
 type Role string
 
-// Roles of a text element. The role chooses the size the text is drawn at.
+// Roles of a text element. The role chooses the size and the look the text is drawn with.
 const (
 	RolePR          Role = "pr"
 	RoleProductName Role = "product_name"
@@ -77,6 +77,10 @@ type Element struct {
 	Start float64 `json:"start_seconds,omitempty" jsonschema:"クリップの先頭から何秒後に表示するか（既定 0）"`
 	// Duration is how long it stays; 0 keeps it to the end of the clip.
 	Duration float64 `json:"duration_seconds,omitempty" jsonschema:"表示する秒数（0 または省略でクリップの終わりまで）"`
+	// Animation is how the element enters at Start; empty shows it at once.
+	Animation Animation `json:"animation,omitempty" enum:"none,fade,slide_up,pop" jsonschema:"登場アニメーション: none（既定）, fade, slide_up, pop"`
+	// AnimationSeconds is how long the entrance takes; 0 is DefaultAnimationSeconds.
+	AnimationSeconds float64 `json:"animation_seconds,omitempty" jsonschema:"登場にかける秒数（0 または省略で 0.3、最大 1）"`
 }
 
 // CleanCaption trims a caption and turns its line breaks into spaces.
@@ -131,6 +135,9 @@ func (e Element) withDefaults() Element {
 	if e.Align == "" {
 		e.Align = AlignCenter
 	}
+	if e.Animation == AnimationNone {
+		e.Animation = ""
+	}
 	return e
 }
 
@@ -149,6 +156,10 @@ func (e Element) validate(length float64) error {
 		return fmt.Errorf("揃えが正しくありません: %s", e.Align)
 	case !seconds(e.Start) || !seconds(e.Duration):
 		return errors.New("表示の開始と長さは 0 以上の秒数にしてください")
+	case e.Animation != "" && !slices.Contains(Animations(), e.Animation):
+		return fmt.Errorf("アニメーションが正しくありません: %s", e.Animation)
+	case !seconds(e.AnimationSeconds) || e.AnimationSeconds > MaxAnimationSeconds:
+		return fmt.Errorf("登場の時間は 0〜%.0f 秒にしてください", MaxAnimationSeconds)
 	case e.Start > 0 && e.Start >= length-1e-9:
 		return fmt.Errorf("表示の開始はクリップの長さ（%.1f 秒）より前にしてください", length)
 	}

@@ -30,7 +30,10 @@ type Line struct {
 type Block struct {
 	Element Element
 	// Size is the font size and Pad the margin of the box around a line.
-	Size, Pad   int
+	Size, Pad int
+	// Slide is how far below its place a slide_up element starts.
+	Slide int
+	// Top and Bottom include the room the entrance animation needs.
 	Top, Bottom int
 	Lines       []Line
 }
@@ -39,12 +42,25 @@ const (
 	minSize = 12
 	// shrinkStep is how much smaller the next attempt draws when the elements do not fit.
 	shrinkStep = 0.92
-	// linePitch is the distance of the baselines in font sizes: the boxes of two lines stay apart.
+	// linePitch is the distance of the baselines in font sizes with a margin of size/6: the boxes of two lines stay
+	// apart. A larger margin widens it.
 	linePitch = 1.6
 )
 
-// sizeDivisors give the font size of a role as a share of the shorter side of the picture.
-var sizeDivisors = map[Role]int{RolePR: 24, RoleProductName: 14, RolePrice: 12, RoleCTA: 14, RoleBody: 18}
+// metric is the size of a role: the font size is the shorter side of the picture / sizeDivisor, and the margin of the
+// box is padShare of the font size.
+type metric struct {
+	sizeDivisor int
+	padShare    float64
+}
+
+var metrics = map[Role]metric{
+	RolePR:          {24, 1.0 / 8},
+	RoleProductName: {11, 1.0 / 6},
+	RolePrice:       {12, 1.0 / 4},
+	RoleCTA:         {14, 0.4},
+	RoleBody:        {18, 1.0 / 6},
+}
 
 // Layout places the normalized elements on a w x h picture, nothing below floor (the safe area's
 // bottom, or the top of the caption when that is higher). Elements of one position that are shown
@@ -58,9 +74,9 @@ func Layout(elements []Element, w, h, floor int) (blocks []Block, fits bool) {
 		smallest := true
 		blocks = make([]Block, len(elements))
 		for i, e := range elements {
-			size := max(int(float64(min(w, h)/sizeDivisors[e.Role])*scale), minSize)
+			size := max(int(float64(min(w, h)/metrics[e.Role].sizeDivisor)*scale), minSize)
 			smallest = smallest && size == minSize
-			blocks[i] = block(e, size, safe.Right-safe.Left)
+			blocks[i] = block(e, size, safe.Right-safe.Left, min(w, h))
 		}
 		place(blocks, safe, floor)
 		if fits = inside(blocks, safe.Top, floor); fits || smallest {
@@ -69,16 +85,25 @@ func Layout(elements []Element, w, h, floor int) (blocks []Block, fits bool) {
 	}
 }
 
-// block wraps the lines of the element to width pixels. Baselines are relative to its top.
-func block(e Element, size, width int) Block {
-	b := Block{Element: e, Size: size, Pad: size / 6}
-	pitch := int(float64(size) * linePitch)
+// block wraps the lines of the element to width pixels of a picture of shorter side short. Baselines are relative to
+// its top.
+func block(e Element, size, width, short int) Block {
+	b := Block{Element: e, Size: size, Pad: int(float64(size) * metrics[e.Role].padShare)}
+	above, below, slide := e.Animation.room(size, short)
+	b.Slide = slide
+	pitch := int(float64(size)*linePitch) + 2*max(b.Pad-size/6, 0) + 2*above // above: a popping line grows both ways
+	// A popping line is wider at its peak.
+	advance := float64(size)
+	if e.Animation == AnimationPop {
+		advance *= PopPeakScale
+	}
+	runes := max(int(float64(width-2*b.Pad)/advance), 4)
 	for line := range strings.SplitSeq(e.Text, "\n") {
-		for part := range strings.SplitSeq(Wrap(line, max((width-2*b.Pad)/size, 4)), "\n") {
-			b.Lines = append(b.Lines, Line{Text: part, Baseline: b.Pad + size + len(b.Lines)*pitch})
+		for part := range strings.SplitSeq(Wrap(line, runes), "\n") {
+			b.Lines = append(b.Lines, Line{Text: part, Baseline: above + b.Pad + size + len(b.Lines)*pitch})
 		}
 	}
-	b.Bottom = len(b.Lines) * pitch
+	b.Bottom = above + len(b.Lines)*pitch + below
 	return b
 }
 

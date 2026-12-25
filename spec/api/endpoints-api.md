@@ -41,7 +41,9 @@ Response 200:
     readonly: false              # 編集できない段階（承認待ち・READY 等）では true
     save_url: "/edit-timelines/et_01"
     preview_url: "/edit-timelines/et_01/preview"
-    transitions: ["cut", "fade", "fade_black", "dissolve"]
+    transitions: ["cut", "fade", "fade_black", "dissolve", "slide_left", "slide_right", "slide_up", "smooth_left", "smooth_right", "fade_white", "zoom_in", "hblur", "cover_left"]
+    # clips[] の motion（カメラモーションのあるクリップだけ）: { type: push_in|pull_out|pan_left|pan_right, amount, easing: smooth|linear }
+    # clips[] の texts[] の animation（fade|slide_up|pop）と animation_seconds は指定があるときだけ
     limits: { min_clip_seconds: 0.5, max_transition_seconds: 2, max_caption_runes: 60, max_texts: 8, max_text_runes: 60 }
     branch_id: "br_01"           # Branch の版のときだけ。トランクでは省略
     clips:

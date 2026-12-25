@@ -2,13 +2,8 @@ import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { BADGE_TONE } from '../lib/ui/badge';
 import { LINK_BUTTON } from '../lib/ui/button';
-import {
-  CLIP_KIND_LABEL,
-  TRANSITION_LABEL,
-  type EditClip,
-  type TextElement,
-  type TransitionType,
-} from '../lib/edit-model';
+import { CLIP_KIND_LABEL, type EditClip, type TextElement } from '../lib/edit-model';
+import { TRANSITION_LABEL, type TransitionType } from '../lib/edit/transition';
 import { icon } from '../lib/ui/icon';
 import { renderClipTexts } from './timeline-texts';
 import type { EditTimelineBody } from './timeline-api';

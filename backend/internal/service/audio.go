@@ -194,7 +194,7 @@ func (s *EditorService) audioScenes(ctx context.Context, projectID, branchID str
 func (s *EditorService) videoClips(ctx context.Context, tl domain.EditTimeline) ([]audiodirector.VideoClip, error) {
 	starts := tl.Starts()
 	clips := make([]audiodirector.VideoClip, 0, len(tl.Clips))
-	sources, err := s.loadSources(ctx, clipTakeIDs(tl.Clips))
+	sources, err := s.loadSources(ctx, tl.TakeIDs())
 	if err != nil {
 		return nil, err
 	}

@@ -215,7 +215,16 @@ Scene/Shot 配下に複数 Branch をツリー表示し、Branch の切替（ツ
 | Shot Selection | Rough Cut は各 Shot の採用 Take（Selected Take）を Scene 順・Shot 順に並べて作る。編集では Shot の並べ替えと除外ができる（Shot の追加は M3） |
 | Cut Point | 各クリップの Take 内の開始点・終了点（In / Out）。Rough Cut の初期値は Take の先頭から Shot の計画尺まで |
 | Timing | クリップの長さ（Out − In）。最短 0.5 秒 |
-| Transition | クリップの前に置く切り替え（`cut` / `fade` / `fade_black` / `dissolve`）と長さ。Rough Cut の初期値は Scene 内が `cut`、Scene の切れ目が `fade`（0.25 秒）。フェードの重なりで尺が短くならないように、素材の残りがあるクリップ（後ろから）を延ばし、足りない分の切り替えは `cut` にする |
+| Transition | クリップの前に置く切り替え（種類は下の「演出」）と長さ。Rough Cut の初期値は Scene 内が `cut`、Scene の切れ目が `fade`（0.25 秒） |
+
+**演出（Phase 1）**: 書き出し・Rough Cut プレビューは次を同じ処理で描く。
+
+- **背景**: 出力と比率の違う素材は、同じ映像を画面いっぱいに拡大して切り抜いたぼかし背景の上に、全体が入る大きさで中央に重ねる（黒帯にしない。比率が同じ素材はそのまま拡縮する）。素材自体に焼き込まれた黒帯は消えない。Partial Take Use の合成も同じ
+- **Motion**（クリップごとのカメラモーション）: `none` / `push_in` / `pull_out` / `pan_left` / `pan_right`。量は拡大率（0 より大きく 0.3 以下、既定 0.1）、イージングは `smooth`（smoothstep、既定）/ `linear`。映像だけに掛け、字幕・テキスト要素とぼかし背景は動かない。PRODUCT / CM の Rough Cut（と追加 Shot）は、Editing が MANUAL / LOCK でないクリップに `push_in` と `pull_out`（10%）を 1 つおきに付ける。指定は Rough Cut と MCP の `save_edit_timeline`（編集画面は値を保ったまま保存する）
+- **Transition**: `cut` / `fade` / `fade_black` / `dissolve` / `slide_left` / `slide_right` / `slide_up` / `smooth_left` / `smooth_right` / `fade_white` / `zoom_in` / `hblur` / `cover_left`。基本は 0.5 秒未満。場面転換・テンポアップは slide / smooth / cover（0.25〜0.4 秒）、商品への寄り・決めは `zoom_in` / `fade_white`、高級・しっとりは `fade` / `fade_black` / `hblur`（0.3〜0.5 秒）。`zoom_in` は ffmpeg 5.0 以上、`cover_left` は 6.1 以上が必要（アプリがダウンロードする ffmpeg は満たす。古い ffmpeg では、無い種類の名前を示して書き出しがエラーになる）。Rough Cut プレビューは、先頭の Take の比率が書き出しの既定（Brief の Aspect Ratio）と違うとき、その比率の画面で描く
+- **尺の保持（Rough Cut）**: Transition は前後のクリップを重ねるので、重なり分を Take の余り（前のクリップの Out の後ろ → 次のクリップの In の前 → 次のクリップの Out の後ろ）で補い、完成尺を保つ。余りが重なりに満たなければ Transition をその長さに縮め、0.1 秒未満ならハードカットにする（チャットに知らせる）。長さが分からない Take は Out の後ろに余りが無いものとする。Editing が MANUAL / LOCK の Shot の In / Out は変えない。前の版から引き継いだそのクリップへの Transition も変えず、余りが足りないぶん尺が短くなるときはチャットに知らせる。Pace / Hook はクリップが単独で映る長さ（前後の Transition の重なりを除く）で見る。AUTO の再編集（Re-edit）も、重なりで Brief の尺に足りなくなった分を同じ方法で補う。手で編集した版は指定どおりに重ねる
+- **テキスト要素の登場アニメーション**: `animation` は `none`（省略と同じ、瞬間表示）/ `fade` / `slide_up` / `pop`、`animation_seconds` は登場時間（省略で 0.3 秒、最大 1.0 秒）。`fade` は文字と箱が透明から現れ、`slide_up` は短辺の 1/36 下から減速しながら上がりつつ現れ、`pop` は文字サイズが 90% → 105% → 100% と段階的に変わる（大きさを固定した描画を順に切り替える。ffmpeg 8.0.1 は `fontsize` の式で異常終了する）。登場時間は表示時間の 8 割までに縮める。表示の開始と長さ（`start_seconds` / `duration_seconds`）は変えず、安全領域の外へは出ない。退場のアニメーションと字幕のアニメーションは無い。Editor Agent が置く必須テキストは、価格が `pop`、CTA が `slide_up`、商品名と本文が `fade`、PR 表記は瞬間表示
+- **テキスト要素の役割別デザイン**: PR は小さい半透明の箱のラベル、商品名は大きめの箱なし・太縁と影、価格は赤地に白のバッジ、CTA は黄地に濃い文字の余白の広いボタン風、本文は字幕と同じ白文字＋半透明の黒箱。字幕の見た目は変えない
 
 **M3（Advanced）に残す項目**: Pace の自動調整、Reaction Shot / Insert Shot、Product Exposure、Narrative Clarity、Hook / Retention / CTA Timing の最適化、Caption。Editor Judge の判定は PASS / Re-edit のみで、素材不足（NEED_SHOT）の差し戻しは F-19（M3）で扱う。
 
@@ -337,5 +346,6 @@ Editor Agent は Production Template（`spec/spec.md` §19）が評価軸に持�
 | 1.64 | 2026-12-24 | Caption にテキスト要素（位置・揃え・表示時間・役割・複数・改行）と Windows のフォントを追記 | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
 | 1.65 | 2026-12-25 | §3.7 に必須テキスト要素（指定・生成側の制約・Rough Cut の自動配置・Final QC）を追加 | Issue #1310 |
 | 1.66 | 2026-12-25 | §3.7: 改行のある画面の文字の Brand 照合と、使えない代替モデルを最長尺・入れ替えに数えないことを追記 | Issue #1310・#1313 のレビュー指摘 |
-| 1.67 | 2026-12-25 | UC-1: Final の承認後の自動書き出し、Repair の Escalation の「最も良い Take をそのまま採用する」の自動実行を追記 | Issue #1323 |
-| 1.68 | 2026-12-25 | フェードで尺が短くならないこと、AUTO の Re-edit の自動再編集（2 回まで）、脚本のテロップの反映、禁則の折り返し、必須テキストの配置を追記 | Issue #1323・#1324 |
+| 1.67 | 2026-12-25 | §3.6 に演出（Phase 1: 比率の違う素材のぼかし背景、Motion、Transition の追加と使い分け、重なりで尺が縮まない Rough Cut、テキスト要素の登場アニメーションと役割別デザイン）を追加 | Issue #1325〜#1327・#1329〜#1331 |
+| 1.68 | 2026-12-25 | UC-1: Final の承認後の自動書き出し、Repair の Escalation の「最も良い Take をそのまま採用する」の自動実行を追記 | Issue #1323 |
+| 1.69 | 2026-12-25 | フェードで尺が短くならないこと、AUTO の Re-edit の自動再編集（2 回まで）、脚本のテロップの反映、禁則の折り返し、必須テキストの配置を追記 | Issue #1323・#1324 |

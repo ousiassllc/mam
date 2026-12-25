@@ -10,10 +10,11 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 )
 
 func clip(shot string, out float64) domain.EditClip {
-	return domain.EditClip{ShotID: shot, TakeID: "t-" + shot, Out: out, SourceSeconds: 10, Transition: domain.Transition{Type: domain.TransitionCut}}
+	return domain.EditClip{ShotID: shot, TakeID: "t-" + shot, Out: out, SourceSeconds: 10, Transition: domain.Transition{Type: editfx.TransitionCut}}
 }
 
 func input(t domain.ProductionTemplate, brief string, clips ...domain.EditClip) editor.JudgeInput {
@@ -226,7 +227,7 @@ func TestKeepFixedClips_BringsBackTheUsersClipInPlace(t *testing.T) {
 func TestKeepFixedClips_MovesTheUsersCutToTheShotsNewSelectedTake(t *testing.T) {
 	mine := clip("b", 9)
 	mine.In, mine.Caption = 3, "my caption"
-	mine.Transition = domain.Transition{Type: domain.TransitionFade, Seconds: 0.5}
+	mine.Transition = domain.Transition{Type: editfx.TransitionFade, Seconds: 0.5}
 	previous := domain.EditTimeline{Clips: []domain.EditClip{mine}}
 	freshClip := clip("b", 4)
 	freshClip.TakeID, freshClip.SourceSeconds = "t-new", 4

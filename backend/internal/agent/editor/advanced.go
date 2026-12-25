@@ -97,10 +97,10 @@ type cut struct {
 }
 
 // paceCuts finds the clips longer than the Profile allows (Pace, Retention, Hook: the opening clip
-// has the shorter Hook limit). Cutting never takes the whole below the Brief Duration: a template
-// cannot ask for a pace the Brief's length rules out, so cuts are spent from the start until the
-// excess over that length is used up. The Editor Agent applies the cuts; the Editor Judge reports
-// what is left of them.
+// has the shorter Hook limit). A clip is as long as it is on screen alone: what it shares with the
+// clips around it under their transitions does not count. Cutting never takes the whole below the
+// Brief Duration: a template cannot ask for a pace the Brief's length rules out, so cuts are spent from the start until
+// the excess over that length is used up. The Editor Agent applies the cuts; the Editor Judge reports what is left.
 func paceCuts(in JudgeInput, p Profile) []cut {
 	slack := math.Inf(1)
 	if want, ok := briefSeconds(in); ok {
@@ -119,7 +119,7 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 			continue // the template sets no pace for this clip
 		}
 		limit = math.Max(limit, domain.MinClipSeconds)
-		excess := c.Length() - limit
+		excess := c.Length() - in.Timeline.OverlapSeconds(i) - in.Timeline.OverlapSeconds(i+1) - limit
 		if excess < 0.05 || slack <= 0.05 {
 			continue
 		}
@@ -149,7 +149,10 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 	p := ProfileFor(in.Template)
 	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips)}
 	var notes []string
-	for _, c := range paceCuts(in, p) {
+	// The pace is judged on the clips' own length: CoverTransitions then keeps the cut that long.
+	hard := in
+	hard.Timeline = asHardCuts(in.Timeline)
+	for _, c := range paceCuts(hard, p) {
 		clip := &out.Clips[c.index]
 		was := clip.Length()
 		clip.Out = round3(clip.In + c.to)

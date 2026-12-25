@@ -45,15 +45,6 @@ func (s *EditorService) loadSources(ctx context.Context, takeIDs []string) (*tak
 	return &takeSources{s: s, takes: takes, probed: map[string]probeResult{}}, nil
 }
 
-// clipTakeIDs are the Takes the clips play.
-func clipTakeIDs(clips []domain.EditClip) []string {
-	ids := make([]string, len(clips))
-	for i, c := range clips {
-		ids[i] = c.TakeID
-	}
-	return ids
-}
-
 // selectedTakeIDs are the Selected Takes of the Shots.
 func selectedTakeIDs(shots []repository.ShotRef) []string {
 	ids := make([]string, len(shots))

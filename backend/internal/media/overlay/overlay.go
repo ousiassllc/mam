@@ -20,15 +20,13 @@ import (
 // of the picture; its size follows the shorter side, so a vertical and a horizontal video read
 // the same. A caption that would take more than captionMaxLines lines at that size is drawn smaller
 // instead of being cut: every caption the editor accepts is drawn whole. The text elements of a cut
-// are drawn in the same style where textel.Layout places them.
+// are drawn where textel.Layout places them, with the look of their role and their entrance.
 const (
 	captionSizeDivisor = 15  // font size = shorter side / 15
 	captionWidthShare  = 0.9 // a line takes at most this much of the width
 	captionMaxLines    = 3
 	captionMinSize     = 12
 )
-
-const textStyle = "fontcolor=white:borderw=2:bordercolor=black@0.8:box=1:boxcolor=black@0.4"
 
 // Filters are the drawtext filters that write the caption and the text elements of cut i, or ""
 // when it has none. The texts go through files in dir and are not expanded (expansion=none), so
@@ -64,8 +62,10 @@ func Filters(dir string, i int, caption string, texts []textel.Element, w, h int
 				x = fmt.Sprintf("(%d-text_w)/2", safe.Left+safe.Right)
 			}
 			// y is measured from the baseline, so that lines of different glyphs sit alike.
-			fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:x=%s:y=%d-ascent%s",
-				filter, b.Size, textStyle, b.Pad, x, line.Baseline, enableWhile(b.Element))
+			for _, m := range animate(b, line.Baseline) {
+				fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:x=%s:y=%s%s",
+					filter, m.size, roleStyle(b.Element.Role, b.Size), b.Pad, x, m.y, m.options)
+			}
 		}
 	}
 	return out.String(), nil

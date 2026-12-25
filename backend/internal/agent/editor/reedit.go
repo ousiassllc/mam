@@ -8,13 +8,15 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 const reeditSystem = `あなたは AI 動画制作チームの Editor Agent です。Editor Judge の指摘に従って、Rough Cut のクリップを直します。
 直せるのはクリップごとの使用区間（in_point / out_point）、そのクリップへ入る Transition、字幕（caption）だけです。素材尺を超える区間は指定できません。
+Transition の type は cut / fade / fade_black / dissolve / slide_left / slide_right / slide_up / smooth_left / smooth_right / fade_white / zoom_in / hblur / cover_left のどれかです。
 次の JSON オブジェクトだけを返してください。直すクリップだけを入れ、変えない項目は省きます（clip_index は 1 始まり）:
-{"clips": [{"clip_index": 2, "in_point": 0, "out_point": 4.5, "transition": {"type": "cut または fade または fade_black または dissolve", "seconds": 0.25}, "caption": "字幕"}]}`
+{"clips": [{"clip_index": 2, "in_point": 0, "out_point": 4.5, "transition": {"type": "fade", "seconds": 0.25}, "caption": "字幕"}]}`
 
 // revision is what the model changes on one clip; a nil field stays as it is.
 type revision struct {
@@ -27,10 +29,10 @@ type revision struct {
 
 // Reedit is the Editor Agent acting on the findings of a Re-edit: the edits it can settle by rule
 // (Advance), the changes the model answers to the findings (when there is a model), and the length
-// the transitions took from the Brief Duration, made up without undoing a range or a transition the
-// model changed. A required text the model's captions took off the screen is laid again. Clips the
-// user fixed stay as they are. changed is false when nothing came of it, so that judging again
-// would be pointless.
+// the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
+// without undoing a range or a transition the model changed. A required text the model's captions
+// took off the screen is laid again. Clips the user fixed stay as they are. changed is false when
+// nothing came of it, so that judging again would be pointless.
 func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, changed bool, err error) {
 	tl, _ = Advance(in)
 	ruled := slices.Clone(tl.Clips) // the cut before the model's changes
@@ -45,12 +47,13 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		for _, c := range tl.Clips {
 			planned += c.Length()
 		}
-		fixed := func(i int) bool { return in.Shots[tl.Clips[i].ShotID].EditingFixed }
-		changedRange := func(i int) bool { return fixed(i) || tl.Clips[i].In != ruled[i].In || tl.Clips[i].Out != ruled[i].Out }
-		fill(tl, min(want, planned), changedRange, func(i int) bool { return fixed(i) || tl.Clips[i].Transition != ruled[i].Transition })
+		asked := slices.Clone(tl.Clips) // the cut with the model's changes, before its length is made up
+		fixed := func(i int) bool { return in.Shots[asked[i].ShotID].EditingFixed }
+		changedRange := func(i int) bool { return fixed(i) || asked[i].In != ruled[i].In || asked[i].Out != ruled[i].Out }
+		tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool { return fixed(i) || asked[i].Transition != ruled[i].Transition })
 		// The model's transitions give way only when keeping them leaves the cut too short for the Brief.
 		if tl.Duration() < want*(1-DurationTolerance) {
-			fill(tl, min(want, planned), changedRange, fixed)
+			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, fixed)
 		}
 	}
 	if tl, err = tl.Normalize(); err != nil {
@@ -100,7 +103,7 @@ func revised(c domain.EditClip, r revision) domain.EditClip {
 		c = ranged
 		c.Texts = textel.Fit(c.Texts, c.Length())
 	}
-	if t := r.Transition; t != nil && t.Type.Valid() && (t.Type == domain.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
+	if t := r.Transition; t != nil && t.Type.Valid() && (t.Type == editfx.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
 		c.Transition = *t
 	}
 	if r.Caption != nil {
