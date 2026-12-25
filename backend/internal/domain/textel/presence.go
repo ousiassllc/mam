@@ -27,3 +27,10 @@ func Shown(r Required, caption string, elements []Element) bool {
 }
 
 func squash(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), "")) }
+
+// Covers reports whether laying r over a clip shows line: line is its text, or a part of it long enough not to be a
+// chance word. Case and spaces do not count, as in Shown.
+func Covers(r Required, line string) bool {
+	need, part := squash(r.Text), squash(line)
+	return part != "" && (part == need || utf8.RuneCountInString(part) >= containedRunes && strings.Contains(need, part))
+}

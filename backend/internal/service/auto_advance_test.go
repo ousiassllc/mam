@@ -91,6 +91,21 @@ func TestAdvanceAuto_ApprovingTheFinalCardExportsTheVideoOnce(t *testing.T) {
 	}
 }
 
+// An approval stored before (an older version of the app, an imported Project, a restart) starts no export by itself.
+func TestAdvanceAuto_AFinalCardApprovedEarlierDoesNotExport(t *testing.T) {
+	approvedFinalIsExportedOnce(t, func(f genFixture, card string) error {
+		f.execSQL(t, `UPDATE chat_message SET approval_status = 'approved' WHERE id = ?`, card)
+		f.execSQL(t, `UPDATE project SET state = 'READY' WHERE id = ?`, f.projectID)
+		f.svc.Editor.ResumeEditing()
+		f.waitEditingIdle(t)
+		assert.Zero(t, f.count(t, `SELECT COUNT(*) FROM export`))
+		assert.Equal(t, domain.StateReady, f.state(t))
+		// the video is still exported by the user
+		_, err := f.svc.Editor.Export(context.Background(), f.projectID, service.ExportInput{})
+		return err
+	})
+}
+
 func approvedFinalIsExportedOnce(t *testing.T, approve func(f genFixture, card string) error) {
 	t.Helper()
 	f := newGenFixtureWithDeps(t, true, func(string) (uint64, error) { return 1 << 40, nil }, func(d *service.Deps) {

@@ -172,40 +172,10 @@ func (s *DirectorService) switchMode(ctx context.Context, project domain.Project
 // lockedRegeneration returns ErrLocked when a regeneration of ops changes a parameter that is
 // LOCKed once the ops' own settings are applied.
 func lockedRegeneration(locks domain.ParameterLocks, ops []commandinterpreter.Operation) error {
-	effective := domain.ParameterLocks{}
-	for p, v := range locks {
-		effective[p] = v
-	}
-	for _, op := range ops {
-		if op.Type == commandinterpreter.OpSetLock && op.Parameter.ValidForShot() {
-			effective[op.Parameter] = domain.LockSetting{Mode: op.Mode}
-		}
-	}
-	var hit []domain.LockParameter
-	for _, op := range ops {
-		if op.Regenerates() {
-			hit = append(hit, lockedParameters(effective, op)...)
-		}
-	}
-	if len(hit) > 0 {
+	if hit := commandinterpreter.LockedByAll(locks, ops); len(hit) > 0 {
 		return &LockedError{Parameters: hit}
 	}
 	return nil
-}
-
-// lockedParameters lists the LOCKed parameters that the regeneration changes: the parameter of
-// each changed part, and Prompt, which covers the whole spec.
-func lockedParameters(locks domain.ParameterLocks, op commandinterpreter.Operation) []domain.LockParameter {
-	var hit []domain.LockParameter
-	for _, part := range op.Changes {
-		if p, ok := part.Parameter(); ok && locks.Locked(p) {
-			hit = append(hit, p)
-		}
-	}
-	if locks.Locked(domain.ParamPrompt) && !slices.Contains(hit, domain.ParamPrompt) {
-		hit = append(hit, domain.ParamPrompt)
-	}
-	return hit
 }
 
 func (s *DirectorService) setLock(ctx context.Context, projectID string, ref *repository.ShotRef, op commandinterpreter.Operation) (string, error) {

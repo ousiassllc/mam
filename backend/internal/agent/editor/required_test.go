@@ -71,6 +71,46 @@ func TestAdvance_KeepsTheRequiredTextsOffTheLogoAndTheProduct(t *testing.T) {
 }
 
 // Regression test of Issue #1324: the telops of the script were missing under PRODUCT / CM, which does not rank Caption.
+// Telops sharing a Shot are matched with the required texts one by one, so that the price and the call to action are
+// laid at the top and not run together into a caption over the product; a required telop does not take the
+// subtitle of the spoken line away.
+func TestAdvance_MatchesEachTelopOfAShotWithTheRequiredTexts(t *testing.T) {
+	in := input(domain.TemplateSNSShort, "", clip("a", 3), clip("b", 3))
+	in.Brief.RequiredTexts = []textel.Required{
+		{Role: textel.RolePrice, Text: "1,280円（税込）／7枚入り"},
+		{Role: textel.RoleCTA, Text: "商品詳細はこちら"},
+	}
+	in.Shots = map[string]editor.ShotFacts{
+		"a": {Dialogue: "ナレーション: ぐっすり眠れる", Telop: "商品詳細はこちら"},
+		"b": {Telop: "1,280円（税込）\n商品詳細はこちら\n今夜から"},
+	}
+
+	got, _ := editor.Advance(in)
+
+	assert.Equal(t, "ぐっすり眠れる", got.Clips[0].Caption)
+	assert.Equal(t, "今夜から", got.Clips[1].Caption, "a part of the price and the call to action are left to the elements")
+	placed := map[string]textel.Position{}
+	for _, c := range got.Clips {
+		for _, e := range c.Texts {
+			placed[e.Text] = e.Position
+		}
+	}
+	assert.Equal(t, map[string]textel.Position{"1,280円（税込）／7枚入り": textel.PositionTop, "商品詳細はこちら": textel.PositionTop}, placed)
+}
+
+// A pace cut of an edited timeline must not leave a text element starting after the clip ends: Normalize would refuse the re-edit.
+func TestAdvance_MovesTheTextsOfACutClipInsideIt(t *testing.T) {
+	long := clip("a", 8)
+	long.Texts = []textel.Element{{Role: textel.RoleBody, Text: "あとで出る", Start: 7}}
+	in := input(domain.TemplateSNSShort, "5秒", long)
+
+	got, _ := editor.Advance(in)
+
+	require.Less(t, got.Clips[0].Length(), 7.0)
+	_, err := got.Normalize()
+	assert.NoError(t, err)
+}
+
 func TestAdvance_WritesTheTelopOfEveryShotWhateverTheTemplate(t *testing.T) {
 	in := editor.JudgeInput{
 		Brief:    domain.Brief{RequiredTexts: []textel.Required{{Role: textel.RoleBody, Text: "朝まで快眠"}}},

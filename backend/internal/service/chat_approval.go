@@ -33,6 +33,9 @@ func (s *ChatService) approvalTurn(ctx context.Context, project domain.Project, 
 		ProjectID: project.ID, Approval: &repository.ApprovalUpdate{MessageID: card.ID, Status: status},
 		Messages: []domain.ChatMessage{user, assistantText(ack)},
 	}
+	if status == domain.ApprovalApproved && project.Mode == domain.ModeAuto && card.RefType == domain.CheckpointFinal.RefType() {
+		s.approvedFinals.Store(project.ID, card.ID)
+	}
 	if card.IsBlockingApproval() {
 		next := approvalack.ResumeState(card, decision == DecisionApprove)
 		turn.ResumeState = &next

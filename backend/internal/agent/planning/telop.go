@@ -10,7 +10,8 @@ import (
 )
 
 // quotedTelop finds a telop a script writes into its prose: テロップ「朝まで快眠」.
-var quotedTelop = regexp.MustCompile(`(?:テロップ|字幕)[^「」。\n]{0,8}「([^「」\n]+)」`)
+// Only particles and separators may stand between the word and the quote: 字幕なしで「…」 is no telop.
+var quotedTelop = regexp.MustCompile(`(?:テロップ|字幕)(?:として|には|では|に|は|も|で|[:：、\s])*「([^「」\n]+)」`)
 
 // scriptTelops are the texts a scene of the script puts on the screen, in order and without repeats.
 func scriptTelops(sc domain.ScriptScene) []string {
@@ -50,7 +51,7 @@ func placeTelops(script domain.Script, board domain.Storyboard) {
 			if at < 0 {
 				at = len(shots) - 1
 			}
-			shots[at].Telop = strings.TrimSpace(shots[at].Telop + " " + text)
+			shots[at].Telop = strings.TrimSpace(shots[at].Telop + "\n" + text) // one telop a line: each is matched with the required texts on its own
 		}
 	}
 }

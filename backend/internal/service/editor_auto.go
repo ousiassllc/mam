@@ -16,13 +16,13 @@ const autoStages = 3
 // AdvanceAuto carries an AUTO Project through the editing half of the pipeline: once every Shot of
 // the trunk has its Selected Take it makes the Rough Cut and runs the Editor Judge; a Project in
 // AUDIO (the Editor Judge passed, or the Rough Cut card was approved) gets its audio and then Final
-// QC (spec/requirements/functional.md UC-1). A READY Project whose Final Approval card was approved
-// is exported; without that approval the export is the user's action. The chain stops at whatever
-// needs a person: an Approval card, a Re-edit verdict
-// that the re-edits (autoedit) cannot clear, a Final QC FAIL or a stage that cannot run. A stage never repeats for the
-// same input: one that failed is neither retried nor announced again until the user does something
-// (RetryAuto: an answered card) or the input changes (a saved timeline, another Selected Take), so
-// a job of another Project cannot make it run, and spend, again.
+// QC (spec/requirements/functional.md UC-1). A READY Project whose Final Approval card was just
+// approved is exported, once; otherwise the export is the user's action. The chain stops at whatever
+// needs a person: an Approval card, a Re-edit verdict that the re-edits (autoedit) cannot clear, a
+// Final QC FAIL or a stage that cannot run. A stage never repeats for the same input: one that
+// failed is neither retried nor announced again until the user does something (RetryAuto: an
+// answered card) or the input changes (a saved timeline, another Selected Take), so a job of
+// another Project cannot make it run, and spend, again.
 //
 // It runs whenever a job finished, a Take was selected or an Approval card was answered, and does
 // nothing for a DIRECTOR Project or a Project that has nothing to do yet.
@@ -197,9 +197,13 @@ func (s *EditorService) autoAudioOrQC(ctx context.Context, projectID string) (bo
 	return true, nil
 }
 
-// approvedExport identifies the export the user approved: the Final Approval card of the latest
-// Final QC result, "" when there is none or it was not approved.
+// approvedExport identifies the export the user approved: the Final Approval card of the latest Final QC result, ""
+// when it was not approved while this process ran (approvedFinals) or was exported since.
 func (s *EditorService) approvedExport(ctx context.Context, projectID string) (string, error) {
+	approved, ok := s.approvedFinals.Load(projectID)
+	if !ok {
+		return "", nil
+	}
 	qc, err := s.editors.LatestFinalQC(ctx, projectID)
 	if errors.Is(err, repository.ErrNotFound) {
 		return "", nil
@@ -208,7 +212,7 @@ func (s *EditorService) approvedExport(ctx context.Context, projectID string) (s
 		return "", err
 	}
 	card, err := s.chat.LatestApprovalCard(ctx, projectID, domain.CheckpointFinal.RefType(), qc.ID)
-	if err != nil || card == nil || card.ApprovalStatus != domain.ApprovalApproved {
+	if err != nil || card == nil || card.ID != approved || card.ApprovalStatus != domain.ApprovalApproved {
 		return "", err
 	}
 	return "export:" + card.ID, nil
@@ -217,10 +221,12 @@ func (s *EditorService) approvedExport(ctx context.Context, projectID string) (s
 // autoExport writes the video the user approved, with the Brief's export options (Export, the path
 // of the export_video tool).
 func (s *EditorService) autoExport(ctx context.Context, projectID string) (bool, error) {
-	if _, err := s.Export(ctx, projectID, ExportInput{onlyReady: true}); err != nil {
-		return false, err
+	_, err := s.Export(ctx, projectID, ExportInput{onlyReady: true})
+	if errors.Is(err, ErrStageBusy) {
+		return false, err // not tried yet
 	}
-	return true, nil
+	s.approvedFinals.Delete(projectID) // one try per approval: a failed export is the user's to repeat
+	return err == nil, err
 }
 
 // resumeAuto advances every AUTO Project that may be waiting for an editing stage. It runs whenever

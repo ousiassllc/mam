@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // Profile is what a Production Template asks of the cut (F-18 Advanced, spec/spec.md §17 and §19),
@@ -152,6 +153,7 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 		clip := &out.Clips[c.index]
 		was := clip.Length()
 		clip.Out = round3(clip.In + c.to)
+		clip.Texts = textel.Fit(clip.Texts, clip.Length())
 		notes = append(notes, fmt.Sprintf("クリップ %d を %.1f 秒から %.1f 秒に短縮（%s）", c.index+1, was, clip.Length(), c.criteria))
 	}
 	if last := len(out.Clips) - 1; last >= 0 && p.MinCTASeconds > 0 && !in.Shots[out.Clips[last].ShotID].EditingFixed {
@@ -167,12 +169,10 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 		if in.Shots[c.ShotID].EditingFixed || c.Caption != "" {
 			continue
 		}
-		// The telop of the script is written whatever the template; a required text is left to placeRequired.
-		if text := telopOf(in.Shots[c.ShotID]); text != "" {
-			if !isRequired(text, in.Brief.RequiredTexts) {
-				c.Caption = captionOf(text)
-				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
-			}
+		// The telops of the script are written whatever the template; a required text is left to placeRequired.
+		if text := captionTelops(in.Shots[c.ShotID], in.Brief.RequiredTexts); text != "" {
+			c.Caption = captionOf(text)
+			notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
 		} else if text := spoken(in.Shots[c.ShotID]); p.Captions && text != "" {
 			c.Caption = captionOf(text)
 			notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))

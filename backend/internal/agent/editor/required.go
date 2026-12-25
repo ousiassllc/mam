@@ -10,7 +10,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
-// telopOf is the telop of the Shot: the one of its storyboard frame, else its dialogue line when that is one.
+// telopOf is the telops of the Shot, one a line: those of its storyboard frame, else its dialogue line when that is one.
 func telopOf(f ShotFacts) string {
 	if f.Telop != "" {
 		return f.Telop
@@ -21,9 +21,23 @@ func telopOf(f ShotFacts) string {
 
 // isRequired reports whether the telop is one of the required texts as it stands.
 func isRequired(telop string, required []textel.Required) bool {
-	return slices.ContainsFunc(required, func(r textel.Required) bool {
-		return strings.Join(strings.Fields(r.Text), "") == strings.Join(strings.Fields(telop), "")
-	})
+	return slices.ContainsFunc(required, func(r textel.Required) bool { return textel.Covers(r, telop) })
+}
+
+// asksFor reports whether one of the telops of the Shot is the required text r.
+func asksFor(f ShotFacts, r textel.Required) bool {
+	return slices.ContainsFunc(strings.Split(telopOf(f), "\n"), func(line string) bool { return textel.Covers(r, line) })
+}
+
+// captionTelops are the telops of the Shot that no required text shows, as one caption.
+func captionTelops(f ShotFacts, required []textel.Required) string {
+	var rest []string
+	for line := range strings.SplitSeq(telopOf(f), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !isRequired(line, required) {
+			rest = append(rest, line)
+		}
+	}
+	return strings.Join(rest, " ")
 }
 
 // element is the text element the Editor Agent lays over a clip for r. The PR mark goes to the top left, clear of a
@@ -86,7 +100,7 @@ func placeRequired(tl domain.EditTimeline, required []textel.Required, shots map
 		at := open[len(open)-1]
 		if i := slices.IndexFunc(open, func(i int) bool {
 			f := shots[tl.Clips[i].ShotID]
-			return slices.Contains(f.Texts, r) || isRequired(telopOf(f), []textel.Required{r})
+			return slices.Contains(f.Texts, r) || asksFor(f, r)
 		}); i >= 0 {
 			at = open[i]
 		}

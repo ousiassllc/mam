@@ -26,6 +26,14 @@ func (s *EditorService) judgeAuto(ctx context.Context, projectID, id string) err
 				return editor.JudgeInput{}, nil, err
 			}
 			project, err := s.getProject(ctx, projectID)
+			if err == nil {
+				// The stage was free between the judgement and here: a cut the user saved or a Project that moved on is left to the user.
+				var latest domain.EditTimelineVersion
+				latest, err = s.editors.LatestEditTimeline(ctx, projectID, ver.BranchID)
+				if err == nil && (latest.ID != ver.ID || project.State != domain.StateEditing) {
+					err = ErrStageBusy
+				}
+			}
 			var in editor.JudgeInput
 			if err == nil {
 				in, err = s.judgeInput(ctx, project, ver.BranchID, ver.Timeline)

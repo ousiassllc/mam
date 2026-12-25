@@ -293,7 +293,7 @@ func TestWriterAndDirector_WithoutNotesThePromptHasNoNotesSection(t *testing.T) 
 func TestStoryboarder_PutsEveryTelopOfTheScriptOnAFrame(t *testing.T) {
 	f := &fakeLLM{answers: []string{`{"scenes":[{"shots":[{"description":"a"},{"description":"b"}]},{"shots":[{"description":"c","telop":"ふわり軽い"}]}]}`}}
 	script := domain.Script{Scenes: []domain.ScriptScene{
-		{Title: "夜", Description: "テロップ「眠れない夜に」が出る"},
+		{Title: "夜", Description: "テロップ「眠れない夜に」が出る。字幕なしで「おやすみ」とつぶやく"},
 		{Title: "朝", Description: "起きる", Dialogue: []string{"テロップ: ふわり軽い", "テロップ：朝まで快眠"}},
 	}}
 	plan := domain.ScenePlan{Scenes: []domain.PlannedScene{{Shots: make([]domain.PlannedShot, 2)}, {Shots: make([]domain.PlannedShot, 1)}}}
@@ -303,5 +303,5 @@ func TestStoryboarder_PutsEveryTelopOfTheScriptOnAFrame(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "眠れない夜に", board.Shots[0][0].Telop)
 	assert.Empty(t, board.Shots[0][1].Telop)
-	assert.Equal(t, "ふわり軽い 朝まで快眠", board.Shots[1][0].Telop)
+	assert.Equal(t, "ふわり軽い\n朝まで快眠", board.Shots[1][0].Telop, "one telop a line")
 }
