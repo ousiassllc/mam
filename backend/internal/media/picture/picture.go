@@ -53,9 +53,15 @@ func Fit(i, srcW, srcH, w, h int, move string) string {
 	if Fills(srcW, srcH, w, h) {
 		return fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease%s,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", w, h, move, w, h)
 	}
+	return overBlurred(i, w, h, w, h, move, "(W-w)/2:(H-h)/2")
+}
+
+// overBlurred lays the picture of input i, fitted into fw x fh, at the overlay position at over its blurred copy that
+// fills the w x h frame.
+func overBlurred(i, w, h, fw, fh int, move, at string) string {
 	bw, bh := max(w/blurScale&^1, 2), max(h/blurScale&^1, 2)
-	return fmt.Sprintf("split=2[bg%d][fg%d];[bg%d]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,gblur=sigma=%d,scale=%d:%d,setsar=1[back%d];[fg%d]scale=%d:%d:force_original_aspect_ratio=decrease,setsar=1%s[front%d];[back%d][front%d]overlay=(W-w)/2:(H-h)/2",
-		i, i, i, bw, bh, bw, bh, blurSigma, w, h, i, i, w, h, move, i, i, i)
+	return fmt.Sprintf("split=2[bg%d][fg%d];[bg%d]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,gblur=sigma=%d,scale=%d:%d,setsar=1[back%d];[fg%d]scale=%d:%d:force_original_aspect_ratio=decrease,setsar=1%s[front%d];[back%d][front%d]overlay=%s",
+		i, i, i, bw, bh, bw, bh, blurSigma, w, h, i, i, fw, fh, move, i, i, i, at)
 }
 
 // Filter is the perspective filter (with a leading comma) that makes the move over a cut of seconds

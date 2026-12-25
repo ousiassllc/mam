@@ -255,6 +255,14 @@ jobs:
             TestAMismatchedDownloadIsNeverFound \
             TestAnFFmpegOnPathWinsOverTheDownloadedCopy
 
+      # Japanese texts are drawn without a missing character with the fonts of macOS (#1335). The test fails there when
+      # none of the fonts can; it must have run.
+      - name: Test the telop fonts on macOS
+        shell: bash
+        run: |
+          go test -count=1 -v -run '^TestSystemFonts_DrawJapanese$' ./backend/internal/media/overlay/ | tee "$RUNNER_TEMP/telop-font-test.txt"
+          bash scripts/require-tests-passed.sh "$RUNNER_TEMP/telop-font-test.txt" TestSystemFonts_DrawJapanese
+
       # The helper that applies an update, against the dmg just built: real hdiutil / ditto / xattr, the new bundle must
       # pass codesign and start (--detect-gpu), and nothing may stay mounted or on disk.
       - name: Apply the dmg with the update helper
@@ -311,3 +319,11 @@ jobs:
             TestONNX_NonASCIIModelPathLoads \
             TestONNX_EmbedRunsOnTheRealRuntime \
             TestNewONNX_LoadsTheDLLNextToTheExecutableOnWindows
+
+      # Japanese texts are drawn without a missing character with the fonts of Windows (#1335). The test fails there when
+      # none of the fonts can; it must have run.
+      - name: Test the telop fonts on Windows
+        shell: bash
+        run: |
+          go test -count=1 -v -run '^TestSystemFonts_DrawJapanese$' ./backend/internal/media/overlay/ | tee "$RUNNER_TEMP/telop-font-test.txt"
+          bash scripts/require-tests-passed.sh "$RUNNER_TEMP/telop-font-test.txt" TestSystemFonts_DrawJapanese
