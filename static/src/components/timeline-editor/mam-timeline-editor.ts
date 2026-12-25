@@ -4,6 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { appendAlert } from '../alert/alert';
 import { confirmDialog } from '../confirm/confirm';
 import { get, put } from '../lib/api';
+import type { TimelineStyle } from '../lib/edit/effects';
 import { isDirty, moveClip, removeClip, toPayload, withStarts, type EditClip } from '../lib/edit-model';
 import { errorMessage } from '../lib/errors';
 import { createLogger } from '../lib/logger';
@@ -12,6 +13,7 @@ import '../video-player/mam-video-player';
 import { type EditTimelineBody, TIMELINE_RELOAD_EVENT, TIMELINE_UPDATED_EVENT } from './timeline-api';
 import { clipKey, renderClipRow } from './timeline-clip';
 import { clipEdits } from './timeline-edits';
+import { renderStyleControls } from './timeline-effects';
 import { focusLoaded, focusMoved, focusRemoved, focusToolbar } from './timeline-focus';
 import { renderLoadFailed } from './timeline-load-failed';
 import { renderToolbar } from './timeline-toolbar';
@@ -45,6 +47,7 @@ export class MamTimelineEditor extends LitElement {
 
   @state() private body: EditTimelineBody | null = null;
   @state() private clips: EditClip[] = [];
+  @state() private timelineStyle?: TimelineStyle;
   @state() private announce = '';
   /** The first load failed (the alert says why): there is nothing to show, and it is not "no Rough Cut yet". */
   @state() private loadFailed = false;
@@ -100,10 +103,12 @@ export class MamTimelineEditor extends LitElement {
       const body = await get<EditTimelineBody>(this.apiUrl);
       if (token !== this.loadToken) return null;
       const previous = this.body;
-      const unsaved = keepEdits && previous !== null && isDirty(previous.clips, this.clips);
+      const unsaved =
+        keepEdits && previous !== null && isDirty(previous.clips, this.clips, previous.style, this.timelineStyle);
       this.body = body;
       if (!(unsaved && previous.version_number === body.version_number)) {
         this.clips = withStarts(body.clips);
+        this.timelineStyle = body.style;
         this.captionDraft = null;
         if (unsaved) alertUser(DISCARDED, 'warning');
       }
@@ -164,7 +169,7 @@ export class MamTimelineEditor extends LitElement {
     if (!body || this.locked) return;
     this.busy = true;
     try {
-      await put(body.save_url, toPayload(this.clips));
+      await put(body.save_url, toPayload(this.clips, this.timelineStyle));
       this.busy = false;
       const failure = await this.fetchLatest();
       if (failure !== null) {
@@ -231,12 +236,15 @@ export class MamTimelineEditor extends LitElement {
       <div class="flex flex-col gap-4">
         <p class="sr-only" role="status" data-announce>${this.announce}</p>
         <mam-video-player video-src=${body.preview_url}></mam-video-player>
+        ${this.timelineStyle ? renderStyleControls(this.timelineStyle, this.locked, (next) => (this.timelineStyle = next)) : ''}
         <ol class="flex flex-col gap-2" data-clips>
           ${repeat(this.clips, clipKey, (c, i) => this.renderClip(c, i, body))}
         </ol>
         ${renderToolbar({
           clips: this.clips,
           saved: body.clips,
+          style: this.timelineStyle,
+          savedStyle: body.style,
           busy: this.busy,
           readonly: body.readonly,
           save: () => void this.save(),

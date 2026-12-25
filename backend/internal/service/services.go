@@ -31,6 +31,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/ollamapull"
 	"github.com/ousiassllc/mam/backend/internal/service/promotion"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
+	"github.com/ousiassllc/mam/backend/internal/service/stylesvc"
 	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
@@ -82,6 +83,7 @@ type Services struct {
 	World         *WorldService
 	Director      *DirectorService
 	Policy        *PolicyService
+	Styles        *stylesvc.Service       // the Style Preset setting of a Project
 	Supplied      *suppliedphotos.Service // how supplied photos are treated (spec/spec.md §10.2)
 	Features      *judgefeatures.Service  // the optional abilities of the Judge and the Repair Agent per Project (spec/spec.md §12.6)
 	Drafts        *promotion.Service      // draft generation and promotion (#1305)

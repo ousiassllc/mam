@@ -77,8 +77,8 @@ func insertProject(ctx context.Context, tx *sql.Tx, p domain.Project, brief doma
 		return fmt.Errorf("marshal checkpoints: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO project (id, state, mode, confirmation_level, custom_checkpoints, production_template, quality_policy, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO project (id, state, mode, confirmation_level, custom_checkpoints, production_template, quality_policy, created_at, style_preset)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'auto')`,
 		p.ID, p.State, p.Mode, p.ConfirmationLevel, string(checkpoints), p.ProductionTemplate, p.QualityPolicy, now); err != nil {
 		return fmt.Errorf("insert project: %w", err)
 	}

@@ -58,6 +58,7 @@ import (
 	mediahandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/media"
 	restarthandler "github.com/ousiassllc/mam/backend/internal/web/handler/settings/restart"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/settingspage"
+	"github.com/ousiassllc/mam/backend/internal/web/handler/stylehandler"
 	"github.com/ousiassllc/mam/backend/internal/web/handler/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/web/paths"
 )
@@ -155,6 +156,7 @@ func Register(engine *gin.Engine, services *service.Services, s *Services, logge
 	}
 	registerRestart(engine, s)
 	suppliedphotos.Register(engine, services.Supplied)
+	stylehandler.Register(engine, services.Styles)
 	judgefeatures.Register(engine, services.Features)
 	promotion.Register(engine, services.Drafts) // the setting and the panel of the Take comparison (#1305)
 	if s != nil && s.MCP != nil {

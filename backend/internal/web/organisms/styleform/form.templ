@@ -1,0 +1,54 @@
+// Package styleform is the "演出プリセット" section of the settings screen.
+package styleform
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain/stylepreset"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/pick"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// Form chooses the Style Preset of a Project and shows what the next Rough Cut applies (preset is nil when the setting
+// is unspecified). A change is saved at once; the section reloads when the Production Template changes.
+templ Form(projectID string, setting stylepreset.Setting, preset *stylepreset.Preset) {
+	<div
+		id="style-preset-section"
+		hx-get={ paths.Project(projectID, "style-preset") }
+		hx-trigger="production-template-changed from:body"
+		hx-target="this"
+		hx-swap="outerHTML"
+	>
+		<form
+			id="style-preset-form"
+			class="flex flex-col gap-3"
+			hx-put={ paths.Project(projectID, "style-preset") }
+			hx-trigger="change"
+			hx-target="#style-preset-section"
+			hx-swap="outerHTML"
+		>
+			<fieldset class="flex flex-col gap-3">
+				<legend class="sr-only">演出プリセット</legend>
+				for _, s := range stylepreset.Settings() {
+					@pick.Card(templ.Attributes{"type": "radio", "name": "style_preset", "value": string(s), "checked": s == setting}, "flex flex-col gap-1 rounded-lg bg-panel p-3") {
+						<span class="text-sm">{ s.Label() }</span>
+						<span class="text-sm text-mute-on-soft">{ s.Description() }</span>
+					}
+				}
+			</fieldset>
+			if preset != nil {
+				<p class="text-sm" role="status" data-resolved-preset={ string(preset.Name) }>
+					次の Rough Cut に適用: { preset.Name.Label() }（効果音の方向: { soundLabel(preset.SoundEffects) }）。作成済みのタイムラインは、Rough Cut を作り直すまで変わりません。
+				</p>
+			}
+		</form>
+	</div>
+}
+
+func soundLabel(s stylepreset.SoundEffects) string {
+	switch s {
+	case stylepreset.SoundEffectsLight:
+		return "控えめ"
+	case stylepreset.SoundEffectsRich:
+		return "多め"
+	}
+	return "なし"
+}

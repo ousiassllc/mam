@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -29,35 +28,13 @@ func (s *EditorService) resumeReshoots(ctx context.Context) {
 	}
 }
 
-// reshootRound is the additional Shots one Reshoot round of a trunk / Branch asked for.
-type reshootRound struct {
-	branch string
-	reqs   []domain.ReshootRequest
-}
-
 // pendingRounds groups the pending requests of the Project by round, in the order they were asked.
-func (s *EditorService) pendingRounds(ctx context.Context, projectID string) ([]reshootRound, error) {
+func (s *EditorService) pendingRounds(ctx context.Context, projectID string) ([]editplace.Round, error) {
 	pending, err := s.editors.PendingReshoots(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	type key struct {
-		branch string
-		number int
-	}
-	index := map[key]int{}
-	var rounds []reshootRound
-	for _, r := range pending {
-		k := key{r.BranchID, r.Round}
-		i, seen := index[k]
-		if !seen {
-			i = len(rounds)
-			index[k] = i
-			rounds = append(rounds, reshootRound{branch: r.BranchID})
-		}
-		rounds[i].reqs = append(rounds[i].reqs, r)
-	}
-	return rounds, nil
+	return editplace.Rounds(pending), nil
 }
 
 // anyRoundReady tells whether a round has all its Shots selected. It does not hold the editing
@@ -68,7 +45,7 @@ func (s *EditorService) anyRoundReady(ctx context.Context, projectID string) (bo
 		return false, err
 	}
 	for _, k := range rounds {
-		sources, err := s.roundSources(ctx, projectID, k.branch, k.reqs)
+		sources, err := s.roundSources(ctx, projectID, k.Branch, k.Reqs)
 		if err != nil {
 			return false, err
 		}
@@ -111,11 +88,11 @@ func (s *EditorService) applyPendingRounds(ctx context.Context, projectID string
 	}
 	var trunk *domain.EditTimelineVersion
 	for _, k := range rounds {
-		ver, err := s.applyRound(ctx, projectID, k.branch, k.reqs)
+		ver, err := s.applyRound(ctx, projectID, k.Branch, k.Reqs)
 		if err != nil {
 			return nil, err
 		}
-		if ver != nil && k.branch == "" {
+		if ver != nil && k.Branch == "" {
 			trunk = ver
 		}
 	}
@@ -167,9 +144,7 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	if err != nil {
 		return nil, err
 	}
-	editor.DefaultMotion(clips, project.ProductionTemplate, func(c domain.EditClip) bool {
-		return slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
-	})
+	editplace.InsertedEffects(clips, reqs, latest.Timeline.Style, project.ProductionTemplate)
 	tl, err := domain.EditTimeline{Clips: clips, Style: latest.Timeline.Style}.Normalize()
 	if err != nil {
 		return nil, fmt.Errorf("additional shots do not fit the timeline: %w", err)

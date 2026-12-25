@@ -31,6 +31,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/gencancel"
 	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
+	"github.com/ousiassllc/mam/backend/internal/service/stylesvc"
 	"github.com/ousiassllc/mam/backend/internal/service/takeactions"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
@@ -271,7 +272,7 @@ func (w *wiring) wireEditor() {
 	w.voiceRef = voicerefsvc.New(voicerefsvc.Deps{DB: d.DB, Series: w.r.series, Projects: w.c.projects, World: w.r.world, AssetsDir: d.AssetsDir, Media: d.Media, Logger: w.logger})
 	// Without a Reasoning LLM the Editor Judge runs its deterministic checks alone.
 	w.editors = &EditorService{
-		core: w.c, editors: repository.NewEditorRepository(d.DB), shots: w.r.gens, generation: w.generations, policies: w.r.policies, takes: w.r.takes, locks: w.r.locks, chatSvc: w.chat, tools: d.Media,
+		core: w.c, editors: repository.NewEditorRepository(d.DB), styles: stylesvc.New(d.DB, nil), shots: w.r.gens, generation: w.generations, policies: w.r.policies, takes: w.r.takes, locks: w.r.locks, chatSvc: w.chat, tools: d.Media,
 		judge: editor.NewJudge(d.LLM), guard: judgeguard.New(d.DB, w.r.policies, modelroute.MaxClip(d.Models, w.r.policies)), brands: w.r.brands, judges: w.r.judges,
 		voices: repository.NewVoiceRepository(d.DB), cloner: d.Audio.Cloner, voiceRef: w.voiceRef, prefs: d.AudioSettings,
 	}

@@ -4,14 +4,8 @@
  * keep the editor from offering what it would refuse.
  */
 
+import { stylePayload, type ClipMotion, type TimelineStyle } from './edit/effects';
 import type { TransitionType } from './edit/transition';
-
-/** The slow camera move of a clip's picture. The editor keeps it as it is (it is set by the Rough Cut or through MCP). */
-export interface ClipMotion {
-  type: 'push_in' | 'pull_out' | 'pan_left' | 'pan_right';
-  amount: number;
-  easing: 'smooth' | 'linear';
-}
 
 export interface EditTransition {
   type: TransitionType;
@@ -53,7 +47,7 @@ export interface TextElement {
   start_seconds?: number;
   /** Seconds it stays; to the end of the clip when omitted or 0. */
   duration_seconds?: number;
-  /** How it appears (none when omitted); kept as it is by the editor. */
+  /** How it appears (none when omitted). */
   animation?: 'fade' | 'slide_up' | 'pop';
   animation_seconds?: number;
 }
@@ -74,6 +68,7 @@ export interface EditClip {
   start: number;
   transition: EditTransition;
   motion?: ClipMotion;
+  end_card?: boolean;
   video_url?: string;
   thumbnail_url?: string;
 }
@@ -238,10 +233,14 @@ export function removeText(clips: EditClip[], index: number, at: number): EditCl
   );
 }
 
-/** The body of PUT /edit-timelines/:id. */
-export function toPayload(clips: EditClip[]): {
+/** The body of PUT /edit-timelines/:id. What it leaves out (crop, highlight, the rest of the style) stays as saved. */
+export function toPayload(
+  clips: EditClip[],
+  style?: TimelineStyle,
+): {
+  style?: ReturnType<typeof stylePayload>;
   clips: Array<
-    Pick<EditClip, 'shot_id' | 'take_id' | 'in_point' | 'out_point' | 'transition' | 'motion'> & {
+    Pick<EditClip, 'shot_id' | 'take_id' | 'in_point' | 'out_point' | 'transition' | 'motion' | 'end_card'> & {
       kind: ClipKind;
       caption: string;
       texts: TextElement[];
@@ -249,6 +248,7 @@ export function toPayload(clips: EditClip[]): {
   >;
 } {
   return {
+    ...(style ? { style: stylePayload(style) } : {}),
     clips: clips.map((c, i) => ({
       shot_id: c.shot_id,
       take_id: c.take_id,
@@ -259,11 +259,17 @@ export function toPayload(clips: EditClip[]): {
       out_point: c.out_point,
       transition: i === 0 ? { type: 'cut', seconds: 0 } : c.transition,
       ...(c.motion ? { motion: c.motion } : {}),
+      ...(c.end_card === undefined ? {} : { end_card: c.end_card }),
     })),
   };
 }
 
-/** True when the two lists would save differently. */
-export function isDirty(saved: EditClip[], current: EditClip[]): boolean {
-  return JSON.stringify(toPayload(saved)) !== JSON.stringify(toPayload(current));
+/** True when the two timelines would save differently. */
+export function isDirty(
+  saved: EditClip[],
+  current: EditClip[],
+  savedStyle?: TimelineStyle,
+  style?: TimelineStyle,
+): boolean {
+  return JSON.stringify(toPayload(saved, savedStyle)) !== JSON.stringify(toPayload(current, style));
 }
