@@ -65,6 +65,8 @@ CI は `make fmt-check` と `make lint` を実行するため、上の検査は�
 
 `windows` ジョブの `Test facesim on Windows` は、`go test -v` の出力を `scripts/require-tests-passed.sh` に渡し、実物の DLL・モデルを使うテスト（`TestONNX_SyntheticImageRunsOnTheRealRuntime`・`TestONNX_NonASCIIModelPathLoads`・`TestONNX_EmbedRunsOnTheRealRuntime`・`TestNewONNX_LoadsTheDLLNextToTheExecutableOnWindows`）がそれぞれ `--- PASS` の行を出したことを確かめる。Skip・失敗・出力に無い、のどれでもジョブを落とす（環境変数が渡らず全部 Skip されても緑にならない）。写真が要るテスト（`MAM_FACESIM_PHOTOS`）は一覧に入れない（写真は取得せず、ここでは Skip のまま）。実モデルの追加のダウンロードはしない。`windows` ジョブは必須チェックには入れない（#950）。
 
+`windows` ジョブと `macos` ジョブは、最後の方の手順（`Test the telop fonts on Windows` / `Test the telop fonts on macOS`）で `go test -count=1 -v -run '^TestSystemFonts_DrawJapanese$' ./backend/internal/media/overlay/` を動かし、`scripts/require-tests-passed.sh` で `TestSystemFonts_DrawJapanese` が `--- PASS` になったことを確かめる（Issue #1335）。テロップを画像で描くときのフォント（通常と太字）が、日本語と記号を文字欠けなく描けることの確認で、Windows と macOS では描けなければ失敗する（Linux では日本語フォントが無ければ Skip）。
+
 `ci.yml` の `macos` ジョブ（GitHub-hosted の `macos-latest`・Apple Silicon、`timeout-minutes: 60`）は、Linux の `ci` ジョブでは作れない macOS 版（`cmd/wails` の darwin 版・dmg・更新の適用）を Mac 自身で検査する。`main` への push と、**このリポジトリのブランチからの PR** だけで動き（`if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository`）、**フォークからの PR では動かない**（フォークの PR は `ci` ジョブだけが通る。Mac の実行時間は、このリポジトリ自身のブランチのために使う）。`permissions` は `contents: read` でシークレットは使わず、`actions/checkout` は `persist-credentials: false`、ビルドのために何もインストールしない（`sudo` も使わない。ffmpeg だけはテストのために Homebrew で入れる。下の `Ensure ffmpeg`）。`setup-go`・`setup-node` のキャッシュ指定は `ci` ジョブと同じ。`macos` ジョブも `CI` ワークフローの一部なので、これが失敗すると `main` の CI が失敗扱いになり、`CI` の成功を契機にする `release.yml` は動かない。工程は次のとおり:
 
 - `bash scripts/package-macos.sh 0.0.1`: リリースの `build-macos` と同じスクリプトで、`MAM.app`（アドホック署名）と dmg `bin/mam-0.0.1-darwin-arm64.dmg` を作る（`cmd/wails` の darwin でのコンパイル（cgo・Apple SDK）、`codesign --verify`、`mam --detect-gpu` のスモークを含む）。リリースの公開鍵（`RELEASE_SIGNING_PUBLIC_KEY`）は渡さない（警告が出て、公開鍵なしの dmg になる）ので、この dmg は配布しない
@@ -78,7 +80,7 @@ CI は `make fmt-check` と `make lint` を実行するため、上の検査は�
 
 ### どのテストがどの OS で動くか（実 ffmpeg・macOS 固有。Issue #1049）
 
-`go test` は、テストが Skip されても終了コード 0 で終わる。実物の ffmpeg や macOS を要するテストが、環境のせいで動かないまま緑になることを防ぐために、次のとおり分ける。`windows` ジョブが動かすのは `facesim` だけなので、表には Linux（`ci`）と macOS（`macos`）だけを挙げる。
+`go test` は、テストが Skip されても終了コード 0 で終わる。実物の ffmpeg や macOS を要するテストが、環境のせいで動かないまま緑になることを防ぐために、次のとおり分ける。`windows` ジョブが動かすのは `facesim` とテロップのフォントのテスト（上記）だけなので、表には Linux（`ci`）と macOS（`macos`）だけを挙げる。
 
 | テスト（パッケージ） | 何を確かめるか | Linux `ci` | macOS `macos` |
 |---|---|---|---|
@@ -296,3 +298,4 @@ pre-commit（`scripts/linterly-staged.sh`）は従来どおり、コミット対
 | 1.58 | 2026-11-12 | 「CI」節の `Ensure ffmpeg`（`ci` ジョブの apt）の説明を、導入が一時的なミラー障害で落ちにくい今の `ci.yml` に合わせた（apt の `Acquire::Retries`・タイムアウト、`update` からやり直す外側の 3 回の試行と待ち、ステップの `timeout-minutes: 10`、全部外れたときの `::error::` と `exit 1`） | Issue #1148 |
 | 1.59 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.60 | 2026-11-28 | タスク表の `make test-scripts` に、`Makefile` が実行するのに載っていなかった `scripts/make-checksums_test.sh`・`scripts/check-third-party-notices_test.sh`・`scripts/require-tests-passed_test.sh` を足した（`Makefile` の `test-scripts` の 12 本が揃った） | Issue #1225 |
+| 1.61 | 2026-12-26 | `ci.yml` の `macos` / `windows` ジョブの、テロップのフォントのテスト（`TestSystemFonts_DrawJapanese` が PASS 必須）を足した | Issue #1335 |

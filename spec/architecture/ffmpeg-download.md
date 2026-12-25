@@ -37,7 +37,7 @@ macOS の 2 つの実行ファイルの SHA-256 の全文: ffmpeg `2e11c6f90993c
 
 要件: ① 固定の版の HTTPS の URL ② 配布元が公開するチェックサムで照合できる ③ ffmpeg と ffprobe の両方が入る ④ Nefos Video が呼ぶエンコーダーとフィルターがすべて入っている ⑤ Apple Silicon で動く（署名がある） ⑥ 手入れされている配布元 ⑦ 大きさが妥当。
 
-- **Nefos Video が使うもの**（`internal/media`・`testenv` の呼び出しを調べた）: エンコーダー `libx264`（H.264。既定の書き出しとプレビュー）・`libx265`（HEVC）・`libvpx-vp9`（VP9）・`aac`・`libopus`、フィルター `drawtext`（字幕。`libfreetype` が要る）・`loudnorm`・`xfade`・`acrossfade`・`volume`・`aresample`・`aformat`・`crop`・`scale`・`format`・`concat` ほか。
+- **Nefos Video が使うもの**（`internal/media`・`testenv` の呼び出しを調べた）: エンコーダー `libx264`（H.264。既定の書き出しとプレビュー）・`libx265`（HEVC）・`libvpx-vp9`（VP9）・`aac`・`libopus`、フィルター `drawtext`（字幕。`libfreetype` が要る）・`loudnorm`・`xfade`・`acrossfade`・`volume`・`aresample`・`aformat`・`crop`・`scale`・`format`・`concat`、演出の `movie`・`overlay`・`loop`・`fade`・`colorchannelmixer`・`eq`・`curves`・`colorlevels`・`gblur`・`blend`・`vignette`・`perspective`、Take の測定の `signalstats`・`cropdetect`・`metadata` ほか（演出と測定のフィルターは、次の「確かめ方」の時点では対象外で、配布のビルドでは未確認）。
 - **確かめ方**: macOS のビルドは配布元が公開する `codecs.txt` に `libx264`・`libx265`・`libvpx-vp9`・`aac`・`libopus` があり、`versions.txt` の configure 行に `--enable-libfreetype --enable-fontconfig --enable-libharfbuzz` がある。Windows のビルドは、zip の中の `ffmpeg.exe` に埋まった configure 行（`--enable-libx264 --enable-libx265 --enable-libvpx --enable-libfreetype --enable-libmp3lame --enable-libopus --enable-libvorbis` ほか）で確かめた（`.exe` は Linux で動かせない）。さらに**同じ配布元・同じ 9.0.2 の Linux 版**（`martin-riedl.de/download/linux/amd64/1789931100_9.0.2`）を実際に動かし、`-encoders` と `-filters` に上のものがすべてあること、Nefos Video の `internal/media`・`internal/judge` のテストが通ることを確かめた。
 - **GPL になる理由**: `libx264` と `libx265` は GPL なので、それを含むビルドは GPL になる。BtbN の `lgpl` ビルドは GPL 専用のライブラリ（主に libx264・libx265）を外すため `libx264` が無く、Nefos Video の既定の書き出し・プレビューが動かない。**LGPL のビルドでは Nefos Video が呼ぶエンコーダーを満たせない**ので、GPL ビルドを使う（§3）。
 - **検討して外したもの**（確認した事実だけ）: evermeet.cx（macOS は x86_64 のみ）、osxexperts.net（ページに「educational purposes only」とあり、Apple Silicon では利用者が自分で ad-hoc 署名を付ける前提の説明）、BtbN/FFmpeg-Builds（Windows と Linux のみで macOS が無い。`lgpl` は libx264・libx265 を含まない。`latest` は動く別名）、gyan.dev の `full_build`（約 246 MiB。Nefos Video が使うコーデックは `essentials` に入っていて、大きいだけ）。
@@ -126,3 +126,4 @@ macOS の 2 つの実行ファイルの SHA-256 の全文: ffmpeg `2e11c6f90993c
 | 1.5 | 2026-11-07 | §7 の画面とルートの移し替え（#1106）を実装した（`/model-manager/companion/ffmpeg/download` ほか）。取得・検証・置き場所・探す順は変えていない。状態は「実装済み」 | Issue #1106 |
 | 1.6 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
 | 1.6 | 2026-12-25 | §9 に Windows の字幕・テキスト要素の描画の確認を足した | #1311 |
+| 1.7 | 2026-12-26 | §2.1 の使うフィルターに、演出と Take の測定のものを足した | Issue #1332〜#1337 |

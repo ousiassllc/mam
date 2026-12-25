@@ -20,9 +20,10 @@
 
 | ツール | 説明 | 入力 | 出力 | readOnly |
 |--------|------|------|------|----------|
-| `get_project_settings` | 設定画面の内容 | `project_id` | `project_id`, `production_template`, `supplied_photo_mode`, `judge_features`（`audio_judge`, `replan`, `repair_memory`）, `evaluation_axes[]`（優先度順）, `quality_policy`, `limits`（保存された上書き）, `effective`（既定を重ねた実効値: `max_retries`, `max_generation_seconds`, `min_acceptance_score`, `min_axis_score`）, `project_budget_usd`, `shot_budget_usd`（null は上限なし）, `cost`（Project の合計）, `storage` | はい |
+| `get_project_settings` | 設定画面の内容 | `project_id` | `project_id`, `production_template`, `style_preset`, `resolved_style_preset`（次の Rough Cut に適用するもの。指定なしは空）, `sound_effects_direction`（`none` / `light` / `rich`。指定なしは空。情報のみ）, `supplied_photo_mode`, `judge_features`（`audio_judge`, `replan`, `repair_memory`）, `evaluation_axes[]`（優先度順）, `quality_policy`, `limits`（保存された上書き）, `effective`（既定を重ねた実効値: `max_retries`, `max_generation_seconds`, `min_acceptance_score`, `min_axis_score`）, `project_budget_usd`, `shot_budget_usd`（null は上限なし）, `cost`（Project の合計）, `storage` | はい |
 | `set_production_template` | 制作テンプレートを切り替える（スレッドに記録。冪等） | `project_id`, `production_template`（`product_cm` / `drama` / `anime` / `sns_short`） | `get_project_settings` の方針の部分（`production_template` … `shot_budget_usd`） | いいえ |
 | `set_judge_features` | 音声の評価・後続カットの修正案・修正履歴の再利用を切り替える（`spec.md` §12.6。3 項目すべて指定。スレッドに記録。冪等）。修正案の承認は `respond_approval` | `project_id`, `audio_judge`, `replan`, `repair_memory` | 同じ 4 項目 | いいえ |
+| `set_style_preset` | 演出プリセットを選ぶ（`spec.md` §17.3。次の `create_rough_cut` から反映し、作成済みのタイムラインは変わらない。手動で変えた演出は作り直しても残る。スレッドに記録。冪等） | `project_id`, `style_preset`（空（指定なし）/ `auto` / `clean` / `luxury` / `pop` / `minimal`） | `project_id`, `style_preset`, `resolved_style_preset`, `sound_effects_direction` | いいえ |
 | `set_supplied_photo_mode` | 支給写真の扱いを変える（`spec.md` §10.2。スレッドに記録。冪等） | `project_id`, `supplied_photo_mode`（`strict` / `arrange`） | `project_id`, `supplied_photo_mode` | いいえ |
 | `set_quality_policy` | Quality Policy を変える。`limits` を付けると 4 項目すべてをその値にする（省略した項目は既定に戻る。画面のフォームと同じ）。付けなければ上限は変えない（コンポーザーの切り替えと同じ）。冪等 | `project_id`, `quality_policy`（`fast` / `balanced` / `max_quality`）, `limits?`（`max_retries` 0〜10, `max_generation_seconds` 3600〜86400（生成全体の天井。省略で上限なし。`effective` の 0 も上限なし）, `min_acceptance_score` 0〜100, `min_axis_score` 0〜100） | 同上 | いいえ |
 | `set_project_budget` | 予算上限（USD）を設定する。省略した項目は上限なし（画面の空欄と同じ）。超える生成は `budget_exceeded`。チャットで予算を伝えたとき（確認カードのあと）も同じ経路で設定する（#1139）。冪等 | `project_id`, `project_budget_usd?`, `shot_budget_usd?`（0 より大きく 1,000,000 以下） | 同上 | いいえ |
@@ -87,6 +88,8 @@
 | `GET /projects/:id/settings` | `get_project_settings`（Brand は `list_brand_constraints`・`list_brand_templates`、Scene 別のコストは `get_cost_summary`、ディスクの区画だけは `get_storage_usage`） |
 | `PUT /projects/:id/production-template` | `set_production_template` |
 | `PUT /projects/:id/quality-policy` | `set_quality_policy` |
+| `GET /projects/:id/style-preset` | `get_project_settings` |
+| `PUT /projects/:id/style-preset` | `set_style_preset` |
 | `GET /projects/:id/supplied-photos` | `get_project_settings` |
 | `PUT /projects/:id/supplied-photos` | `set_supplied_photo_mode` |
 | `GET /projects/:id/judge-features` | `get_project_settings` |
@@ -153,3 +156,4 @@
 | 1.21 | 2026-12-25 | `set_supplied_photo_mode` と `get_project_settings` の `supplied_photo_mode` を足した | Issue #1308 |
 | 1.22 | 2026-12-25 | `set_judge_features` と `get_project_settings` の `judge_features` を足した | Issue #1306 |
 | 1.23 | 2026-12-25 | 判断モデルの `get_decision_models`・`set_decision_models` を足した | Issue #1309 |
+| 1.24 | 2026-12-26 | `set_style_preset` と `get_project_settings` の演出プリセットの出力を足した | Issue #1332 |
