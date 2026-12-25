@@ -126,6 +126,16 @@ func TestAdvance_LaysTheRequiredTextsWrittenInsideALongerTelop(t *testing.T) {
 	}
 }
 
+func TestAdvance_DoesNotCutARequiredTextOutOfATelopSentence(t *testing.T) {
+	in := input(domain.TemplateProductCM, "", clip("a", 3))
+	in.Brief.RequiredTexts = []textel.Required{{Role: textel.RoleProductName, Text: "NEMUVA"}}
+	in.Shots = map[string]editor.ShotFacts{"a": {Telop: "NEMUVAで眠りを整える"}}
+
+	got, _ := editor.Advance(in)
+
+	assert.Equal(t, "NEMUVAで眠りを整える", got.Clips[0].Caption)
+}
+
 // A pace cut of an edited timeline must not leave a text element starting after the clip ends: Normalize would refuse the re-edit.
 func TestAdvance_MovesTheTextsOfACutClipInsideIt(t *testing.T) {
 	long := clip("a", 8)

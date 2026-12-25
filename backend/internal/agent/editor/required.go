@@ -25,18 +25,20 @@ func asksFor(f ShotFacts, r textel.Required) bool {
 	return slices.ContainsFunc(strings.Split(telopOf(f), "\n"), func(line string) bool { return textel.Shown(r, line, nil) })
 }
 
-// captionTelops are what the telops of the Shot write beyond the elements of its clip, as one caption.
+// captionTelops are the telop lines of the Shot that write something beyond the elements of its clip, as one caption. A
+// line is kept whole or dropped: cutting a text out of a sentence would break it.
 func captionTelops(f ShotFacts, elements []textel.Element) string {
 	var rest []string
 	for line := range strings.SplitSeq(telopOf(f), "\n") {
 		if slices.ContainsFunc(elements, func(e textel.Element) bool { return textel.Covers(textel.Required{Text: e.Text}, line) }) {
 			continue
 		}
+		left := line
 		for _, e := range elements {
-			line = textel.Without(line, e.Text)
+			left = textel.Without(left, e.Text)
 		}
-		// Punctuation left around a text taken out is no telop of its own.
-		if strings.ContainsFunc(line, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+		// Punctuation left around the texts of the elements is no telop of its own.
+		if strings.ContainsFunc(left, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
 			rest = append(rest, strings.TrimSpace(line))
 		}
 	}
