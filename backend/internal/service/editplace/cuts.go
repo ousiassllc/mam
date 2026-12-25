@@ -134,3 +134,15 @@ func MediaCut(c domain.EditClip, path string) media.Cut {
 		Motion: picture.Motion{Kind: string(c.Motion.Type), Amount: c.Motion.Amount, Linear: c.Motion.Easing == editfx.EasingLinear},
 	}
 }
+
+// Finish is the Editor Agent's work on a new Rough Cut: Advance, then CoverTransitions, then DefaultMotion on the
+// clips the user did not fix. kept is that of CoverTransitions. The notes say what was done.
+func Finish(in editor.JudgeInput, kept map[string]bool) (domain.EditTimeline, []string) {
+	tl, notes := editor.Advance(in)
+	tl, covered := editor.CoverTransitions(tl, in.Shots, kept)
+	notes = append(notes, covered...)
+	if n := editor.DefaultMotion(tl.Clips, in.Template, func(c domain.EditClip) bool { return !in.Shots[c.ShotID].EditingFixed }); n > 0 {
+		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
+	}
+	return tl, notes
+}

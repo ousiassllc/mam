@@ -121,11 +121,15 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	in, err := s.judgeInput(ctx, project, branchID, tl)
+	brief, _, err := s.briefOptions(ctx, project.ID)
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	tl, notes := editor.Finish(in, kept)
+	facts, err := s.shotFacts(ctx, idx, tl)
+	if err != nil {
+		return domain.EditTimeline{}, nil, err
+	}
+	tl, notes := editplace.Finish(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts}, kept)
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}

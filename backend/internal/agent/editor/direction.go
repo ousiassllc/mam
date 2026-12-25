@@ -72,10 +72,10 @@ func cover(tl domain.EditTimeline, short float64, keepRange, keepTransition func
 			case lasts < min(overlap, MinCoveredTransitionSeconds):
 				covered = 0
 				c.Transition = domain.Transition{Type: editfx.TransitionCut}
-				notes = append(notes, fmt.Sprintf("クリップ %d は Take の余りが足りないため、Transition をハードカットにしました", i+1))
+				notes = append(notes, transitionNote(i, 0))
 			case lasts < overlap:
 				c.Transition.Seconds = lasts
-				notes = append(notes, fmt.Sprintf("クリップ %d の Transition は Take の余りに合わせて %.2f 秒に短くしました", i+1, lasts))
+				notes = append(notes, transitionNote(i, lasts))
 			default:
 				c.Transition.Seconds = lasts // longer clips must not let the overlap grow past what they cover
 			}
@@ -88,16 +88,12 @@ func cover(tl domain.EditTimeline, short float64, keepRange, keepTransition func
 	return out, notes
 }
 
-// Finish is the Editor Agent's work on a new Rough Cut: Advance, then CoverTransitions, then DefaultMotion on the
-// clips the user did not fix. kept is that of CoverTransitions. The notes say what was done.
-func Finish(in JudgeInput, kept map[string]bool) (domain.EditTimeline, []string) {
-	tl, notes := Advance(in)
-	tl, covered := CoverTransitions(tl, in.Shots, kept)
-	notes = append(notes, covered...)
-	if n := DefaultMotion(tl.Clips, in.Template, func(c domain.EditClip) bool { return !in.Shots[c.ShotID].EditingFixed }); n > 0 {
-		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
+// transitionNote says that the transition into clip i was cut down to seconds (0: a hard cut) for lack of spare material.
+func transitionNote(i int, seconds float64) string {
+	if seconds == 0 {
+		return fmt.Sprintf("クリップ %d は Take の余りが足りないため、Transition をハードカットにしました", i+1)
 	}
-	return tl, notes
+	return fmt.Sprintf("クリップ %d の Transition は Take の余りに合わせて %.2f 秒に短くしました", i+1, seconds)
 }
 
 // asHardCuts is tl with every transition a hard cut: its length is that of its clips.

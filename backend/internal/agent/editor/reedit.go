@@ -32,13 +32,15 @@ type revision struct {
 // the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
 // without undoing a range or a transition the model changed. A required text the model's captions
 // took off the screen is laid again. Clips the user fixed stay as they are. changed is false when
-// nothing came of it, so that judging again would be pointless.
-func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, changed bool, err error) {
-	tl, _ = Advance(in)
+// nothing came of it, so that judging again would be pointless. The notes say which transitions making up the length
+// shortened or removed.
+func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, notes []string, changed bool, err error) {
+	// The cut already runs on under its transitions: the pace is judged as the Editor Judge does.
+	tl, _ = advance(in, in)
 	ruled := slices.Clone(tl.Clips) // the cut before the model's changes
 	if j.llm != nil {
 		if err := j.revise(ctx, in, tl, findings); err != nil {
-			return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w", err)
+			return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w", err)
 		}
 		placeRequired(tl, in.Brief.RequiredTexts, in.Shots)
 	}
@@ -55,17 +57,29 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		if tl.Duration() < want*(1-DurationTolerance) {
 			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, fixed)
 		}
+		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}
 	if tl, err = tl.Normalize(); err != nil {
-		return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)
+		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)
 	}
 	before, err := in.Timeline.Normalize()
 	if err != nil {
-		return domain.EditTimeline{}, false, fmt.Errorf("editor re-edit: %w", err)
+		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w", err)
 	}
 	was, _ := json.Marshal(before)
 	now, _ := json.Marshal(tl)
-	return tl, string(was) != string(now), nil
+	return tl, notes, string(was) != string(now), nil
+}
+
+// shortened are the notes on the transitions of asked that overlap less in got.
+func shortened(asked, got domain.EditTimeline) []string {
+	var notes []string
+	for i := range got.Clips {
+		if o := got.OverlapSeconds(i); o < asked.OverlapSeconds(i)-0.001 {
+			notes = append(notes, transitionNote(i, o))
+		}
+	}
+	return notes
 }
 
 // revise asks the model for the changes and puts them into tl.

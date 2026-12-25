@@ -146,13 +146,19 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
 // Judge asks the Director for it (see Judge).
 func Advance(in JudgeInput) (domain.EditTimeline, []string) {
+	// A new Rough Cut has nothing running on under its transitions yet: the pace is judged on the clips' own length, and
+	// CoverTransitions then keeps the cut that long.
+	hard := in
+	hard.Timeline = asHardCuts(in.Timeline)
+	return advance(in, hard)
+}
+
+// advance is Advance with the pace judged on paced.
+func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 	p := ProfileFor(in.Template)
 	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips)}
 	var notes []string
-	// The pace is judged on the clips' own length: CoverTransitions then keeps the cut that long.
-	hard := in
-	hard.Timeline = asHardCuts(in.Timeline)
-	for _, c := range paceCuts(hard, p) {
+	for _, c := range paceCuts(paced, p) {
 		clip := &out.Clips[c.index]
 		was := clip.Length()
 		clip.Out = round3(clip.In + c.to)

@@ -190,11 +190,7 @@ func TestRoughCut_TheFadesDoNotMakeTheCutShorterThanPlanned(t *testing.T) {
 		"spare footage keeps the fades":           {take: 6, fades: 2},
 		"without spare footage the cuts are hard": {take: 5, fades: 0},
 	} {
-		got, _ := editor.CoverTransitions(editor.RoughCut([]editor.ShotCut{
-			{ShotID: "s1", TakeID: "t1", SceneIndex: 0, Planned: 5, TakeSeconds: tc.take},
-			{ShotID: "s2", TakeID: "t2", SceneIndex: 1, Planned: 5, TakeSeconds: tc.take},
-			{ShotID: "s3", TakeID: "t3", SceneIndex: 2, Planned: 5, TakeSeconds: tc.take},
-		}), nil, nil)
+		got, _ := editor.CoverTransitions(even(tc.take), nil, nil)
 
 		assert.InDelta(t, 15.0, got.Duration(), 0.001, name)
 		fades := 0
@@ -214,7 +210,7 @@ func TestReedit_AppliesTheModelsChangesAndKeepsTheFixedClips(t *testing.T) {
 	in.Shots["s2"] = f
 	model := &fakeLLM{answer: `{"clips":[{"clip_index":1,"out_point":4,"caption":"朝"},{"clip_index":2,"out_point":1},{"clip_index":9,"out_point":1}]}`}
 
-	tl, changed, err := editor.NewJudge(model).Reedit(context.Background(), in, []domain.EditorFinding{{ClipIndex: 1, Issue: "長い", Action: "短く"}})
+	tl, _, changed, err := editor.NewJudge(model).Reedit(context.Background(), in, []domain.EditorFinding{{ClipIndex: 1, Issue: "長い", Action: "短く"}})
 
 	require.NoError(t, err)
 	assert.True(t, changed)
