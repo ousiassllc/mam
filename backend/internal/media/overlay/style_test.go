@@ -76,3 +76,9 @@ func TestFilters_TheCaptionKeepsItsLook(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, entries, 1)
 }
+
+func TestFilters_AnEntranceLongerThanTheTextIsShownEndsWhenItDoes(t *testing.T) {
+	got := filters(t, textel.Element{Text: "PR", Start: 1, Duration: 0.2, Animation: textel.AnimationFade})
+
+	assert.Contains(t, got, ":alpha='min(1,max(0,(t-1.000)/0.200))'", "it is fully there before it goes")
+}

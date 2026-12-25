@@ -38,6 +38,9 @@ func animate(b textel.Block, baseline int) motion {
 	if seconds == 0 {
 		seconds = textel.DefaultAnimationSeconds
 	}
+	if shown := b.Element.Duration; shown > 0 {
+		seconds = min(seconds, shown) // a text shown for less than its entrance still appears whole
+	}
 	// done goes from 0 to 1 over the entrance. t is the time of the cut.
 	done := fmt.Sprintf("min(1,max(0,(t-%.3f)/%.3f))", b.Element.Start, seconds)
 	switch b.Element.Animation {

@@ -31,7 +31,7 @@ func TestCoverTransitions_TheCutKeepsItsLengthWhenTheTakesHaveMoreToGive(t *test
 	before := nemuva(1)
 	require.InDelta(t, 14.5, before.Duration(), 1e-9, "two 0.25 s fades take 0.5 s")
 
-	got, notes := editor.CoverTransitions(before, nil)
+	got, notes := editor.CoverTransitions(before, nil, nil)
 
 	assert.InDelta(t, 15, got.Duration(), 1e-9)
 	assert.Equal(t, []float64{0, 3, 9}, got.Starts(), "every Scene starts where the plan put it")
@@ -45,7 +45,7 @@ func TestCoverTransitions_TheCutKeepsItsLengthWhenTheTakesHaveMoreToGive(t *test
 
 func TestCoverTransitions_WithoutSpareMaterial(t *testing.T) {
 	t.Run("a hard cut when the Takes are used whole", func(t *testing.T) {
-		got, notes := editor.CoverTransitions(nemuva(0), nil)
+		got, notes := editor.CoverTransitions(nemuva(0), nil, nil)
 
 		assert.InDelta(t, 15, got.Duration(), 1e-9)
 		assert.Equal(t, editfx.TransitionCut, got.Clips[1].Transition.Type)
@@ -53,7 +53,7 @@ func TestCoverTransitions_WithoutSpareMaterial(t *testing.T) {
 		assert.Len(t, notes, 2, "%v", notes)
 	})
 	t.Run("a shorter transition when they have a little", func(t *testing.T) {
-		got, notes := editor.CoverTransitions(nemuva(0.1), nil)
+		got, notes := editor.CoverTransitions(nemuva(0.1), nil, nil)
 
 		assert.InDelta(t, 15, got.Duration(), 1e-9)
 		assert.Equal(t, domain.Transition{Type: editfx.TransitionFade, Seconds: 0.2}, got.Clips[1].Transition, "both Takes give 0.1 s")
@@ -61,7 +61,7 @@ func TestCoverTransitions_WithoutSpareMaterial(t *testing.T) {
 		assert.Len(t, notes, 2, "%v", notes)
 	})
 	t.Run("a hard cut below the shortest transition", func(t *testing.T) {
-		got, _ := editor.CoverTransitions(nemuva(0.041), nil)
+		got, _ := editor.CoverTransitions(nemuva(0.041), nil, nil)
 
 		assert.InDelta(t, 15, got.Duration(), 1e-9)
 		assert.Equal(t, editfx.TransitionCut, got.Clips[1].Transition.Type)
@@ -71,7 +71,7 @@ func TestCoverTransitions_WithoutSpareMaterial(t *testing.T) {
 		tl := nemuva(0)
 		tl.Clips[1].In, tl.Clips[1].Out, tl.Clips[1].SourceSeconds = 1, 7, 7
 
-		got, _ := editor.CoverTransitions(tl, nil)
+		got, _ := editor.CoverTransitions(tl, nil, nil)
 
 		assert.InDelta(t, 0.75, got.Clips[1].In, 1e-9)
 		assert.InDelta(t, 2.75, got.Starts()[1], 1e-9, "it comes in under the end of the clip before, its planned start still at 3 s")
@@ -81,7 +81,7 @@ func TestCoverTransitions_WithoutSpareMaterial(t *testing.T) {
 func TestCoverTransitions_LeavesTheClipsTheUserFixed(t *testing.T) {
 	tl := nemuva(1)
 
-	got, _ := editor.CoverTransitions(tl, map[string]editor.ShotFacts{"b": {EditingFixed: true}})
+	got, _ := editor.CoverTransitions(tl, map[string]editor.ShotFacts{"b": {EditingFixed: true}}, map[string]bool{"b": true})
 
 	assert.Equal(t, tl.Clips[1].Out, got.Clips[1].Out, "its Out stays")
 	assert.Equal(t, tl.Clips[1].Transition, got.Clips[1].Transition, "and the transition into it")
@@ -100,17 +100,29 @@ func TestCoverTransitions_ALongerClipBeforeAFixedTransitionKeepsTheLength(t *tes
 	tl.Clips[1].Transition.Seconds = 2
 	tl.Clips[2].Transition = domain.Transition{Type: editfx.TransitionCut}
 
-	got, _ := editor.CoverTransitions(tl, map[string]editor.ShotFacts{"b": {EditingFixed: true}})
+	got, _ := editor.CoverTransitions(tl, map[string]editor.ShotFacts{"b": {EditingFixed: true}}, map[string]bool{"b": true})
 
 	assert.InDelta(t, 13, got.Duration(), 1e-9, "the 1 + 6 + 6 s of the clips")
 	assert.Equal(t, tl.Clips[1], got.Clips[1])
+}
+
+func TestCoverTransitions_AFixedShotWithoutAUsersClipDoesNotShortenTheCut(t *testing.T) {
+	// The first Rough Cut of a locked Shot: the fade into it is the Editor Agent's own.
+	got, notes := editor.CoverTransitions(nemuva(0), map[string]editor.ShotFacts{"b": {EditingFixed: true}}, nil)
+
+	assert.InDelta(t, 15, got.Duration(), 1e-9)
+	assert.Equal(t, editfx.TransitionCut, got.Clips[1].Transition.Type)
+	assert.NotEmpty(t, notes)
+
+	_, notes = editor.CoverTransitions(nemuva(0), map[string]editor.ShotFacts{"b": {EditingFixed: true}}, map[string]bool{"b": true})
+	assert.Contains(t, notes[0], "手動の編集のまま残したため、尺が 0.25 秒短くなります", "the user's own transition stays and is told of")
 }
 
 func TestCoverTransitions_TheClipsOwnSpareEndCoversWhenTheClipBeforeHasNone(t *testing.T) {
 	tl := nemuva(0)
 	tl.Clips[1].SourceSeconds, tl.Clips[2].SourceSeconds = 8, 8
 
-	got, notes := editor.CoverTransitions(tl, nil)
+	got, notes := editor.CoverTransitions(tl, nil, nil)
 
 	assert.InDelta(t, 15, got.Duration(), 1e-9)
 	assert.InDelta(t, 3, got.Clips[0].Out, 1e-9)
@@ -129,7 +141,7 @@ func TestAdvanceThenCover_TheJudgeFindsNoPaceOrLengthProblem(t *testing.T) {
 	in := input(domain.TemplateSNSShort, "15秒", nemuva(1).Clips...)
 
 	advanced, _ := editor.Advance(in)
-	got, _ := editor.CoverTransitions(advanced, in.Shots)
+	got, _ := editor.CoverTransitions(advanced, in.Shots, nil)
 	in.Timeline = got
 	_, findings, err := editor.NewJudge(nil).Judge(context.Background(), in)
 
@@ -145,7 +157,7 @@ func TestCoverTransitions_TheRenderedNemuvaCutIs15Seconds(t *testing.T) {
 	if err != nil {
 		testenv.MissingFFmpeg(t, "ffmpeg / ffprobe are not installed")
 	}
-	tl, _ := editor.CoverTransitions(nemuva(1), nil)
+	tl, _ := editor.CoverTransitions(nemuva(1), nil, nil)
 	source := filepath.Join(t.TempDir(), "take.mp4")
 	require.NoError(t, os.WriteFile(source, testenv.PatternVideo(t, "90x160", 7), 0o600))
 	cuts := make([]media.Cut, len(tl.Clips))

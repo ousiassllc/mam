@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -21,7 +22,8 @@ func (s *EditorService) rough(ctx context.Context, ver domain.EditTimelineVersio
 	if !s.tools.Available() {
 		return "", ErrUnavailable
 	}
-	dst := s.previews.Path("edit-" + ver.ID + ".mp4")
+	// r2: the look of a render changed (blurred background, text styles); a preview cached before is not reused.
+	dst := s.previews.Path("edit-" + ver.ID + "-r2.mp4")
 	if dst == "" {
 		return "", ErrNotFound
 	}
@@ -30,7 +32,11 @@ func (s *EditorService) rough(ctx context.Context, ver domain.EditTimelineVersio
 		if err != nil {
 			return err
 		}
-		if _, err := s.tools.Render(ctx, cuts, media.RenderOptions{Draft: true}, dst); err != nil {
+		shape, err := s.deliveryShape(ctx, ver.ProjectID)
+		if err != nil {
+			return err
+		}
+		if _, err := s.tools.Render(ctx, cuts, media.RenderOptions{Draft: true, Shape: shape}, dst); err != nil {
 			return mediaError(s.logger, "what.rough_cut", err)
 		}
 		return nil
@@ -49,6 +55,20 @@ func (s *EditorService) roughInfo(ctx context.Context, ver domain.EditTimelineVe
 	}
 	info, err := s.tools.Probe(ctx, dst)
 	return dst, info, err
+}
+
+// deliveryShape is the picture the Project exports by default (the Brief's aspect ratio), zero when
+// it has no Brief.
+func (s *EditorService) deliveryShape(ctx context.Context, projectID string) ([2]int, error) {
+	_, opts, err := s.briefOptions(ctx, projectID)
+	if errors.Is(err, ErrNotFound) {
+		return [2]int{}, nil
+	}
+	if err != nil {
+		return [2]int{}, err
+	}
+	w, h, err := opts.Size()
+	return [2]int{w, h}, err
 }
 
 // cuts turns the Edit Timeline into what Render takes. A clip whose Take file is gone fails the

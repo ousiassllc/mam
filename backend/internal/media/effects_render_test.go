@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -112,4 +113,33 @@ func TestRender_EveryTransitionOfTheTimelineIsAnXfadeOfFFmpeg(t *testing.T) {
 			assert.InDelta(t, want, info.Duration, 0.05)
 		})
 	}
+}
+
+func TestRender_TransitionsJoinPicturesOfDifferentShapesAndTheDraftIsFramedAsTheDelivery(t *testing.T) {
+	tools := lookOrSkip(t)
+	square := makeVideo(t, tools, "square.mp4", 240, 240, 24, 1, false)
+	tall := makeVideo(t, tools, "tall.mp4", 180, 320, 24, 1, false)
+	cuts := []Cut{{Path: square, Start: 0, End: 1}, {Path: tall, Start: 0, End: 1, Transition: "smoothleft", Overlap: 0.25}}
+
+	info, err := tools.Render(context.Background(), cuts, RenderOptions{Draft: true, Shape: [2]int{1080, 1920}}, filepath.Join(t.TempDir(), "v.mp4"))
+
+	require.NoError(t, err)
+	assert.Equal(t, [2]int{240, 426}, [2]int{info.Width, info.Height}, "a square first Take does not make a square preview of a 9:16 delivery")
+	assert.InDelta(t, 1.75, info.Duration, 0.05)
+
+	info, err = tools.Render(context.Background(), cuts[1:], RenderOptions{Draft: true, Shape: [2]int{1080, 1920}}, filepath.Join(t.TempDir(), "w.mp4"))
+	require.NoError(t, err)
+	assert.Equal(t, [2]int{180, 320}, [2]int{info.Width, info.Height}, "a first Take of the delivery's shape keeps its size")
+}
+
+func TestExplainTransition_NamesTheTransitionFFmpegLacks(t *testing.T) {
+	cuts := []Cut{{End: 2}, {End: 2, Transition: "zoomin", Overlap: 0.3}}
+	ffmpegErr := errors.New("ffmpeg: exit status 1: [xfade] Undefined constant or missing '(' in 'zoomin'")
+
+	got := explainTransition(cuts, ffmpegErr)
+
+	assert.ErrorIs(t, got, ffmpegErr)
+	assert.Contains(t, got.Error(), "この ffmpeg には Transition zoomin がありません")
+	other := errors.New("ffmpeg: exit status 1: Invalid data")
+	assert.Equal(t, other, explainTransition(cuts, other))
 }

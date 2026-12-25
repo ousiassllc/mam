@@ -36,8 +36,8 @@ const (
 	fitSlack = 2.5
 )
 
-// fills reports whether a srcW x srcH picture, scaled to fit, covers a w x h frame.
-func fills(srcW, srcH, w, h int) bool {
+// Fills reports whether a srcW x srcH picture, scaled to fit, covers a w x h frame.
+func Fills(srcW, srcH, w, h int) bool {
 	if srcW <= 0 || srcH <= 0 {
 		return true
 	}
@@ -50,7 +50,7 @@ func fills(srcW, srcH, w, h int) bool {
 // blurred copy of itself that fills the frame (instead of black bars). move (the result of
 // Motion.Filter) is applied to the scaled picture only: the blurred background stays still.
 func Fit(i, srcW, srcH, w, h int, move string) string {
-	if fills(srcW, srcH, w, h) {
+	if Fills(srcW, srcH, w, h) {
 		return fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease%s,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", w, h, move, w, h)
 	}
 	bw, bh := max(w/blurScale&^1, 2), max(h/blurScale&^1, 2)

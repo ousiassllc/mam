@@ -171,7 +171,8 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
-	if tl, err = s.keepFixedClips(ctx, idx, project.ID, branchID, tl); err != nil {
+	tl, kept, err := s.keepFixedClips(ctx, idx, project.ID, branchID, tl)
+	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
 	brief, _, err := s.briefOptions(ctx, project.ID)
@@ -183,7 +184,7 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 		return domain.EditTimeline{}, nil, err
 	}
 	tl, notes := editor.Advance(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts})
-	tl, covered := editor.CoverTransitions(tl, facts)
+	tl, covered := editor.CoverTransitions(tl, facts, kept)
 	notes = append(notes, covered...)
 	if n := editor.DefaultMotion(tl.Clips, project.ProductionTemplate, func(c domain.EditClip) bool { return !facts[c.ShotID].EditingFixed }); n > 0 {
 		notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
@@ -197,22 +198,23 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 // keepFixedClips puts back, into a Rough Cut that is made again, the clips of the Shots whose
 // Editing is MANUAL or LOCK (spec/spec.md §6): the AI does not re-cut what the user cut. A clip
 // whose Take file is gone is not brought back, since it could not be played, unless the Shot has
-// another Selected Take now: the cut is then moved to that Take.
-func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, projectID, branchID string, fresh domain.EditTimeline) (domain.EditTimeline, error) {
+// another Selected Take now: the cut is then moved to that Take. It also returns the Shots whose
+// clip it brought back.
+func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, projectID, branchID string, fresh domain.EditTimeline) (domain.EditTimeline, map[string]bool, error) {
 	fixed, err := s.editingFixed(ctx, idx, fresh)
 	if err != nil || len(fixed) == 0 {
-		return fresh, err
+		return fresh, nil, err
 	}
 	prev, err := s.editors.LatestEditTimeline(ctx, projectID, branchID)
 	if errors.Is(err, repository.ErrNotFound) {
-		return fresh, nil
+		return fresh, nil, nil
 	}
 	if err != nil {
-		return domain.EditTimeline{}, err
+		return domain.EditTimeline{}, nil, err
 	}
 	sources, err := s.loadSources(ctx, clipTakeIDs(prev.Timeline.Clips))
 	if err != nil {
-		return domain.EditTimeline{}, err
+		return domain.EditTimeline{}, nil, err
 	}
 	freshTake := make(map[string]string, len(fresh.Clips))
 	for _, c := range fresh.Clips {
@@ -229,9 +231,9 @@ func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, proje
 	}
 	kept, err := editor.KeepFixedClips(fresh, prev.Timeline, usable).Normalize()
 	if err != nil {
-		return domain.EditTimeline{}, invalid("", "%s", editplace.Message(err))
+		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
-	return kept, nil
+	return kept, usable, nil
 }
 
 // SaveTimeline saves an edited timeline as the next version (PUT /edit-timelines/:id). id is the

@@ -19,9 +19,10 @@ const MinCoveredTransitionSeconds = 0.1
 // have to spare: the clip before runs on past its Out, then the clip itself starts before its In,
 // then it runs on past its own Out. A joint the Takes cannot cover gets a transition as long as they
 // can, or a hard cut below MinCoveredTransitionSeconds. A Take of unknown length has no spare end.
-// The clips of a Shot whose Editing is fixed are not changed, the transition into them included:
-// only the clip before runs on. The notes say which transitions were shortened or removed.
-func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts) (domain.EditTimeline, []string) {
+// The In and Out of a Shot whose Editing is fixed are not changed. kept names the Shots whose clip
+// is the user's own, brought back from the version before: the transition into it stays too (a note
+// says when the Takes do not cover it). The notes say which transitions were shortened or removed.
+func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts, kept map[string]bool) (domain.EditTimeline, []string) {
 	out := domain.EditTimeline{Clips: slices.Clone(tl.Clips)}
 	var notes []string
 	for i := 1; i < len(out.Clips); i++ {
@@ -36,19 +37,24 @@ func CoverTransitions(tl domain.EditTimeline, shots map[string]ShotFacts) (domai
 			}
 			return max(0, c.SourceSeconds-c.Out)
 		}
-		fixed := shots[c.ShotID].EditingFixed
+		users := kept[c.ShotID]
 		tail, head, own := 0.0, 0.0, 0.0
 		if !shots[prev.ShotID].EditingFixed {
 			tail = spare(*prev)
 		}
-		if fixed {
-			// Its transition stays as the user set it: a longer clip before lets it overlap more.
-			overlap = min(c.Transition.Seconds, c.Length()/2, prev.Length())
-		} else {
+		if !shots[c.ShotID].EditingFixed {
 			head, own = c.In, spare(*c)
 		}
+		if users {
+			// The transition stays as the user set it: a longer clip before lets it overlap more.
+			overlap = min(c.Transition.Seconds, c.Length()/2, prev.Length())
+		}
 		covered := min(overlap, math.Floor((tail+head+own)*1000+1e-6)/1000)
-		if !fixed {
+		if users {
+			if short := overlap - covered; short > 1e-9 {
+				notes = append(notes, fmt.Sprintf("クリップ %d の Transition は手動の編集のまま残したため、尺が %.2f 秒短くなります", i+1, short))
+			}
+		} else {
 			switch {
 			case covered < min(overlap, MinCoveredTransitionSeconds):
 				covered = 0

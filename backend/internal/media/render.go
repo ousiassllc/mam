@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"strings"
 
@@ -45,6 +46,10 @@ type RenderOptions struct {
 	// Width and Height are the size of the picture; zero takes the size of the first cut. Cuts
 	// of another shape are scaled to fit and laid over a blurred copy of themselves.
 	Width, Height int
+	// Shape is the delivery picture (zero: none) whose aspect ratio the frame takes when Width and
+	// Height are zero and the first cut has another one: the preview is then framed as the export.
+	// The short side stays that of the first cut.
+	Shape [2]int
 	// Codec is CodecH264 (the default), CodecH265 or CodecVP9.
 	Codec string
 	// Audio is a finished audio file to lay under the picture. Empty keeps the sound of the cuts,
@@ -79,7 +84,7 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	}
 	w, h := opt.Width, opt.Height
 	if w == 0 || h == 0 {
-		w, h = infos[0].Width&^1, infos[0].Height&^1
+		w, h = frameSize(infos[0], opt.Shape)
 	}
 	var err error
 	captionDir := ""
@@ -119,9 +124,31 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 		return Info{}, err
 	}
 	if err := t.write(ctx, dst, format, seconds, append(args, codecArgs...)); err != nil {
-		return Info{}, err
+		return Info{}, explainTransition(clamped, err)
 	}
 	return t.Probe(ctx, dst)
+}
+
+// frameSize is the frame of a Render that was given no size: the first cut's, or, when that has
+// another aspect ratio than shape, shape's ratio at the first cut's short side.
+func frameSize(first Info, shape [2]int) (w, h int) {
+	w, h = first.Width&^1, first.Height&^1
+	if shape[0] <= 0 || shape[1] <= 0 || picture.Fills(first.Width, first.Height, shape[0], shape[1]) {
+		return w, h
+	}
+	scale := float64(min(w, h)) / float64(min(shape[0], shape[1]))
+	return int(math.Round(float64(shape[0])*scale)) &^ 1, int(math.Round(float64(shape[1])*scale)) &^ 1
+}
+
+// explainTransition says, when ffmpeg failed on a transition it does not know, which one and what
+// ffmpeg has it: a system ffmpeg older than the downloaded one lacks the newest two.
+func explainTransition(cuts []Cut, err error) error {
+	for i, c := range cuts {
+		if overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+c.Transition+"'") {
+			return fmt.Errorf("この ffmpeg には Transition %s がありません（zoomin は ffmpeg 5.0 以上、coverleft は 6.1 以上が必要です）: %w", c.Transition, err)
+		}
+	}
+	return err
 }
 
 // codecArguments are the encoder arguments of the codec and the container format it goes in.

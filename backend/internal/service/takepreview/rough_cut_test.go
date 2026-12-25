@@ -43,7 +43,7 @@ func newRoughFixture(t *testing.T, valid bool) *roughFixture {
 	dir := t.TempDir()
 	f := &roughFixture{assets: filepath.Join(dir, "assets")}
 	f.take = filepath.Join(f.assets, "p1", "t1.mp4")
-	f.rough = filepath.Join(f.assets, ".previews", "edit-v1.mp4")
+	f.rough = filepath.Join(f.assets, ".previews", "edit-v1-r2.mp4")
 	require.NoError(t, os.MkdirAll(filepath.Dir(f.take), 0o700))
 	if valid {
 		f.writeValidTake(t)

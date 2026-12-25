@@ -4,20 +4,7 @@
  * keep the editor from offering what it would refuse.
  */
 
-export type TransitionType =
-  | 'cut'
-  | 'fade'
-  | 'fade_black'
-  | 'dissolve'
-  | 'slide_left'
-  | 'slide_right'
-  | 'slide_up'
-  | 'smooth_left'
-  | 'smooth_right'
-  | 'fade_white'
-  | 'zoom_in'
-  | 'hblur'
-  | 'cover_left';
+import type { TransitionType } from './edit/transition';
 
 /** The slow camera move of a clip's picture. The editor keeps it as it is (it is set by the Rough Cut or through MCP). */
 export interface ClipMotion {
@@ -98,22 +85,6 @@ export interface EditLimits {
   max_texts: number;
   max_text_runes: number;
 }
-
-export const TRANSITION_LABEL: Record<TransitionType, string> = {
-  cut: 'カット',
-  fade: 'フェード',
-  fade_black: '暗転',
-  dissolve: 'ディゾルブ',
-  slide_left: 'スライド（左へ）',
-  slide_right: 'スライド（右へ）',
-  slide_up: 'スライド（上へ）',
-  smooth_left: 'なめらか（左へ）',
-  smooth_right: 'なめらか（右へ）',
-  fade_white: '白転',
-  zoom_in: 'ズームイン',
-  hblur: '横ブラー',
-  cover_left: 'カバー（左へ）',
-};
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
