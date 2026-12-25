@@ -82,14 +82,11 @@ func pop(e textel.Element, settled motion, seconds float64) []motion {
 		step.options = fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", from, to)
 		out, from = append(out, step), to
 	}
-	end := e.Start + e.Duration
-	switch {
-	case e.Duration == 0:
+	if e.Duration > 0 {
+		// The entrance takes less than the Duration (shownShare), so there is time left.
+		settled.options = fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", from, e.Start+e.Duration)
+	} else {
 		settled.options = fmt.Sprintf(":enable='gte(t,%.3f)'", from)
-	case from < end-1e-9:
-		settled.options = fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", from, end)
-	default:
-		return out // shown only for its entrance
 	}
 	return append(out, settled)
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay"
 	"github.com/ousiassllc/mam/backend/internal/media/picture"
 )
@@ -86,20 +87,18 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	if w == 0 || h == 0 {
 		w, h = frameSize(infos[0], opt.Shape)
 	}
-	var err error
-	captionDir := ""
+	// work holds what ffmpeg reads besides the inputs: the filter graph and the drawn texts.
+	work, err := os.MkdirTemp("", "mam-render-")
+	if err != nil {
+		return Info{}, fmt.Errorf("render: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(work) }()
 	captions := make([]string, len(clamped))
 	for i, c := range clamped {
 		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}
-		if captionDir == "" {
-			if captionDir, err = os.MkdirTemp("", "mam-caption-"); err != nil {
-				return Info{}, fmt.Errorf("render: %w", err)
-			}
-			defer func() { _ = os.RemoveAll(captionDir) }()
-		}
-		if captions[i], err = overlay.Filters(captionDir, i, c.Caption, c.Texts, w, h); err != nil {
+		if captions[i], err = overlay.Filters(work, i, c.Caption, c.Texts, w, h); err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
 	}
@@ -111,19 +110,22 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	if opt.Audio != "" {
 		args = append(args, "-i", opt.Audio)
 	}
-	args = append(args, "-filter_complex", graph, "-map", "[v]")
+	out := []string{"-map", "[v]"}
 	switch {
 	case opt.Audio != "":
-		args = append(args, "-map", fmt.Sprintf("%d:a", len(clamped)), "-shortest")
+		out = append(out, "-map", fmt.Sprintf("%d:a", len(clamped)), "-shortest")
 	case nativeAudio:
-		args = append(args, "-map", "[a]")
+		out = append(out, "-map", "[a]")
 	}
 	audioOut := opt.Audio != "" || nativeAudio
 	codecArgs, format, err := codecArguments(opt.Codec, audioOut, opt.Draft)
 	if err != nil {
 		return Info{}, err
 	}
-	if err := t.write(ctx, dst, format, seconds, append(args, codecArgs...)); err != nil {
+	err = graphfile.Run(work, graph, args, append(out, codecArgs...), func(args []string) error {
+		return t.write(ctx, dst, format, seconds, args)
+	})
+	if err != nil {
 		return Info{}, explainTransition(clamped, err)
 	}
 	return t.Probe(ctx, dst)
