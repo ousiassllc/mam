@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 )
 
 // usd renders a cost in USD. Small amounts keep three decimals so that one image still shows.
@@ -88,6 +89,12 @@ func shotLabel(objective string) string {
 		return ""
 	}
 	return ": " + objective
+}
+
+// shotCostLabel names a Shot row of the cost table as the other screens and the chat name the Shot, with its objective.
+func shotCostLabel(sc domain.SceneCost, sh domain.ShotCost) string {
+	ref := shotref.Ref{BranchName: sc.BranchName, Scene: domain.Scene{OrderIndex: sc.OrderIndex}, Shot: domain.Shot{OrderIndex: sh.OrderIndex}}
+	return ref.Label() + shotLabel(sh.Objective)
 }
 
 // sceneCostLabel names a Scene row of the cost table; a Branch's Scene carries the Branch name because its

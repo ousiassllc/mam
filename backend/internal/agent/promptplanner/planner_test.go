@@ -229,3 +229,20 @@ func TestPlan_AStrategyIsToldNotToChangeThePartsTheUserSpecified(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, f.user, "everything except the parts the user specified himself")
 }
+
+func TestPlan_GivesThePastRepairsToThePlanner(t *testing.T) {
+	c := &recorder{}
+	_, _ = promptplanner.New(c).Plan(context.Background(), promptplanner.Input{Memory: "- camera_speed: prompt_repair fixed it 1 time(s), failed 0 time(s)\n"})
+	_, _ = promptplanner.New(c).Plan(context.Background(), promptplanner.Input{})
+
+	require.Len(t, c.users, 2)
+	assert.Contains(t, c.users[0], "camera_speed: prompt_repair fixed it")
+	assert.NotContains(t, c.users[1], "Past repairs")
+}
+
+type recorder struct{ users []string }
+
+func (r *recorder) Complete(_ context.Context, _ llm.Agent, req llm.Request) (llm.Response, error) {
+	r.users = append(r.users, req.User)
+	return llm.Response{Text: "{}"}, nil
+}

@@ -17,8 +17,10 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
+	"github.com/ousiassllc/mam/backend/internal/service/judgeguard"
 	"github.com/ousiassllc/mam/backend/internal/service/localspeech"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
 
@@ -55,6 +57,7 @@ type EditorService struct {
 	// locks give the Editing setting of a Shot and the Music setting of the Project (spec/spec.md §6).
 	locks *repository.LockRepository
 	judge *editor.Judge
+	guard *judgeguard.Guard // keeps the Judge's verdicts actionable
 	// brands and judges give Final QC the Brand constraints and the Brand Issues of the Takes (F-23).
 	brands *repository.BrandRepository
 	judges *repository.JudgeRepository
@@ -245,7 +248,7 @@ func (s *EditorService) shotIndex(ctx context.Context, projectID, branchID strin
 		}
 		idx.byID[r.Shot.ID] = r
 		idx.scene[r.Shot.ID] = place
-		idx.labels[r.Shot.ID] = fmt.Sprintf("Scene %d · Shot %d", place+1, r.Shot.OrderIndex+1)
+		idx.labels[r.Shot.ID] = shotref.Ref{Scene: domain.Scene{OrderIndex: place}, Shot: r.Shot}.Label()
 	}
 	return idx, nil
 }

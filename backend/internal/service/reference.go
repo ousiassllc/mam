@@ -9,13 +9,16 @@ import (
 	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/reftag"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/framesvc"
 )
 
 // ReferenceService runs the Reference Library of a Project (F-11, spec/spec.md §10.1): registering,
 // finding and removing reference images, and adding them to the Reference Pack of a Shot.
 type ReferenceService struct {
 	*core
+	Frames *framesvc.Service // the start and end frames of Shots (#1303)
 }
 
 // LibraryQuery narrows the Library listing. Kind is "" or a library kind.
@@ -78,9 +81,9 @@ func (s *ReferenceService) Upload(ctx context.Context, projectID string, in Uplo
 	if utf8.RuneCountInString(name) > domain.MaxReferenceNameRunes {
 		return LibraryView{}, invalid("name", "名前は %d 文字以内で入力してください", domain.MaxReferenceNameRunes)
 	}
-	tags, err := domain.ParseTags(in.Tags)
+	tags, err := reftag.Parse(in.Tags)
 	if err != nil {
-		return LibraryView{}, invalid("tags", "タグは各 %d 文字以内・%d 個までにしてください", domain.MaxReferenceTagRunes, domain.MaxReferenceTags)
+		return LibraryView{}, invalid("tags", "タグは各 %d 文字以内・%d 個までにしてください", reftag.MaxRunes, reftag.Max)
 	}
 	if in.File.Open == nil {
 		return LibraryView{}, invalid("file", "画像を選んでください")
@@ -144,4 +147,19 @@ func (s *ReferenceService) Pin(ctx context.Context, shotID, referenceID string) 
 		return Inspector{}, notFound(err)
 	}
 	return s.director.Inspector(ctx, shotID)
+}
+
+// SetFrame replaces or removes the start or end frame of the Shot (framesvc) and returns the frames of the Shot.
+func (s *ReferenceService) SetFrame(ctx context.Context, shotID string, c framesvc.Change) (framesvc.View, error) {
+	err := s.Frames.Set(ctx, shotID, c)
+	var bad *framesvc.InvalidError
+	switch {
+	case errors.As(err, &bad):
+		return framesvc.View{}, invalid(bad.Field, "%s", bad.Message)
+	case errors.Is(err, repository.ErrShotBusy):
+		return framesvc.View{}, ErrBusy
+	case err != nil:
+		return framesvc.View{}, notFound(err)
+	}
+	return s.Frames.Get(ctx, shotID)
 }

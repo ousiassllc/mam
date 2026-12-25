@@ -230,9 +230,9 @@ func CostSummaryPanel(projectID string, s domain.CostSummary) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var14 string
-					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs("Shot " + intText(sh.OrderIndex+1) + shotLabel(sh.Objective))
+					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(shotCostLabel(sc, sh))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/cost_summary_panel.templ`, Line: 62, Col: 131}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `backend/internal/web/organisms/cost_summary_panel.templ`, Line: 62, Col: 92}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 					if templ_7745c5c3_Err != nil {

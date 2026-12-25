@@ -10,12 +10,15 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"slices"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/ousiassllc/mam/backend/internal/textutil"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // ShotCut is the Selected Take of a Shot, as the Rough Cut needs it.
@@ -63,46 +66,13 @@ type ShotFacts struct {
 	TakeReady bool
 	// Dialogue is the line the Shot speaks ("speaker: text"; "" for a silent Shot).
 	Dialogue string
+	// Texts are the required texts the storyboard frame of the Shot shows.
+	Texts []textel.Required
 	// HasProduct is true when the product is in the Shot (its Canonical Shot Spec names one).
 	HasProduct bool
 	// EditingFixed is true when the Shot's Editing parameter is MANUAL or LOCK (spec/spec.md §6):
 	// the cut of its clip is the user's, so the Editor Agent does not trim, extend or caption it.
 	EditingFixed bool
-}
-
-// KeepFixedClips puts back the clips the user fixed (Editing MANUAL / LOCK) when a Rough Cut is
-// made again: a clip of a Shot in fixed replaces the fresh clip of that Shot with the one of the
-// previous timeline, in place. A Shot without a clip in the previous timeline keeps its fresh clip.
-// When the Shot's Selected Take changed since, the clip keeps the user's cut (In / Out, Caption,
-// Transition) but plays the Selected Take of the fresh clip, with the cut held within its length:
-// the Rough Cut of a Shot is the Take the Shot uses now, fixed Editing or not.
-func KeepFixedClips(fresh, previous domain.EditTimeline, fixed map[string]bool) domain.EditTimeline {
-	out := domain.EditTimeline{Clips: slices.Clone(fresh.Clips)}
-	for i, c := range out.Clips {
-		if !fixed[c.ShotID] {
-			continue
-		}
-		if j := slices.IndexFunc(previous.Clips, func(p domain.EditClip) bool { return p.ShotID == c.ShotID }); j >= 0 {
-			out.Clips[i] = onTake(previous.Clips[j], c)
-		}
-	}
-	return out
-}
-
-// onTake is the user's clip played on the Take of the fresh clip: the same clip when that is its
-// Take already, else the cut moved to the new Take and held within the Take's length.
-func onTake(mine, fresh domain.EditClip) domain.EditClip {
-	if mine.TakeID == fresh.TakeID {
-		return mine
-	}
-	mine.TakeID, mine.SourceSeconds = fresh.TakeID, fresh.SourceSeconds
-	if mine.SourceSeconds > 0 && mine.Out > mine.SourceSeconds {
-		mine.Out = mine.SourceSeconds
-		if mine.TooShort() {
-			mine.In = max(0, mine.Out-domain.MinClipSeconds)
-		}
-	}
-	return mine
 }
 
 // JudgeInput is what the Editor Judge looks at.
@@ -142,6 +112,8 @@ Production Template の評価軸（優先度順）が与えられます。上位
      "need_shot": {"kind": "insert または reaction", "after_clip": 5, "objective": "足りない Shot で見せること", "duration_seconds": 1.5}}
   ]
 }
+各クリップには素材尺（生成された映像の長さ）と延ばせる残りを書きます。素材尺を超える使用区間の指示（延長、素材に無い範囲の利用、同じ部分の繰り返し）はしないでください。
+素材の残りが足りずに尺や見せ方を直せない場合は、延長ではなく need_shot にしてください。
 問題が無ければ verdict は pass、findings は空配列にします。need_shot を含む finding が 1 つでもあれば verdict は need_shot、編集で直せる問題だけなら re_edit です。
 clip_index と after_clip は 1 始まりで、after_clip は新しい Shot を入れる直前のクリップです。clip_index が全体に関わる指摘は 0 にします。`
 
@@ -218,18 +190,8 @@ func ruleFindings(in JudgeInput) []domain.EditorFinding {
 			out = append(out, domain.EditorFinding{ClipIndex: i + 1, Issue: fmt.Sprintf("%s の Take のファイルが見つかりません（アーカイブ済みの可能性があります）", label), Action: "Take を選び直して Rough Cut を作り直す"})
 		}
 	}
-	if want, ok := briefSeconds(in); ok {
-		got := in.Timeline.Duration()
-		if math.Abs(got-want) > want*DurationTolerance {
-			verb := "短く"
-			if got < want {
-				verb = "長く"
-			}
-			out = append(out, domain.EditorFinding{
-				Issue:  fmt.Sprintf("尺が %.1f 秒で、Brief の %.1f 秒から %.0f%% 以上外れています", got, want, DurationTolerance*100),
-				Action: fmt.Sprintf("クリップの長さを調整して全体を %.1f 秒に近づける（%.1f 秒分%sする）", want, math.Abs(want-got), verb),
-			})
-		}
+	if f, ok := durationFinding(in); ok {
+		out = append(out, f)
 	}
 	return out
 }
@@ -250,6 +212,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
+		sb.WriteString(sourceText(c))
 		if c.Kind == domain.ClipInsert || c.Kind == domain.ClipReaction {
 			fmt.Fprintf(&sb, " / 種類: %s", c.Kind)
 		}
@@ -261,6 +224,9 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 		}
 		if c.Caption != "" {
 			fmt.Fprintf(&sb, " / 字幕: %s", c.Caption)
+		}
+		for _, e := range c.Texts {
+			fmt.Fprintf(&sb, " / テキスト(%s, %s): %s", e.Role, e.Position, strings.ReplaceAll(e.Text, "\n", " "))
 		}
 		sb.WriteString("\n")
 	}
@@ -298,4 +264,23 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 		return nil, fmt.Errorf("%w: need_shot without a usable Shot to make", llm.ErrInvalidOutput)
 	}
 	return out, nil
+}
+
+// spoken is the text a clip's Shot says ("" for a silent one): the dialogue of its storyboard frame
+// without the name of the speaker.
+func spoken(f ShotFacts) string {
+	line, ok := domain.ParseVoiceLine(f.Dialogue)
+	if !ok {
+		return ""
+	}
+	return line.Text
+}
+
+// captionOf is the on-screen text for a spoken line: the line itself, shortened to fit.
+func captionOf(text string) string {
+	text = textel.CleanCaption(text)
+	if utf8.RuneCountInString(text) <= textel.MaxCaptionRunes {
+		return text
+	}
+	return textutil.TruncateRunes(text, textel.MaxCaptionRunes-1) + "…"
 }

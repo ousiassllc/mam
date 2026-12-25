@@ -46,7 +46,7 @@ func (s *DirectorService) refuseBrand(ctx context.Context, projectID, message st
 }
 
 func (s *DirectorService) regenerate(ctx context.Context, ref *repository.ShotRef, locks domain.ParameterLocks, op commandinterpreter.Operation) (string, bool, error) {
-	label := fmt.Sprintf("Scene %d / Shot %d", ref.Scene.OrderIndex+1, ref.Shot.OrderIndex+1)
+	label := ref.Label()
 	if hit := lockedParameters(locks, op); len(hit) > 0 {
 		names := make([]string, len(hit))
 		for i, p := range hit {

@@ -28,7 +28,7 @@ const timeline: EditTimelineBody = {
   save_url: '/edit-timelines/e1',
   preview_url: '/edit-timelines/e1/preview',
   transitions: ['cut', 'fade', 'fade_black', 'dissolve'],
-  limits: { min_clip_seconds: 0.5, max_transition_seconds: 2, max_caption_runes: 10 },
+  limits: { min_clip_seconds: 0.5, max_transition_seconds: 2, max_caption_runes: 10, max_texts: 8, max_text_runes: 60 },
   readonly: false,
 };
 

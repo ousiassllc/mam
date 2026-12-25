@@ -11,6 +11,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/router/settingsroutes"
 	"github.com/ousiassllc/mam/backend/internal/router/shotaudioroutes"
+	"github.com/ousiassllc/mam/backend/internal/router/shotpackroutes"
 	"github.com/ousiassllc/mam/backend/internal/router/staticfs"
 	"github.com/ousiassllc/mam/backend/internal/router/variantroutes"
 	"github.com/ousiassllc/mam/backend/internal/router/voiceroutes"
@@ -53,6 +54,7 @@ func New(services *service.Services, opts Options) *gin.Engine {
 	settingsroutes.Register(engine, services, opts.Settings, logger)
 	voiceroutes.Register(engine, services)
 	shotaudioroutes.Register(engine, services)
+	shotpackroutes.Register(engine, services)
 	variantroutes.Register(engine, services)
 	return engine
 }

@@ -23,9 +23,20 @@ const (
 	// LabelTheme, so the accessible name (LabelTheme) contains the visible text.
 	TextTheme = "ライト / ダーク"
 
-	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none"
+	itemClass   = "flex min-h-10 items-center gap-3 rounded-md border-l-2 px-3 py-1 text-sm transition-colors hover:text-ink focus-visible:focus-ring motion-reduce:transition-none" + railItemClass
 	idleClass   = " border-transparent text-ink hover:bg-row-hover"
 	activeClass = " border-accent bg-accent-soft text-ink"
+	// railItemClass centres the icon of an entry on the rail (folded, or a narrow window) without the side padding of the open menu:
+	// the width a native scrollbar takes then never cuts the icon (#1315).
+	railItemClass = " max-md:justify-center max-md:px-0 group-data-[folded=true]:justify-center group-data-[folded=true]:px-0"
+	// railScrollClass is for the box of the menu that scrolls: on the rail it reaches into the right padding of the menu and always
+	// keeps room for the scrollbar there, so the bar does not lie on the icons and they do not move when it appears.
+	// Its thumb shows only while the box is scrolled (data-scroll-reveal; static/src/css/scrollbar.css).
+	railScrollClass = " max-md:-mr-2 max-md:[scrollbar-gutter:stable] group-data-[folded=true]:-mr-2 group-data-[folded=true]:[scrollbar-gutter:stable]"
+	// On the rail the second level does not scroll by itself (a second bar inside the first would leave no room for the icons):
+	// its frame takes the height of its content and the whole menu scrolls. h-auto! wins over the height scroll-fade.ts sets.
+	railFrameClass = " max-md:flex-none group-data-[folded=true]:flex-none"
+	railFlatClass  = " max-md:h-auto! max-md:overflow-visible group-data-[folded=true]:h-auto! group-data-[folded=true]:overflow-visible"
 	// labelClass hides the text of an entry visually, not from assistive technology, when the menu is folded and on a narrow
 	// window (icons only there; the fold button is hidden too).
 	labelClass = "truncate max-md:sr-only group-data-[folded=true]:sr-only"
@@ -66,7 +77,7 @@ templ menu(s State, folded bool) {
 		data-label-open={ LabelOpen }
 		class="group sticky flex w-14 shrink-0 flex-col gap-4 bg-panel-nav glass-nav px-2 py-4 md:data-[folded=false]:w-56"
 	>
-		<div class="flex items-center justify-between gap-2 px-1 group-data-[folded=true]:justify-center max-md:justify-center">
+		<div class="flex items-center justify-between gap-2 px-1 group-data-[folded=true]:justify-center group-data-[folded=true]:gap-0 group-data-[folded=true]:px-0 max-md:justify-center">
 			@brand()
 			<button
 				type="button"
@@ -87,13 +98,13 @@ templ menu(s State, folded bool) {
 				</span>
 			</button>
 		</div>
-		<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden">
+		<div class={ "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden" + railScrollClass } data-testid="sidenav-scroll" data-scroll-reveal>
 			@list(Screens(), s.mark, "sidenav-screens", "")
 			if s.ModelManager != nil {
-				<div class="flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3">
+				<div class={ "flex min-h-32 flex-1 flex-col gap-1 border-t border-border pt-3" + railFrameClass }>
 					<p id="sidenav-mm" class="shrink-0 truncate px-3 text-xs text-mute max-md:sr-only group-data-[folded=true]:sr-only">モデルマネージャー</p>
 					<div class="min-h-0 flex-1">
-						<div class="h-full overflow-y-auto overflow-x-hidden" data-testid="sidenav-mm-scroll" data-scroll-fade data-scroll-peek>
+						<div class={ "h-full overflow-y-auto overflow-x-hidden" + railFlatClass } data-testid="sidenav-mm-scroll" data-scroll-fade data-scroll-peek>
 							@mmList(*s.ModelManager)
 						</div>
 					</div>

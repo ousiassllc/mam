@@ -28,6 +28,8 @@
 | `set_project_lock` | Story / Music を AUTO / MANUAL / LOCK に | `project_id`, `parameter`（`story` / `music`）, `mode` | `locks` | いいえ |
 | `set_shot_lock` | Shot のパラメータ 1 つを AUTO / MANUAL / LOCK に。`video_model` は `value`（モデル名。LOCK で省略は最新 Take のモデル） | `shot_id`, `parameter`（`dialogue` / `character_identity` / `acting` / `camera` / `lighting` / `product_geometry` / `prompt` / `video_model` / `take_selection` / `editing`）, `mode`, `value` | `locks`（全 10 パラメータ） | いいえ |
 | `update_shot_spec` | 手で編集した Canonical Shot Spec を保存（英語。`duration` は Shot に合わせて上書き。LOCK 中の変更は `locked`、生成中は `conflict`、不正は `validation`） | `shot_id`, `shot_spec`（オブジェクト） | `shot`, `spec`, `versions[]` | いいえ |
+| `generate_shot_frame` | Shot の開始フレーム（`frame=start`）か終了フレーム（`frame=end`）だけを作る・作り直す（Issue #1303）。長い操作で、種別は `build_reference_pack` と同じ。開始フレーム（Keyframe）の無い Shot は `validation`、生成中は `conflict`。画面の `POST /shots/:id/frames/:frame` と同じ | `shot_id`, `frame` | `job_id`, `state`, `shot_id`, `shot_state` | いいえ |
+| `set_shot_frame` | 開始・終了フレームを既にある画像に差し替える、または終了フレームを外す（`source=library` と `reference_id` / `next_shot`（次の Shot の開始フレーム。`frame=end` のみ）/ `none`（`frame=end` のみ））。生成中は `conflict`、組み合わせが不正なら `validation`。画面の `PUT`・`DELETE /shots/:id/frames/:frame` と同じ | `shot_id`, `frame`, `source`, `reference_id?` | `shot_id`, `references[]` | いいえ |
 | `get_shot_audio` | Shot に結び付けた音声（Wan 2.2 S2V など、音声から動画を作るモデルの入力。Issue #1153）と、結び付けられる Project の音声アセット。`GET /api/v1/shots/:id/audio` と同じ | `shot_id` | `shot_id`, `project_id`, `audio`（結び付けた音声。無ければ `null`。`asset_id`, `mime_type`, `size_bytes`, `seconds`（長さ。読めなければ省略）, `usable`（いま生成に使えるか）, `problem`（`usable` が false の理由: アセットが無い・音声でない・読めない・`gentest.max_audio_seconds` を超える））, `choices[]`（Project の音声アセット。新しい順。`asset_id`, `mime_type`, `size_bytes`, `created_at`）, `locked`（Prompt が LOCK）, `busy`（生成中・修復中） | はい |
 | `set_shot_audio` | Shot に Project の音声アセットを結び付ける。`asset_id` を空か省略にすると外す。次の生成から、音声を受け取るモデルが Keyframe（か参照画像）とこの音声から動画を作り、長さは音声の長さになる（[model-adapters.md](../architecture/model-adapters.md) §3.1）。生成中・修正中は `conflict`、Prompt が LOCK なら `locked`、音声でないアセットは `validation`、他の Project のアセットや存在しない Shot は `not_found`。変更は手による Shot Spec の編集として分析に記録する。`PUT /api/v1/shots/:id/audio`・Shot 画面・チャットの `set_shot_audio` と同じ処理（`shotaudiosvc.Service`）。音声ファイルは Project のアセット（チャットの添付・`create_upload_ticket`）として入る | `shot_id`, `asset_id` | `get_shot_audio` と同じ | いいえ |
 | `send_director_command` | 自然言語の指示を Shot に実行（Command Interpreter。モデルを呼ぶ）。再生成が始まったら `job_id` | `shot_id`, `content` | `started`, `job_id`, `job_state`, `inspector`（Inspector と同じ） | いいえ |
@@ -71,6 +73,10 @@
 | `get_take_video_url` | プレビュー動画の URL（種別 `take_video`。4K は 1080p プロキシ。アーカイブ済みは `not_found`） | `take_id` | `take_id`, `url`, `expires_at`, `file_name` | はい |
 | `get_take_thumbnail_url` | 先頭フレームの JPEG の URL（種別 `take_thumbnail`。ffmpeg が無いと `unavailable`） | `take_id` | 同上 | はい |
 | `get_take_trace` | Generation Traceability（元の Shot Spec・Prompt・World State 版・モデルとパラメータ・Routing・Reference・出力・Judge・Repair）。音声つきの Shot の Take は、作った音声の `audio_asset_id` も返す | `take_id` | `project_id`, `take`, `model_parameters`, `routing`, `model_use`（使ったモデルの経路 `route_kind`・選んだ理由・費用の扱い。旧 Take は `null`）, `prompt_version`, `world_state_version`, `audio_asset_id`（音声つきの Take だけ。Issue #1153）, `references[]`, `output`, `judgements[]`, `repairs[]`, `produced_by` | はい |
+| `get_draft_generation` | ドラフト生成の設定と 5 秒 1 本の見積り（`spec.md` §11.9。`GET /projects/:id/draft-generation`） | `project_id` | `project_id`, `enabled`, `estimate`（`model`, `draft`, `full`: `available`・`resolution`・`cost`・`time`） | はい |
+| `set_draft_generation` | ドラフト生成を切り替える（既定はオフ） | `project_id`, `enabled` | `get_draft_generation` と同じ | いいえ（冪等） |
+| `list_take_promotions` | Shot の Take の段階（`draft` / `final`）・仕上げ元と、ドラフトごとの仕上げ方の可否・費用・時間の見積り（`GET /shots/:id/promotion`） | `shot_id` | `shot_id`, `enabled`, `has_drafts`, `takes[]` | はい |
+| `promote_take` | 選んだドラフト Take だけを仕上げる（`take_id` を省くと採用中のドラフト、無ければ Judge の最良のドラフト） | `shot_id`, `take_id`, `method`（`regenerate` / `upscale`）, `interpolate` | `job_id`（`get_job`。種別は `generate_shot` と同じ） | いいえ |
 
 `get_take_video_url` / `get_take_thumbnail_url` の URL は 15 分有効の GET（Range 可）で、動画は画面のプレイヤーと同じファイル（`TakeService.Video`）。
 
@@ -99,6 +105,11 @@
 | `POST /shots/:id/generate/candidates` | `generate_shot_candidates` |
 | `POST /shots/:id/reference-pack` | `build_reference_pack` |
 | `POST /shots/:id/generate/cancel` | `cancel_shot_generation` |
+| `GET /shots/:id/frames` | `get_shot_inspector`（画面の領域。`reference_pack[]` の `keyframe` / `end_frame`。読み取り） |
+| `GET /projects/:id/assets/:assetId/frames` | `get_shot_inspector`（チャットのカードの画面の領域。読み取り） |
+| `POST /shots/:id/frames/:frame` | `generate_shot_frame` |
+| `PUT /shots/:id/frames/:frame` | `set_shot_frame` |
+| `DELETE /shots/:id/frames/:frame` | `set_shot_frame`（`source=none`） |
 | `POST /shots/:id/continue` | `propose_continue` |
 | `POST /shots/:id/continue/confirm` | `confirm_continue` |
 | `POST /takes/:id/judge` | `judge_take` |
@@ -113,6 +124,10 @@
 | `GET /takes/:id/video` | `get_take_video_url` |
 | `GET /takes/:id/thumbnail` | `get_take_thumbnail_url` |
 | `GET /takes/:id/trace` | `get_take_trace` |
+| `GET /projects/:id/draft-generation` | `get_draft_generation` |
+| `PUT /projects/:id/draft-generation` | `set_draft_generation` |
+| `GET /shots/:id/promotion` | `list_take_promotions` |
+| `POST /shots/:id/promotion` | `promote_take` |
 | `GET /ws/shots/:id` | none: WebSocket の進捗の push。`get_job` が同じ状態（キュー・生成中・Judge 中・Repair 中・完了・失敗）を返す |
 
 他の担当: Shot へのピン留め（`POST /shots/:id/references`）・バージョンの復元（`POST /shots/:id/versions/:n/restore`）・Branch（`POST /shots/:id/branch`）は worldref、Take のアーカイブ（`POST /projects/:id/takes/:takeId/archive`）は policy、追加撮影（`POST /edit-timelines/:id/request-additional-shot`）は editorrev。
@@ -128,3 +143,5 @@
 | 1.4 | 2026-11-16 | `get_shot_audio`・`set_shot_audio` を足した（Shot に Project の音声アセットを結び付ける・外す・読む。音声つきの Shot は音声を入力に取るモデル〔Wan 2.2 S2V など〕へ回り、動画の長さは音声の長さになる） | Issue #1153 |
 | 1.5 | 2026-12-24 | `cancel_shot_generation` を足した。GPU の順番待ちの間の `get_job`（`state: queued`・`waiting_for_gpu`）と、取り消したジョブの `state: cancelled` を書いた | Issue #1299 |
 | 1.6 | 2026-12-25 | `cancel_shot_generation` が Repair（`repair_take`・自動 Repair）も取り消すようにした。ジョブの順番待ちの `get_job`（`state: queued` と順番待ちの `message`）を揃えた | Issue #1299 |
+| 1.7 | 2026-12-25 | `get_draft_generation`・`set_draft_generation`・`list_take_promotions`・`promote_take` を足した | Issue #1305 |
+| 1.8 | 2026-12-25 | `generate_shot_frame`・`set_shot_frame` を足し、`get_take_trace` の出力に `last_frame` を足した | Issue #1303: 開始・終了フレームを Shot の生成前に確認・作り直し・差し替えできるようにする |

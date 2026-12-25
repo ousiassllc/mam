@@ -43,6 +43,7 @@ JOIN scene sc ON sc.id = sh.scene_id`
 type takeParameters struct {
 	Resolution      string  `json:"resolution"`
 	DurationSeconds float64 `json:"duration_seconds"`
+	Stage           string  `json:"stage"`
 }
 
 func scanTakeDetail(row rowScanner) (TakeDetail, error) {
@@ -67,7 +68,7 @@ func scanTakeDetail(row rowScanner) (TakeDetail, error) {
 	}
 	var p takeParameters
 	_ = json.Unmarshal([]byte(params), &p) // parameters of another shape only lose the resolution and the length
-	t.Resolution, t.DurationSeconds = p.Resolution, p.DurationSeconds
+	t.Resolution, t.DurationSeconds, t.Stage = p.Resolution, p.DurationSeconds, p.Stage
 	var err error
 	if t.CreatedAt, err = ParseTime(create); err != nil {
 		return TakeDetail{}, err

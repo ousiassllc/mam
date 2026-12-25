@@ -8,6 +8,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing"
+	"github.com/ousiassllc/mam/backend/internal/agent/decision"
 	"github.com/ousiassllc/mam/backend/internal/agent/jobqueue"
 	"github.com/ousiassllc/mam/backend/internal/agent/judge"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
@@ -21,13 +22,16 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/chatops"
 	"github.com/ousiassllc/mam/backend/internal/service/gentest"
 	"github.com/ousiassllc/mam/backend/internal/service/healthsvc"
+	"github.com/ousiassllc/mam/backend/internal/service/judgefeatures"
 	"github.com/ousiassllc/mam/backend/internal/service/llmlocal"
 	"github.com/ousiassllc/mam/backend/internal/service/localmodels"
 	"github.com/ousiassllc/mam/backend/internal/service/localruntime"
 	"github.com/ousiassllc/mam/backend/internal/service/modelmanager"
 	"github.com/ousiassllc/mam/backend/internal/service/modelnodes"
 	"github.com/ousiassllc/mam/backend/internal/service/ollamapull"
+	"github.com/ousiassllc/mam/backend/internal/service/promotion"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
+	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 	"github.com/ousiassllc/mam/backend/internal/service/variantsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 	"github.com/ousiassllc/mam/backend/internal/service/voicetrain"
@@ -60,6 +64,8 @@ type Deps struct {
 	Judge judge.Config
 	// Jev is the TypeSafe Jev client of the Repair Agent's shadow run. Nil: no shadow run.
 	Jev repair.Shadow
+	// Decisions are the decision models of the roles (decision.json). Nil: no role is assigned.
+	Decisions *decision.Client
 	// Audio are the vendors of the Audio Director: ElevenLabs (TTS, cloned voices, Music, Sound Effects) and Sync Labs (Lip Sync). It needs Audio.Speech and Media; a missing Music / Sounds / LipSync leaves that layer out.
 	Audio         audiodirector.Providers
 	AudioSettings *audiosettings.Service // the saved audio providers (the settings screen and MCP write them)
@@ -76,6 +82,9 @@ type Services struct {
 	World         *WorldService
 	Director      *DirectorService
 	Policy        *PolicyService
+	Supplied      *suppliedphotos.Service // how supplied photos are treated (spec/spec.md §10.2)
+	Features      *judgefeatures.Service  // the optional abilities of the Judge and the Repair Agent per Project (spec/spec.md §12.6)
+	Drafts        *promotion.Service      // draft generation and promotion (#1305)
 	Judge         *JudgeService
 	Repair        *RepairService
 	Continue      *ContinueService
@@ -110,8 +119,13 @@ type Services struct {
 // ChatOps are the chat operations of the global settings (#1140): service/chatwire fills them at start, a test of the chat adds its own.
 func (s *Services) ChatOps() *chatops.Runtime { return s.Director.chatOps }
 
-// Close waits for the follow-ups of job changes, stops the workers and kills the preview conversions. Call it on shutdown, after the job queue stopped.
-func (s *Services) Close() { s.Takes.followUps.Close(); s.Takes.previews.Close(); s.Editor.Close() }
+// Close waits for the follow-ups of job changes (first: they wake the workers), stops the workers and kills the preview conversions. Call it on shutdown, after the job queue stopped.
+func (s *Services) Close() {
+	s.Takes.followUps.Close()
+	s.Takes.previews.Close()
+	s.Editor.Close()
+	s.Takes.replans.Close()
+}
 
 // Recover puts Shots left GENERATING, REPAIRING or JUDGING by an abnormal termination back to PLANNING. It MUST run
 // after New and before the job queue starts, twice: before the queue resolves its running jobs (their generate jobs are
@@ -132,6 +146,7 @@ func New(deps Deps) *Services {
 	w.wireDirector()
 	w.wireContinuity()
 	w.wireEditor()
+	w.wireReplanning()
 	w.watchJobs()
 	return w.services()
 }

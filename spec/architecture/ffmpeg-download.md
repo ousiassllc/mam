@@ -112,6 +112,7 @@ macOS の 2 つの実行ファイルの SHA-256 の全文: ffmpeg `2e11c6f90993c
 - **macOS（Apple Silicon）**: 同様に、約 54 MiB を取得して、再起動せずに Judge・プレビュー・Export が動くこと。`~/Library/Application Support/mam/ffmpeg/bin/ffmpeg` が **Gatekeeper に止められず**、`codesign -dv --verbose=4` で Developer ID の署名が出ること。Finder から起動した MAM.app で動くこと。`brew install ffmpeg` した ffmpeg があれば、そちらが使われること。
 - **Windows の入れ替え**: ダウンロードのあとの `bin.new` → `bin` の改名が、ウイルス対策ソフトに止められても、§4 6 のやり直し（最大 5 回）で入れ替わること。上限を超えて失敗したときに、画面のエラーが分かる文言であり、前の `bin` が使えること。
 - **9.0.2 の ffmpeg での Nefos Video の動作**（Nefos Video の CI は Ubuntu（apt）と macOS（Homebrew）の ffmpeg で動く）。同じ 9.0.2 の Linux 版ではテストが通ることを確かめたが、Windows・macOS のビルドでの Export（H.264・HEVC・VP9）・字幕（drawtext の既定フォント）は実機で確かめる。
+- **Windows の字幕・テキスト要素の描画**（#1311）: Fontconfig の設定ファイルが無い PC で、字幕「PR」と日本語の字幕、テキスト要素を入れた Rough Cut を作り、プレビューと書き出しが成功して文字が豆腐にならずに出ること（`drawtext` には `%WINDIR%\Fonts` の `meiryo.ttc` → `YuGothM.ttc` → `msgothic.ttc` の順で最初に見つかったものを `fontfile` に渡す。`media/overlay`）。
 
 ## 改訂履歴
 
@@ -124,3 +125,4 @@ macOS の 2 つの実行ファイルの SHA-256 の全文: ffmpeg `2e11c6f90993c
 | 1.4 | 2026-11-06 | §7: 画面とルートを、設定画面からモデルマネージャーの `companion` へ移すと決めた（`/model-manager/companion/ffmpeg/download` ほか。取得・検証・置き場所・探す順は変えない。状態は仕様のみ） | Issue #1106 |
 | 1.5 | 2026-11-07 | §7 の画面とルートの移し替え（#1106）を実装した（`/model-manager/companion/ffmpeg/download` ほか）。取得・検証・置き場所・探す順は変えていない。状態は「実装済み」 | Issue #1106 |
 | 1.6 | 2026-11-19 | 本文の製品名の表示を「MAM」から「Nefos Video」に改めた（過去の改訂履歴の文は当時のまま） | #1170: 製品名を MAM から Nefos Video に変更（表示名のみ。識別子・パス・実行ファイル名は変更しない） |
+| 1.6 | 2026-12-25 | §9 に Windows の字幕・テキスト要素の描画の確認を足した | #1311 |

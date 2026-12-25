@@ -1,0 +1,31 @@
+// Package suppliedphotos is the "支給写真の扱い" section of the settings screen.
+package suppliedphotos
+
+import (
+	"github.com/ousiassllc/mam/backend/internal/domain/supplied"
+	"github.com/ousiassllc/mam/backend/internal/web/molecules/pick"
+	"github.com/ousiassllc/mam/backend/internal/web/paths"
+)
+
+// Form says what a Reference Pack does with the supplied photo of the product (spec/spec.md §10.2). A change is
+// saved at once.
+templ Form(projectID string, mode supplied.Mode) {
+	<form
+		id="supplied-photos-form"
+		class="flex flex-col gap-3"
+		hx-put={ paths.Project(projectID, "supplied-photos") }
+		hx-trigger="change"
+		hx-target="this"
+		hx-swap="outerHTML"
+	>
+		<fieldset class="flex flex-col gap-3">
+			<legend class="sr-only">支給写真の扱い</legend>
+			for _, m := range supplied.Modes() {
+				@pick.Card(templ.Attributes{"type": "radio", "name": "supplied_photo_mode", "value": string(m), "checked": m == mode}, "flex flex-col gap-1 rounded-lg bg-panel p-3") {
+					<span class="text-sm">{ m.Label() }</span>
+					<span class="text-sm text-mute-on-soft">{ m.Description() }</span>
+				}
+			}
+		</fieldset>
+	</form>
+}

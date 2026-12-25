@@ -42,3 +42,4 @@
 | 1.33 | 2026-12-24 | §4.2 の表に `edit`（FLUX.3）の `flux3-image-klein-edit`（`edit-flux3-klein`）を足した。プロンプトの `<imageN>` は `<ref_image_N-1>` に直す | Issue #1296 |
 | 1.34 | 2026-12-24 | §4.12・§4.13 を新設: この PC の GPU 単位の直列化（`max_concurrency` より優先）と順番待ちの表示、ComfyUI の応答不能の検知（`unresponsive_seconds`）・同梱エンジンの自動再起動・Shot の生成の取り消し。`GET /queue` が読めないときも停滞は打ち切る | Issue #1299 |
 | 1.35 | 2026-12-24 | §4 の取り消しを、ComfyUI のキューから消えるまで確かめる形にし、経過と進みの表示を追加 | Issue #1301 |
+| 1.36 | 2026-12-24 | §4.14 を新設した: ローカルの MiniMax H3（16GB 向け。カタログ `minimax-h3-16gb`・`minimax-h3-ref2va-16gb` と T2V / I2V / FL2VA / Ref2VA のテンプレート。実機は未検証） | Issue #1307 |

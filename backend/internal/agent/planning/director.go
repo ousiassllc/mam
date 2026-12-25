@@ -25,6 +25,8 @@ type PlanInput struct {
 	Script   domain.Script
 	// Notes are the production notes the Director may use as context (spec/spec.md §9.4).
 	Notes []domain.NoteView
+	// MaxClipSeconds is the longest clip the video model can make (0: no limit or unknown).
+	MaxClipSeconds float64
 }
 
 const directorSystem = systemPrefix + `あなたは Director Agent です。脚本を Scene と Shot に分解します。
@@ -56,7 +58,7 @@ const minShotSeconds = 0.5
 // rescaled to it, since a model cannot be trusted to add up.
 func (d *Director) Plan(ctx context.Context, in PlanInput) (domain.ScenePlan, error) {
 	user := "## Creative Brief\n" + briefText(in.Brief, in.Template) +
-		"\n## コンセプトと構成\n" + mustJSON(in.Concept) + "\n\n## 脚本\n" + mustJSON(in.Script) + "\n" + notesText(in.Notes)
+		"\n## コンセプトと構成\n" + mustJSON(in.Concept) + "\n\n## 脚本\n" + mustJSON(in.Script) + "\n" + notesText(in.Notes) + clipLimitText(in.MaxClipSeconds)
 	plan, err := llm.CompleteJSON[domain.ScenePlan](ctx, d.llm, llm.AgentDirector, llm.Request{System: directorSystem, User: user})
 	if err != nil {
 		return domain.ScenePlan{}, fmt.Errorf("director: %w", err)
@@ -87,6 +89,7 @@ func (d *Director) Plan(ctx context.Context, in PlanInput) (domain.ScenePlan, er
 	if target, ok := ParseSeconds(in.Brief.Duration); ok {
 		fitDuration(&plan, target)
 	}
+	splitLongShots(&plan, in.MaxClipSeconds)
 	capShotSeconds(&plan)
 	return plan, nil
 }

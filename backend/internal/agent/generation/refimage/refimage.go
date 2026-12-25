@@ -71,8 +71,12 @@ func (r *Reader) Input(ctx context.Context, ref domain.Reference) (in modeladapt
 
 // KeyframeRead reports whether a Keyframe of refs can be read, that is whether the clip gets a first frame.
 func (r *Reader) KeyframeRead(ctx context.Context, refs []domain.Reference) (bool, error) {
+	return r.kindRead(ctx, refs, domain.RefKeyframe)
+}
+
+func (r *Reader) kindRead(ctx context.Context, refs []domain.Reference, kind domain.ReferenceKind) (bool, error) {
 	for _, ref := range refs {
-		if ref.Kind != domain.RefKeyframe {
+		if ref.Kind != kind {
 			continue
 		}
 		if _, ok, err := r.Input(ctx, ref); ok || err != nil {
@@ -82,18 +86,28 @@ func (r *Reader) KeyframeRead(ctx context.Context, refs []domain.Reference) (boo
 	return false, nil
 }
 
-// Attached is refs less its Keyframe when none can be read (the clip then has no first frame): the strategy plans the clip (length,
-// cost, routing) from these.
+// Attached is refs less the frames the clip does not get: a Keyframe that cannot be read, and an end frame that cannot be read or has no first frame to go with (a clip ends on a
+// frame only when it starts from one). The strategy plans the clip (length, cost, routing) from these.
 func (r *Reader) Attached(ctx context.Context, refs []domain.Reference) ([]domain.Reference, error) {
-	isKeyframe := func(ref domain.Reference) bool { return ref.Kind == domain.RefKeyframe }
-	if !slices.ContainsFunc(refs, isKeyframe) {
+	isFrame := func(ref domain.Reference) bool {
+		return ref.Kind == domain.RefKeyframe || ref.Kind == domain.RefEndFrame
+	}
+	if !slices.ContainsFunc(refs, isFrame) {
 		return refs, nil
 	}
-	read, err := r.KeyframeRead(ctx, refs)
-	if err != nil || read {
+	first, err := r.KeyframeRead(ctx, refs)
+	if err != nil {
 		return refs, err
 	}
-	return slices.DeleteFunc(slices.Clone(refs), isKeyframe), nil
+	last := false
+	if first {
+		if last, err = r.kindRead(ctx, refs, domain.RefEndFrame); err != nil {
+			return refs, err
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(refs), func(ref domain.Reference) bool {
+		return ref.Kind == domain.RefKeyframe && !first || ref.Kind == domain.RefEndFrame && !last
+	}), nil
 }
 
 // Inputs reads up to limit of the images of the assets as model inputs, in order. A missing or unreadable file is skipped.

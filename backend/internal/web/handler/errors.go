@@ -103,6 +103,9 @@ func toast(c *gin.Context, err error) {
 	render(c, status, atoms.ErrorAlertOOB(message))
 }
 
+// Toast is toast for the handler packages outside this one (handler is at its size limit).
+var Toast = toast
+
 // RouteErrors makes a URL without a route (NoRoute) or a method the route does not serve (NoMethod)
 // answer like an unknown target of a page route: the full page, or the toast of an HTMX request.
 // Under /api/v1 it is a Huma-style problem. The message names the URL so the toast says which one failed.

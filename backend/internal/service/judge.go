@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/judge"
+	"github.com/ousiassllc/mam/backend/internal/agent/takeaction"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/media/gate"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -20,7 +21,7 @@ type JudgeService struct {
 }
 
 // Judge queues a Judge run on the Take and returns its Shot in the JUDGING state (202). Every run
-// adds a result; the earlier ones are kept. domain.CheckJudge refuses (409) a Take without a video,
+// adds a result; the earlier ones are kept. takeaction.CheckJudge refuses (409) a Take without a video,
 // one that is being judged and a Shot that is being generated or repaired.
 func (s *JudgeService) Judge(ctx context.Context, takeID string) (ShotFragment, error) {
 	if s.runner == nil || !gate.Open(s.frames) {
@@ -39,12 +40,12 @@ func (s *JudgeService) Judge(ctx context.Context, takeID string) (ShotFragment, 
 		return ShotFragment{}, notFound(err)
 	}
 	// The decision the Shot card draws its Judge button by.
-	switch domain.CheckJudge(ref.Take, pending, shot.Shot.State) {
-	case domain.JudgeNoVideo:
+	switch takeaction.CheckJudge(ref.Take, pending, shot.Shot.State) {
+	case takeaction.JudgeNoVideo:
 		return ShotFragment{}, ErrNoVideo
-	case domain.JudgePending:
+	case takeaction.JudgePending:
 		return ShotFragment{}, ErrJudgeBusy
-	case domain.JudgeBusy:
+	case takeaction.JudgeBusy:
 		return ShotFragment{}, ErrBusy
 	}
 	job, err := s.runner.Start(ctx, takeID)

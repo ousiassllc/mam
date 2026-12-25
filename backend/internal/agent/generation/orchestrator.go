@@ -11,11 +11,17 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/artdirector"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/assetfile"
 	"github.com/ousiassllc/mam/backend/internal/agent/generation/failburst"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/progresscard"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/promote"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refclassify"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refgate"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/refslot"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/promptplanner"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/frames"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -47,6 +53,7 @@ const (
 	ActionGenerate      Action = "generate"       // Prompt Autopilot → Model Adapter → Takes
 	ActionCandidates    Action = "candidates"     // Prompt Candidate Generation → Takes → Judge → Best Take
 	ActionReferencePack Action = "reference_pack" // Art Director → image models → Reference Pack
+	ActionPromote       Action = "promote"        // a draft Take → full resolution or upscale
 )
 
 // Progress is one notification about a Shot.
@@ -79,7 +86,10 @@ type Deps struct {
 	// Max retries per Shot together with its own Takes (domain.RetriesDone, domain.CandidateRetries).
 	Repairs *repository.RepairRepository
 	// Brands gives the Safety / Brand Constraints the Prompt Planner follows (F-23). Optional.
-	Brands *repository.BrandRepository
+	Brands   *repository.BrandRepository
+	Supplied refslot.Store // how supplied photos are treated (spec/spec.md §10.2)
+	// Decisions are the decision models: the quality gate and the classification of supplied images. Nil: neither.
+	Decisions refgate.Decider
 	// World holds the World State the State Extractor updates after each Shot.
 	World *repository.WorldRepository
 	// Notes are the production notes of the Project; the Prompt Planner is given the relevant ones.
@@ -92,8 +102,12 @@ type Deps struct {
 	Adapter   *modeladapter.Adapter
 	AssetsDir string       // the root of stored files (config.AssetsDir)
 	Media     *media.Tools // reads the frame rate of every Take for its card; nil: the cards have none
+	// Memory gives the past repairs of a Project that has the repair memory on ("" otherwise). Optional.
+	Memory func(ctx context.Context, projectID string) string
 	// Judge, when set, judges every Take as soon as it is made (AI Video Judge, F-13).
 	Judge Judger
+	// Select makes a promoted Take the Selected Take of its Shot. Optional.
+	Select func(ctx context.Context, takeID string) error
 	// FreeBytes reports the free disk space at a path; it defaults to fsutil.FreeBytes.
 	FreeBytes func(path string) (uint64, error)
 	// Notify receives every progress notification. It MUST NOT block.
@@ -107,6 +121,7 @@ type Orchestrator struct {
 	projects  *repository.ProjectRepository
 	policies  *repository.PolicyRepository
 	assets    *repository.AssetRepository
+	supplied  refslot.Store
 	repairs   *repository.RepairRepository
 	brands    *repository.BrandRepository
 	chat      Chat
@@ -119,19 +134,25 @@ type Orchestrator struct {
 	extractor *stateextractor.Extractor
 	files     assetfile.Store
 	judge     Judger
+	memory    func(ctx context.Context, projectID string) string
 	freeDisk  func(path string) (uint64, error)
 	notify    func(Progress)
 	logger    *slog.Logger
 	burst     failburst.Burst
+	// selectTake is Deps.Select.
+	selectTake func(ctx context.Context, takeID string) error
+	decisions  refgate.Decider
+	classifier refclassify.Classifier
 }
 
 // New returns an Orchestrator.
 func New(d Deps) *Orchestrator {
 	o := &Orchestrator{
-		gens: d.Generations, projects: d.Projects, policies: d.Policies, assets: d.Assets, repairs: d.Repairs, brands: d.Brands, chat: d.Chat, jobs: d.Jobs, adapter: d.Adapter,
+		gens: d.Generations, projects: d.Projects, policies: d.Policies, assets: d.Assets, supplied: d.Supplied, repairs: d.Repairs, brands: d.Brands, chat: d.Chat, jobs: d.Jobs, adapter: d.Adapter,
 		planner: promptplanner.New(d.LLM), art: artdirector.New(d.LLM),
-		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, notify: d.Notify, logger: d.Logger,
+		files: assetfile.Store{Root: d.AssetsDir, Media: d.Media}, freeDisk: d.FreeBytes, judge: d.Judge, memory: d.Memory, notify: d.Notify, logger: d.Logger,
 	}
+	o.selectTake, o.decisions = d.Select, d.Decisions
 	if o.freeDisk == nil {
 		o.freeDisk = fsutil.FreeBytes
 	}
@@ -147,11 +168,14 @@ func New(d Deps) *Orchestrator {
 
 // payload is the payload of a generate job.
 type payload struct {
-	Action      Action `json:"action"`
-	ShotID      string `json:"shot_id"`
-	Instruction string `json:"instruction,omitempty"`
+	Action Action `json:"action"`
+	ShotID string `json:"shot_id"`
+	// Frame makes a reference_pack job (re)make that one frame of the Shot instead of the whole Pack.
+	Frame       frames.Frame `json:"frame,omitempty"`
+	Instruction string       `json:"instruction,omitempty"`
 	// Preserve are the parts of the Shot Spec the director asked to keep as they are.
 	Preserve []domain.SpecPart `json:"preserve,omitempty"`
+	Promote  *promote.Job      `json:"promote,omitempty"` // the promotion of ActionPromote
 	// Spec is a Canonical Shot Spec already checked against LOCK brand constraints, so the job
 	// does not plan a second one. Nil when the job keeps the Shot's spec or plans it itself.
 	Spec *domain.ShotSpec `json:"spec,omitempty"`
@@ -164,18 +188,6 @@ type payload struct {
 	ProjectID string `json:"project_id,omitempty"`
 	// models names the models a start chose, for the progress card (#1113); it is not kept with the job.
 	models string
-}
-
-// progressText is the content of the progress card of a job.
-func progressText(a Action, shot domain.Shot, models string) string {
-	format := "Shot %d を生成しています（Shot Spec の作成 → 動画生成）"
-	switch a {
-	case ActionReferencePack:
-		format = "Shot %d の Reference Pack（キャラクター・商品・場所・スタイル・ライティング・Keyframe）を作成しています"
-	case ActionCandidates:
-		format = "Shot %d の撮影戦略の候補を生成しています（Prompt Candidate → 動画生成 → Judge）"
-	}
-	return fmt.Sprintf(format, shot.OrderIndex+1) + "\n" + models
 }
 
 func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p payload) (domain.Job, error) {
@@ -194,7 +206,7 @@ func (o *Orchestrator) enqueue(ctx context.Context, ref repository.ShotRef, p pa
 		o.release(ctx, ref.Shot.ID)
 		return domain.Job{}, fmt.Errorf("enqueue generate job: %w", err)
 	}
-	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progressText(p.Action, ref.Shot, p.models), RefID: job.ID}
+	card := domain.ChatMessage{Role: domain.RoleAssistant, Kind: domain.KindProgress, Content: progresscard.Text(string(p.Action), ref.Label(), p.models, p.Frame), RefID: job.ID}
 	if err := o.chat.Announce(ctx, ref.ProjectID, card); err != nil {
 		o.logger.Error("post progress card failed", "shot_id", ref.Shot.ID, "job_id", job.ID, "err", err)
 	}
@@ -213,7 +225,7 @@ func (o *Orchestrator) release(ctx context.Context, shotID string) {
 // costs money, so an interrupted one is failed and the user starts it again.
 func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 	var p payload
-	if err := json.Unmarshal(job.Payload, &p); err != nil || p.ShotID == "" || (p.Action != ActionGenerate && p.Action != ActionReferencePack && p.Action != ActionCandidates) {
+	if err := json.Unmarshal(job.Payload, &p); err != nil || p.ShotID == "" || (p.Action != ActionGenerate && p.Action != ActionReferencePack && p.Action != ActionCandidates && (p.Action != ActionPromote || p.Promote == nil)) {
 		return fmt.Errorf("generate job %s: invalid payload", job.ID)
 	}
 	if p.ProjectID != "" {
@@ -240,8 +252,14 @@ func (o *Orchestrator) Handle(ctx context.Context, job domain.Job) error {
 
 	var done Progress
 	switch p.Action {
+	case ActionPromote:
+		done, err = o.promote(ctx, ref, *p.Promote)
 	case ActionReferencePack:
-		done, err = o.buildReferencePack(ctx, ref)
+		if p.Frame != "" {
+			done, err = o.buildFrame(ctx, ref, p.Frame)
+			break
+		}
+		done, err = o.buildReferencePack(ctx, ref, false)
 	case ActionCandidates:
 		done, err = o.generateCandidates(ctx, ref, p.Instruction, p.Preserve, p.CandidateSpecs)
 	default:

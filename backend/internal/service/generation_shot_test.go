@@ -169,7 +169,7 @@ func TestBuildReferencePack_MakesEveryReferenceAndTheKeyframeThenGenerationUsesT
 		kinds = append(kinds, r.Kind)
 		assert.NotEmpty(t, r.AssetID)
 	}
-	assert.Equal(t, domain.ReferenceKinds(), kinds, "Character / Product / Location / Style / Lighting References and the Keyframe")
+	assert.Equal(t, []domain.ReferenceKind{domain.RefCharacter, domain.RefProduct, domain.RefLocation, domain.RefStyle, domain.RefLighting, domain.RefKeyframe}, kinds, "Character / Product / Location / Style / Lighting References and the Keyframe")
 	assert.Equal(t, 6, f.count(t, `SELECT COUNT(*) FROM asset WHERE type = 'reference'`))
 
 	// model-adapters.md §3: new Character / Product / Location -> GPT Image 2.6 Flare; Style / Lighting / Keyframe -> Nano Banana.

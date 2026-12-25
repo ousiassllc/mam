@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/chat"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/chatgptauth"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/credentials"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/decisionmodels"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/director"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/editor"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/editorstage"
@@ -29,6 +30,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projectbundle"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projectcore"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/projects"
+	"github.com/ousiassllc/mam/backend/internal/mcp/tools/promotion"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/review"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/runtimemodels"
 	"github.com/ousiassllc/mam/backend/internal/mcp/tools/serverinfo"
@@ -62,6 +64,7 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	shotgen.Register(r, svc)
 	shotaudio.Register(r, svc)
 	takes.Register(r, svc)
+	promotion.Register(r, svc) // draft generation and the promotion of a draft Take (#1305)
 	variants.Register(r, svc)
 
 	worldnotes.Register(r, svc)
@@ -71,7 +74,8 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 	analytics.Register(r, svc)
 	health.Register(r, svc)
 	settings.Register(r, svc)
-	videoprovider.Register(r, svc) // the API provider of the cloud video models (#1136): the package is below settings, which is at its size limit
+	decisionmodels.Register(r, svc) // the decision model of each role (#1309); below settings' size limit
+	videoprovider.Register(r, svc)  // the API provider of the cloud video models (#1136): the package is below settings, which is at its size limit
 	localmodels.Register(r, svc)
 	modelmgr.Register(r, svc)
 	loratools.Register(r, svc)    // LoRA を追加 (#1119): the package is below modelmgr, which is at its size limit

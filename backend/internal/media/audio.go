@@ -210,3 +210,9 @@ func (t Tools) Master(ctx context.Context, base string, tracks []Track, seconds,
 	}
 	return t.MeasureLoudness(ctx, dst, targetLUFS)
 }
+
+// ExtractAudio writes the sound of the file at src, which is seconds long, to dst as a mono 16 kHz
+// WAV: small enough to hand to a Reasoning LLM.
+func (t Tools) ExtractAudio(ctx context.Context, src, dst string, seconds float64) error {
+	return t.write(ctx, dst, "wav", seconds, []string{"-i", src, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le"})
+}

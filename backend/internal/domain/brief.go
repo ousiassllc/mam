@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 // BriefField identifies one Creative Brief item (spec/spec.md §4.2).
@@ -110,7 +112,9 @@ type Brief struct {
 	Style      string   `json:"style,omitempty"`
 	Assets     []string `json:"assets,omitempty"`     // image asset IDs
 	References []string `json:"references,omitempty"` // URLs or video asset IDs
-	Delegated  []string `json:"delegated,omitempty"`  // fields the user left to the AI
+	// RequiredTexts are the texts the video must show; editing lays them over the picture and no model draws them.
+	RequiredTexts []textel.Required `json:"required_texts,omitempty"`
+	Delegated     []string          `json:"delegated,omitempty"` // fields the user left to the AI
 	// Sources maps a field to its BriefSource*; ProposedSubject is the open contradiction: the user's words name another Subject than the one decided, without saying it is a change (the Brief keeps its Subject until the user picks).
 	Sources         map[string]string `json:"sources,omitempty"`
 	ProposedSubject string            `json:"proposed_subject,omitempty"`

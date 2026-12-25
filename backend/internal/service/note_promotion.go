@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/promotiontext"
 )
 
 // The promotion of a Project note into the World State (spec/spec.md §9.4): the State Extractor proposes it in the
@@ -60,7 +61,7 @@ func (s *NoteService) ProposePromotion(ctx context.Context, noteID string, versi
 	}
 	_, card, err := s.notes.CreatePromotion(ctx,
 		repository.NewPromotion{NoteVersionID: n.Version.ID, Proposed: found.Proposed, Conflicts: found.Conflicts},
-		domain.ChatMessage{Content: promotionText(n.Version.Title, world, found)})
+		domain.ChatMessage{Content: promotiontext.Card(n.Version.Title, world, found)})
 	if errors.Is(err, repository.ErrConflict) {
 		return nil
 	}
@@ -69,53 +70,6 @@ func (s *NoteService) ProposePromotion(ctx context.Context, noteID string, versi
 	}
 	s.publishCreated(n.ProjectID, []domain.ChatMessage{card})
 	return nil
-}
-
-// promotionText is the content of a promotion card: what would be written, and what is left out
-// because it is LOCKed.
-func promotionText(title string, world domain.WorldContext, p stateextractor.Promotion) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "メモ「%s」から、World State に反映できる項目を見つけました。承認すると World State に新しいバージョンが追加されます。", title)
-	for _, c := range p.Proposed.Changes {
-		b.WriteString("\n・" + changeText(world, c))
-	}
-	if len(p.Conflicts.Changes) > 0 {
-		b.WriteString("\nLOCK 中のため未反映:")
-		for _, c := range p.Conflicts.Changes {
-			b.WriteString("\n・" + changeText(world, c))
-		}
-	}
-	return b.String()
-}
-
-func changeText(world domain.WorldContext, c domain.StateChange) string {
-	return fmt.Sprintf("%s %s: %s → %s", entityName(world, c), c.Field, jsonText(c.From), jsonText(c.To))
-}
-
-func entityName(world domain.WorldContext, c domain.StateChange) string {
-	switch c.Target {
-	case domain.TargetCharacter:
-		if ch, ok := world.Character(c.ID); ok {
-			return ch.Name
-		}
-	case domain.TargetProduct:
-		if p, ok := world.Product(c.ID); ok {
-			return p.Name
-		}
-	case domain.TargetLocation:
-		if l, ok := world.Location(c.ID); ok {
-			return l.Name
-		}
-	}
-	return string(c.Target)
-}
-
-func jsonText(raw []byte) string {
-	text := strings.Trim(strings.TrimSpace(string(raw)), `"`)
-	if text == "" || text == "null" {
-		return "（未設定）"
-	}
-	return text
 }
 
 // settlePromotion answers the promotion behind an Approval card (ref_type note_promotion): approving
@@ -150,13 +104,13 @@ func (s *NoteService) settlePromotion(ctx context.Context, card domain.ChatMessa
 	} else {
 		fmt.Fprintf(&b, "承認されました。World State に反映しました（バージョン %d）。", res.Version)
 		for _, c := range res.Applied.Changes {
-			b.WriteString("\n・" + changeText(world, c))
+			b.WriteString("\n・" + promotiontext.Change(world, c))
 		}
 	}
 	if len(res.Skipped.Changes) > 0 {
 		b.WriteString("\nLOCK 中のため未反映:")
 		for _, c := range res.Skipped.Changes {
-			b.WriteString("\n・" + changeText(world, c))
+			b.WriteString("\n・" + promotiontext.Change(world, c))
 		}
 	}
 	return b.String(), nil

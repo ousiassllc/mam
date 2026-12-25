@@ -11,13 +11,14 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/stateextractor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/domain/modelreg"
 	"github.com/ousiassllc/mam/backend/internal/domain/shotaudio"
 	"github.com/ousiassllc/mam/backend/internal/media/gate"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
 
-// videoJob assembles the model-independent video request of the Shot: the spec, the Keyframe as first frame and the other references in priority order, from the images images
+// videoJob assembles the model-independent video request of the Shot: the spec, the Keyframe as first frame, the end frame of a Shot that has one as last frame, and the other references in priority order, from the images images
 // read, and the sound of a Shot with audio (an error that names it when it cannot be used: refimage.Reader.Audio). The length of the Shot, not the clip of the primary model, is
 // the job's: Prepare sizes the clip for each model (a Luma Ray 3.2 clip with a frame is 5 seconds), so a model that takes over makes the clip of the Shot.
 func videoJob(ctx context.Context, images *refimage.Reader, spec domain.ShotSpec, brief domain.Brief, shot domain.Shot, refs []domain.Reference) (modeladapter.VideoJob, error) {
@@ -34,9 +35,14 @@ func videoJob(ctx context.Context, images *refimage.Reader, spec domain.ShotSpec
 		case !ok:
 		case r.Kind == domain.RefKeyframe:
 			job.FirstFrame = &in
+		case r.Kind == domain.RefEndFrame:
+			job.LastFrame = &in
 		default:
 			job.References = append(job.References, in)
 		}
+	}
+	if job.FirstFrame == nil { // a clip ends on a frame only when it starts from one
+		job.LastFrame = nil
 	}
 	return job, nil
 }
@@ -60,7 +66,7 @@ func recordOf(s Strategy, job modeladapter.VideoJob, candidate domain.CandidateS
 		}
 		rec.Requests[t.Model] = recordedRequest{
 			Prompt: req.Prompt, NegativePrompt: req.NegativePrompt, DurationSeconds: req.DurationSeconds,
-			Resolution: req.Resolution, AspectRatio: req.AspectRatio, ReferenceImages: len(req.References), FirstFrame: req.FirstFrame != nil, Audio: req.Audio != nil,
+			Resolution: req.Resolution, AspectRatio: req.AspectRatio, ReferenceImages: len(req.References), FirstFrame: req.FirstFrame != nil, LastFrame: req.LastFrame != nil, Audio: req.Audio != nil,
 		}
 	}
 	return json.Marshal(rec)
@@ -82,6 +88,7 @@ type takeParameters struct {
 	Routing *domain.RoutingDecision `json:"routing,omitempty"`
 	// ModelUse is the model that made the Take, its route and why it was chosen (#1113).
 	ModelUse modelreg.Use `json:"model_use"`
+	draft.Mark
 }
 
 // makeTake generates one Take, stores its file, the Take row and cost, and posts its card, whose
@@ -103,6 +110,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	// The ceiling (0: none) counts model time, not the wait for a vendor slot.
 	job.MaxTime = limit
 	lineage.AudioAssetID = shotaudio.ID(ref.Shot.ShotSpec) // the sound the clip is made from (empty without audio) is part of what makes the Take reproducible (F-27)
+	start := time.Now()
 	out, err := o.adapter.GenerateVideo(ctx, s.Primary, s.Fallback, job)
 	if err != nil {
 		if ctx.Err() == nil && errors.Is(err, modeladapter.ErrTimeLimit) {
@@ -118,15 +126,17 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 			o.recordPaid(ctx, ref.ProjectID, ref.Shot.ID, out.Model, out.EstimatedCost, out.ActualCost)
 		}
 	}()
+	mark := s.Mark.Took(start)
 	asset, err := o.files.Save(ref.ProjectID, domain.AssetVideo, out.MimeType, out.File)
 	if err != nil {
 		return "", err
 	}
+	lineage.LastFrame = out.Request.LastFrame != nil // false when the model that made the Take takes none
 	use := s.Models.Use(o.adapter.Config(), out.Model, "video", out.FellBack)
 	params, err := json.Marshal(takeParameters{
 		Policy: s.Policy, Resolution: out.Resolution, DurationSeconds: out.DurationSeconds,
 		AspectRatio: out.Request.AspectRatio, FellBack: out.FellBack, Prompt: out.Request.Prompt, Candidate: candidate, TakeLineage: lineage,
-		Routing: s.routing(), ModelUse: use,
+		Routing: s.routing(), ModelUse: use, Mark: mark,
 	})
 	if err != nil {
 		o.files.Remove(asset)
@@ -144,6 +154,7 @@ func (o *Orchestrator) makeTake(ctx context.Context, ref repository.ShotRef, pv 
 	if candidate != "" {
 		title += " · " + candidate.Label()
 	}
+	title = mark.Title(title)
 	card := domain.ChatMessage{
 		Role: domain.RoleAssistant, Kind: domain.KindTake, RefID: takeID,
 		Content: domain.EncodeTakeCardBody(domain.TakeCardBody{

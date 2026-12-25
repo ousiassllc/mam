@@ -39,3 +39,13 @@ func (r *ChatRepository) LatestUserReply(ctx context.Context, projectID, message
 	}
 	return content, nil
 }
+
+// noBlockingCard is true for a project row without an unanswered approval card or
+// escalation card. An escalation is answered by any reply to it; one posted without holding the
+// Project (CardBody.NonBlocking) never blocks.
+const noBlockingCard = `NOT EXISTS (
+	SELECT 1 FROM chat_message m WHERE m.project_id = project.id AND (
+		(m.kind = 'approval' AND m.approval_status = 'pending' AND COALESCE(m.ref_type, '') NOT IN ('note_promotion', 'replan_proposal'))
+		OR (m.kind = 'escalation'
+			AND COALESCE(CASE WHEN json_valid(m.content) THEN json_extract(m.content, '$.non_blocking') END, 0) = 0
+			AND NOT EXISTS (SELECT 1 FROM chat_message r WHERE r.reply_to_message_id = m.id))))`

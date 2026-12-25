@@ -11,9 +11,9 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 )
 
-// packImages is the most images a Reference Pack has: a Character, a Product, a Location, a Style, a Lighting and a Keyframe (the Art Director
+// packImages is the most images a Reference Pack has: a Character, the two sheets of a Product, a Location, a Style, a Lighting and a Keyframe (the Art Director
 // designs which of them a Shot gets while the job runs, so the estimate is this bound).
-const packImages = 6
+const packImages = 7
 
 // Cost is an estimate: the sum of the prices that are known, and whether some price is not.
 type Cost struct {
@@ -27,8 +27,8 @@ func (c Cost) Add(o Cost) Cost { return Cost{USD: c.USD + o.USD, Unknown: c.Unkn
 // Line is the plan of one Shot that has no Take and is not being made.
 type Line struct {
 	ShotID string `json:"shot_id"`
-	// Number is the 1-based position of the Shot in the Project (Scene order, then Shot order), as the screens count.
-	Number  int     `json:"number"`
+	// Label names the Shot as the screens do (shotref.Ref.Label).
+	Label   string  `json:"label"`
 	Seconds float64 `json:"seconds"`
 	// Pack is whether the Shot gets a Reference Pack (it has no Keyframe, and none was started); PackModels says which image models make it.
 	Pack       bool   `json:"pack"`
@@ -40,11 +40,15 @@ type Line struct {
 	ClipSeconds float64 `json:"clip_seconds"`
 	PackCost    Cost    `json:"pack_cost"`
 	VideoCost   Cost    `json:"video_cost"`
+	// PromoteCost is the estimate of making one draft Take of the Shot again at the full resolution (drafts only).
+	PromoteCost Cost `json:"promote_cost,omitzero"`
 }
 
 // Plan is the plan of the generation of a Project.
 type Plan struct {
 	Lines []Line
+	// Draft is whether the Takes are drafts at a low resolution (Issue #1305).
+	Draft bool
 	// Exists holds the ID of every Shot of the trunk, made or not: a Shot of a declined card that is gone from it was deleted.
 	Exists map[string]bool
 	// Candidates is whether some Shot goes through Prompt Candidate Generation (the Judge picks the best Take).
@@ -88,6 +92,14 @@ func (p Plan) PackCost() (c Cost) {
 func (p Plan) VideoCost() (c Cost) {
 	for _, l := range p.Lines {
 		c = c.Add(l.VideoCost)
+	}
+	return c
+}
+
+// PromoteCost is the estimate of promoting one Take of every Shot (drafts only); it is not part of Total, since the promotion is asked for.
+func (p Plan) PromoteCost() (c Cost) {
+	for _, l := range p.Lines {
+		c = c.Add(l.PromoteCost)
 	}
 	return c
 }

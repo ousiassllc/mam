@@ -43,6 +43,8 @@ type Regeneration struct {
 	// Regeneration whose new Take is spliced into the repaired one: only these ranges of the new Take
 	// are used, so the Prompt Planner is told to change little else.
 	Ranges []domain.TimeRange
+	// FullResolution makes the new Take without the draft stage: it is spliced into a Take that is not a draft.
+	FullResolution bool
 	// Direction is a free-text direction of the director (English), for a regeneration the director
 	// asked for in DIRECTOR MODE (there are no Issues then).
 	Direction string
@@ -71,6 +73,7 @@ func (o *Orchestrator) regenerationStrategy(ctx context.Context, ref repository.
 	if err != nil {
 		return Strategy{}, err
 	}
+	policy.Draft = policy.Draft && !r.FullResolution
 	budget, err := o.gens.Budget(ctx, ref.ProjectID, ref.Shot.ID)
 	if err != nil {
 		return Strategy{}, err
@@ -136,12 +139,19 @@ func (o *Orchestrator) regenerationStrategy(ctx context.Context, ref repository.
 //     range of it into the repaired Take is the caller's job (repair.Agent, with Splicer).
 //   - Full Retake: the same Shot Spec, a new generation.
 //   - Different Model: the same Shot Spec for the other video model of the Quality Policy.
+//   - Reference Rebuild: the Reference Pack is made again first, then the same Shot Spec is generated from it.
 //   - Reference Reinforcement: the constraints that protect what the References show are added to the
 //     Shot Spec, the References of the failed kind go first, and a model that takes free references
 //     uses them instead of the Keyframe as its first frame.
 func (o *Orchestrator) Regenerate(ctx context.Context, ref repository.ShotRef, r Regeneration) (string, error) {
 	if !r.Action.Regenerates() {
 		return "", fmt.Errorf("generation: %q does not regenerate", r.Action)
+	}
+	if r.Action == domain.RepairReferenceRebuild {
+		var err error
+		if ref, err = o.rebuildReferences(ctx, ref); err != nil {
+			return "", err
+		}
 	}
 	shot := ref.Shot
 	current, ok := shot.CanonicalSpec()
@@ -211,8 +221,8 @@ func (o *Orchestrator) Regenerate(ctx context.Context, ref repository.ShotRef, r
 	if err != nil {
 		return "", err
 	}
-	o.warnLowDisk(ctx, ref, strategy) // the repair's Take is made without start(), which warns for the other paths
-	title := fmt.Sprintf("Shot %d · %s", shot.OrderIndex+1, r.Action.Label())
+	o.warnBeforeStart(ctx, ref, strategy) // the repair's Take is made without start(), which warns for the other paths
+	title := fmt.Sprintf("%s · %s", ref.Label(), r.Action.Label())
 	takeID, err := o.makeTake(ctx, ref, pv, strategy, job, domain.TakeLineage{WorldStateVersion: world.Version, References: references}, title, policy.Effective().MaxGenerationTime, "")
 	if err != nil {
 		return "", err

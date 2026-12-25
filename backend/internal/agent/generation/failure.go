@@ -33,10 +33,13 @@ func (o *Orchestrator) fail(ctx context.Context, ref repository.ShotRef, a Actio
 		reason += "（" + apperr.Text(apperr.LangJa, "ui.error_id", nil) + ": " + failure.ID + "）"
 	}
 	what := "生成"
-	if a == ActionReferencePack {
+	switch a {
+	case ActionReferencePack:
 		what = "Reference Pack の作成"
+	case ActionPromote:
+		what = "ドラフトの仕上げ"
 	}
-	shot := fmt.Sprintf("Shot %d の%s", ref.Shot.OrderIndex+1, what) // a failure with an ID of its own is one of its kind; any other is told once per burst of jobs (failburst)
+	shot := fmt.Sprintf("%s の%s", ref.Label(), what) // a failure with an ID of its own is one of its kind; any other is told once per burst of jobs (failburst)
 	if failure.ID != "" || o.burst.First(ref.ProjectID, reason, shot) {
 		if aerr := o.chat.Announce(context.WithoutCancel(ctx), ref.ProjectID, failmsg.Notice(err, fmt.Sprintf("%sに失敗しました: %s\n対処したら、もう一度実行してください。", shot, reason))); aerr != nil {
 			o.logger.Error("post failure notice failed", "shot_id", ref.Shot.ID, "err", aerr)

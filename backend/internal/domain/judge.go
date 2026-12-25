@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 	"time"
+
+	"github.com/ousiassllc/mam/backend/internal/domain/avmetric"
 )
 
 // JudgeVerdict is judge_result.result.
@@ -143,39 +145,16 @@ type FaceIdentityMetric struct {
 type JudgeMetrics struct {
 	FaceIdentity       []FaceIdentityMetric `json:"face_identity,omitempty"`
 	FaceIdentityStatus FaceIdentityStatus   `json:"face_identity_status,omitempty"`
+	// Audio is the sound of the Take; nil when the audio evaluation was off.
+	Audio *avmetric.Audio `json:"audio,omitempty"`
 }
 
-// RepairAction is a repair strategy of the Repair / Retake Loop (spec/spec.md §13).
-type RepairAction string
-
-// Repair actions.
-const (
-	RepairPrompt              RepairAction = "prompt_repair"
-	RepairPartialRegeneration RepairAction = "partial_regeneration"
-	RepairFullRetake          RepairAction = "full_retake"
-	RepairDifferentModel      RepairAction = "different_model"
-	RepairReferenceReinforce  RepairAction = "reference_reinforcement"
-	RepairEditLevel           RepairAction = "edit_level_repair"
-)
-
-// InstructionIncreaseFaceReference is the repair instruction that goes with face_identity_drift.
-const InstructionIncreaseFaceReference = "increase_face_reference_strength"
-
-// RepairActions lists every repair action.
-func RepairActions() []RepairAction {
-	return []RepairAction{
-		RepairPrompt, RepairPartialRegeneration, RepairFullRetake, RepairDifferentModel, RepairReferenceReinforce, RepairEditLevel,
-	}
-}
-
-// Valid reports whether a is a known repair action.
-func (a RepairAction) Valid() bool {
-	for _, v := range RepairActions() {
-		if v == a {
-			return true
-		}
-	}
-	return false
+// RepairAttempt is one repair that made a Take which was judged afterwards (spec/spec.md §13.1).
+type RepairAttempt struct {
+	Action       RepairAction
+	Instructions []string
+	// Before are the Issues the repair was for, After the Issues of the Take it made.
+	Before, After []JudgeIssue
 }
 
 // RepairStrategy is what the Judge recommends to the Repair Agent (judge_result.repair_strategy).
@@ -235,59 +214,6 @@ func (r JudgeResult) Accepted(p EffectivePolicy, t ProductionTemplate) bool {
 		}
 	}
 	return p.Accepts(overall, axes)
-}
-
-// RepairBlock is why a Take cannot be repaired now; RepairAllowed (the zero value) is "it can".
-type RepairBlock int
-
-// The reasons a Repair of a Take is refused (409).
-const (
-	RepairAllowed   RepairBlock = iota
-	RepairNotJudged             // the Take has no Judge result to repair from
-	RepairAccepted              // the Take passed the Judge and the Retry Policy: nothing to repair
-	RepairBusy                  // the Shot is being generated or repaired
-)
-
-// CheckRepair is the one decision whether a Take may be repaired: it needs a Judge result (latest; nil
-// when the Take was never judged) that the Retry Policy does not accept, and its Shot must not be Busy.
-// The Repair Agent refuses with it (POST /takes/:id/repair is 409 otherwise) and the Shot card draws
-// the Repair button only when it returns RepairAllowed.
-func CheckRepair(latest *JudgeResult, p EffectivePolicy, t ProductionTemplate, shot ShotState) RepairBlock {
-	switch {
-	case latest == nil:
-		return RepairNotJudged
-	case latest.Accepted(p, t):
-		return RepairAccepted
-	case shot.Busy():
-		return RepairBusy
-	}
-	return RepairAllowed
-}
-
-// JudgeBlock is why a Take cannot be judged now; JudgeAllowed (the zero value) is "it can".
-type JudgeBlock int
-
-// The reasons an explicit Judge run of a Take is refused (409).
-const (
-	JudgeAllowed JudgeBlock = iota
-	JudgeNoVideo            // the Take has no video file to evaluate
-	JudgePending            // a Judge run of the Take is already queued or running
-	JudgeBusy               // the Shot is being generated or repaired
-)
-
-// CheckJudge is the one decision whether a Take may be judged now (POST /takes/:id/judge): it needs a
-// video, no Judge run of its own in flight (pending) and a Shot that is not Busy. The route refuses with
-// it (409 otherwise) and the Shot card draws the Judge button only when it returns JudgeAllowed.
-func CheckJudge(t Take, pending bool, shot ShotState) JudgeBlock {
-	switch {
-	case t.FilePath == "":
-		return JudgeNoVideo
-	case pending:
-		return JudgePending
-	case shot.Busy():
-		return JudgeBusy
-	}
-	return JudgeAllowed
 }
 
 // EncodeScores returns the JSON of Scores; nil when there are none.

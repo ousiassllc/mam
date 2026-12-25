@@ -36,7 +36,6 @@ func registerActions(engine *gin.Engine, services *service.Services) {
 	engine.PUT("/projects/:id/locations/:locationId/reference", handler.AssignLocationReference(services.World))
 	engine.POST("/projects/:id/references", handler.UploadReference(services.Reference))
 	engine.DELETE("/projects/:id/references/:referenceId", handler.DeleteReference(services.Reference))
-	engine.POST("/shots/:id/references", handler.PinReference(services.Reference))
 
 	engine.POST(paths.SeriesList(), handler.CreateSeries(services.Series))
 	engine.POST("/series/:id/episodes", handler.CreateEpisode(services.Series))
@@ -47,7 +46,6 @@ func registerActions(engine *gin.Engine, services *service.Services) {
 	engine.POST("/shots/:id/generate/cancel", handler.CancelGeneration(services.Generation))
 	engine.POST("/shots/:id/continue", handler.ProposeContinue(services.Continue))
 	engine.POST("/shots/:id/continue/confirm", handler.ConfirmContinue(services.Continue))
-	engine.POST("/shots/:id/reference-pack", handler.BuildReferencePack(services.Generation))
 	engine.POST("/takes/:id/select", handler.SelectTake(services.Takes))
 	engine.DELETE("/takes/:id", handler.RejectTake(services.Takes))
 	engine.POST("/shots/:id/takes/partial", handler.UsePartialTakes(services.Takes))

@@ -240,3 +240,11 @@
 | 1.233 | 2026-12-24 | `PUT /projects/:id/quality-policy` の `max_generation_seconds` を生成全体の天井（3600〜86400）に改めた | Issue #1301 |
 | 1.234 | 2026-12-24 | §2.13 複数案（`/projects/:id/variants` の画面・提案・生成・見積もりの確認・提出セット・サムネイル）を足した | Issue #1302 |
 | 1.235 | 2026-12-25 | §2.13 複数案の見積もりに含める案の指定（`choose` / `variant_id`）と、確認の `variant_id` を足した | Issue #1302 のレビュー指摘 |
+| 1.236 | 2026-12-24 | §2.6 の `POST /edit-timelines/:id/judge` に、尺が素材で足りないときの `need_shot` と、同じ指摘が 3 回続いたときの承認カードを追記 | Issue #1313 |
+| 1.237 | 2026-12-24 | Edit Timeline のクリップにテキスト要素 `texts` を足し、`limits` に `max_texts`・`max_text_runes` を足した（`PUT /edit-timelines/:id`・`GET /api/v1/projects/:id/edit-timeline`・MCP の `get_edit_timeline` / `save_edit_timeline`） | #1312: テキスト要素の追加（#1311: Windows の字幕フォント） |
+| 1.238 | 2026-12-25 | `GET` / `PUT /projects/:id/supplied-photos`（支給写真の扱い）を足した | Issue #1308 |
+| 1.239 | 2026-12-25 | `PUT /projects/:id/brief` に `required_texts`（画面に必ず載せる文字）を足した | Issue #1310 |
+| 1.240 | 2026-12-25 | `GET` / `PUT /projects/:id/judge-features` と、後続カットの修正案の承認カードを足した | Issue #1306 |
+| 1.241 | 2026-12-25 | `GET` / `PUT /projects/:id/draft-generation`・`GET` / `POST /shots/:id/promotion`（ドラフト生成と仕上げ）を足した | Issue #1305 |
+| 1.242 | 2026-12-25 | §2.11 に開始・終了フレームの確認・作り直し・差し替えの `/shots/:id/frames…` と `GET /projects/:id/assets/:assetId/frames` を足した | Issue #1303 |
+| 1.243 | 2026-12-25 | `PUT /settings/decision-models`（判断モデルの割り当て）を足した（`endpoints-settings.md`） | Issue #1309 |

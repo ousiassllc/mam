@@ -7,6 +7,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/draft"
 	"github.com/ousiassllc/mam/backend/internal/media/gate"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 )
@@ -112,13 +113,24 @@ func (a *Agent) chooseStrategy(ctx context.Context, st *step) (choice, bool, err
 	situation := Situation{
 		Result: st.res, Tried: domain.TriedActions(st.history), HasReferences: len(st.shot.Shot.References()) > 0,
 		PromptLocked: locks.Locked(domain.ParamPrompt), OtherModel: otherErr == nil,
+		CanRebuild: len(st.shot.Shot.References()) > 0 && a.Router.Configured(),
+	}
+	if a.Memory != nil {
+		situation.Memory = a.Memory(ctx, st.shot.ProjectID)
 	}
 	candidates := Candidates(situation)
-	action, reason, decider, extra := a.decide(ctx, situation, candidates)
+	action, reason, decider, extra := a.decide(ctx, st.shot, situation, candidates)
 
 	st.regen.Action = action
 	st.regen.Issues, st.regen.Preserve = st.res.Issues, st.res.Preserve
 	st.regen.Instructions = mergeInstructions(st.res, extra)
+	// A Partial Regeneration whose Issues all name a time range is spliced into the failed Take: only
+	// those ranges of the new Take are used, made at the stage of the failed Take.
+	if action == domain.RepairPartialRegeneration && gate.Open(a.Splicer) {
+		if r, ok := domain.IssueRanges(st.res.Issues); ok {
+			st.regen.Ranges, st.regen.FullResolution = r, st.take.Stage != string(draft.StageDraft)
+		}
+	}
 	if action.Regenerates() && action != domain.RepairFullRetake {
 		// The cost of the chosen strategy can differ (another model): apply the Retry Policy to it.
 		if ok, err := a.withinPolicy(ctx, st.shot, st.eff, st.auto, st.retries, st.regen, st.res, st.take.ID); err != nil || !ok {
@@ -132,15 +144,6 @@ func (a *Agent) chooseStrategy(ctx context.Context, st *step) (choice, bool, err
 // Partial Regeneration into the failed Take, and tells the user. It reports whether a Take was made.
 func (a *Agent) regenerate(ctx context.Context, st *step, action domain.RepairAction, actionID string) (bool, error) {
 	a.Notify(generation.Progress{ShotID: st.shot.Shot.ID, Action: generation.ActionRepair, Stage: generation.StageRepairing, Message: action.Label() + " で新しい Take を作成しています"})
-	// A Partial Regeneration whose Issues all name a time range is spliced into the failed Take: only
-	// those ranges of the new Take are used.
-	var ranges []domain.TimeRange
-	if action == domain.RepairPartialRegeneration && gate.Open(a.Splicer) {
-		if r, ok := domain.IssueRanges(st.res.Issues); ok {
-			ranges = r
-		}
-	}
-	st.regen.Ranges = ranges
 	newTake, err := a.Regenerator.Regenerate(ctx, st.shot, st.regen)
 	if err != nil {
 		return false, err
@@ -148,7 +151,7 @@ func (a *Agent) regenerate(ctx context.Context, st *step, action domain.RepairAc
 	if err := a.Repairs.SetResultingTake(context.WithoutCancel(ctx), actionID, newTake); err != nil {
 		return false, err
 	}
-	if len(ranges) > 0 {
+	if ranges := st.regen.Ranges; len(ranges) > 0 {
 		a.splice(ctx, st.shot, st.take.ID, newTake, ranges)
 	}
 	a.announceRegenerated(ctx, st, action)
@@ -188,10 +191,13 @@ func (a *Agent) adoptForEdit(ctx context.Context, shot repository.ShotRef, takeI
 	return true, nil
 }
 
-// decide chooses the strategy: the deterministic rules first, then the Repair Agent (LLM) among the
-// candidates, then the fallback when it cannot answer. It returns the strategy, why, who decided
+// decide chooses the strategy: the repair router when one is assigned and confident, the deterministic
+// rules, then the Repair Agent (LLM) among the candidates, then the fallback when it cannot answer. It returns the strategy, why, who decided
 // and the extra instructions of the Repair Agent.
-func (a *Agent) decide(ctx context.Context, s Situation, candidates []domain.RepairAction) (domain.RepairAction, string, domain.RepairDecider, []string) {
+func (a *Agent) decide(ctx context.Context, shot repository.ShotRef, s Situation, candidates []domain.RepairAction) (domain.RepairAction, string, domain.RepairDecider, []string) {
+	if action, reason, ok := a.Router.Choose(ctx, shot, s.Result.Issues, candidates); ok {
+		return action, reason, domain.DecidedByRouter, nil
+	}
 	if action, reason, ok := Rule(s, candidates); ok {
 		return action, reason, domain.DecidedByRule, nil
 	}

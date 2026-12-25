@@ -5,11 +5,13 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/generation"
+	"github.com/ousiassllc/mam/backend/internal/agent/generation/draftplan"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/modelroute"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
 	"github.com/ousiassllc/mam/backend/internal/repository/genapprovalrepo"
+	"github.com/ousiassllc/mam/backend/internal/shotref"
 )
 
 // Launches are the stages of the Shots that were claimed, by Shot ID.
@@ -56,18 +58,17 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 	}
 	cfg := b.Config()
 	pack, packModels, packUnpriced := packCost(cfg)
-	plan := Plan{Exists: map[string]bool{}, packUnpriced: packUnpriced, ProjectCeiling: budget.ProjectCeiling, ShotCeiling: budget.ShotCeiling, ProjectSpent: budget.ProjectSpent, ShotSpent: map[string]float64{}}
+	plan := Plan{Draft: policy.Draft, Exists: map[string]bool{}, packUnpriced: packUnpriced, ProjectCeiling: budget.ProjectCeiling, ShotCeiling: budget.ShotCeiling, ProjectSpent: budget.ProjectSpent, ShotSpent: map[string]float64{}}
 	scenes, err := b.Plans.ListScenes(ctx, projectID)
 	if err != nil {
 		return Plan{}, err
 	}
 	type plannedShot struct {
-		shot   domain.Shot
-		number int
+		shot  domain.Shot
+		label string
 	}
 	var todo []plannedShot
 	var todoIDs []string
-	number := 0
 	for _, sc := range scenes {
 		shots, err := b.Plans.ListShots(ctx, sc.ID)
 		if err != nil {
@@ -78,12 +79,11 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 			return Plan{}, err
 		}
 		for _, shot := range shots {
-			number++
 			plan.Exists[shot.ID] = true
 			if !planned(shot, takes[shot.ID], launches[shot.ID]) {
 				continue
 			}
-			todo = append(todo, plannedShot{shot, number})
+			todo = append(todo, plannedShot{shot, shotref.Ref{Scene: sc, Shot: shot}.Label()})
 			todoIDs = append(todoIDs, shot.ID)
 		}
 	}
@@ -97,7 +97,7 @@ func (b Builder) build(ctx context.Context, projectID string, launches Launches,
 	for _, p := range todo {
 		shot := p.shot
 		plan.ShotSpent[shot.ID] = spends[shot.ID]
-		line := Line{ShotID: shot.ID, Number: p.number, Seconds: shot.Duration}
+		line := Line{ShotID: shot.ID, Label: p.label, Seconds: shot.Duration}
 		if _, started := launches[shot.ID][genapprovalrepo.StageReferencePack]; !started && !hasKeyframe(shot) {
 			line.Pack, line.PackModels, line.PackCost = true, packModels, pack
 			plan.PackImageModels = packModels
@@ -159,6 +159,10 @@ func (b Builder) video(ctx context.Context, cfg modeladapter.Config, policy doma
 	}
 	one := priced(cfg, strategy.Primary.Model, strategy.CostPerTake)
 	line.VideoCost = Cost{USD: one.USD * float64(line.Takes), Unknown: one.Unknown}
+	if policy.Draft {
+		full := draftplan.Full(cfg, policy.Quality, strategy.Primary.Model)
+		line.PromoteCost = priced(cfg, full.Model, cfg.VideoCost(full, strategy.DurationSeconds))
+	}
 	return candidates, nil
 }
 

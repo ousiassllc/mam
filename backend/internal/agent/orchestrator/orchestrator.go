@@ -67,6 +67,8 @@ type Deps struct {
 	Logger *slog.Logger
 	// QueuedWarnAfter is how long a plan job may stay queued before a warning is logged (zero: planadvice.QueuedAfter, the time after which its progress card says it has not started).
 	QueuedWarnAfter time.Duration
+	// MaxClip is the longest clip the video model of a Project can make (stages.Deps.MaxClip). Nil: unknown.
+	MaxClip func(ctx context.Context, projectID string) (float64, error)
 }
 
 // Orchestrator drives the planning pipeline. It is safe for concurrent use.
@@ -100,7 +102,7 @@ func New(d Deps) *Orchestrator {
 	return &Orchestrator{
 		projects: d.Projects, drafts: d.Drafts, chat: d.Chat, jobs: d.Jobs, logger: logger, queuedWarnAfter: warnAfter,
 		stages: stages.New(stages.Deps{
-			Projects: d.Projects, Plans: d.Plans, ChatRepo: d.ChatRepo, Chat: d.Chat, LLM: d.LLM, Notes: d.Notes, Facts: d.Facts, Gate: d.Gate, Hold: d.Hold, Logger: logger,
+			Projects: d.Projects, Plans: d.Plans, ChatRepo: d.ChatRepo, Chat: d.Chat, LLM: d.LLM, Notes: d.Notes, Facts: d.Facts, Gate: d.Gate, Hold: d.Hold, Logger: logger, MaxClip: d.MaxClip,
 		}),
 		waiting: make(map[string]*time.Timer),
 		active:  make(map[string]bool),

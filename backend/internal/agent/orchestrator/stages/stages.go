@@ -49,6 +49,8 @@ type Deps struct {
 	// Scene / Shot plan exists. Nil: nothing is held.
 	Hold   Hold
 	Logger *slog.Logger
+	// MaxClip is the longest clip the video model of a Project can make, which the Director keeps to. Nil: unknown.
+	MaxClip func(ctx context.Context, projectID string) (float64, error)
 }
 
 // Hold decides whether a Project waits (Deps.Hold).
@@ -65,6 +67,7 @@ type Pipeline struct {
 	gate     *genstage.Gate
 	hold     Hold
 	logger   *slog.Logger
+	maxClip  func(ctx context.Context, projectID string) (float64, error)
 
 	producer     *planning.Producer
 	writer       *planning.Writer
@@ -75,7 +78,7 @@ type Pipeline struct {
 // New returns a Pipeline. Deps.Logger must be set.
 func New(d Deps) *Pipeline {
 	return &Pipeline{
-		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, hold: d.Hold, logger: d.Logger,
+		projects: d.Projects, plans: d.Plans, chatRepo: d.ChatRepo, notes: d.Notes, facts: d.Facts, chat: d.Chat, gate: d.Gate, hold: d.Hold, logger: d.Logger, maxClip: d.MaxClip,
 		producer:     planning.NewProducer(d.LLM),
 		writer:       planning.NewWriter(d.LLM),
 		director:     planning.NewDirector(d.LLM),
@@ -257,7 +260,13 @@ func (s *Pipeline) shotPlanStage(ctx context.Context, p domain.Project) (bool, e
 	if err != nil {
 		return false, err
 	}
-	plan, err := s.director.Plan(ctx, planning.PlanInput{Brief: brief, Template: p.ProductionTemplate, Concept: script.Doc.Concept, Script: script.Doc.Script, Notes: notes})
+	var longest float64
+	if s.maxClip != nil {
+		if longest, err = s.maxClip(ctx, p.ID); err != nil {
+			return false, err
+		}
+	}
+	plan, err := s.director.Plan(ctx, planning.PlanInput{Brief: brief, Template: p.ProductionTemplate, Concept: script.Doc.Concept, Script: script.Doc.Script, Notes: notes, MaxClipSeconds: longest})
 	if err != nil {
 		return false, err
 	}

@@ -162,8 +162,7 @@ func (a *Adapter) GenerateImage(ctx context.Context, purpose ImagePurpose, req I
 	return a.GenerateImageVia(ctx, a.Config().ImageRouteFor(purpose), purpose, req)
 }
 
-// GenerateImageVia makes an image with the primary model of the route (modelroute chose it), and with the alternative
-// when the primary is unavailable (its breaker is open, or it failed after the retries).
+// GenerateImageVia makes an image with the primary model of the route (modelroute chose it), and with the alternative when the primary is unavailable (its breaker is open, or it failed after the retries).
 func (a *Adapter) GenerateImageVia(ctx context.Context, route ImageRoute, purpose ImagePurpose, req ImageRequest) (ImageOutput, error) {
 	st := a.state.Load()
 	if err := a.Gate.Check(route.Primary.Model, route.Fallback.Model); err != nil {
@@ -258,9 +257,8 @@ func (a *Adapter) GenerateVideo(ctx context.Context, primary, fallback VideoTarg
 	return VideoOutput{}, fmt.Errorf("modeladapter: every video model failed: %w", routeFailure(failures))
 }
 
-// call runs fn against one vendor: it skips the vendor while its breaker is open, takes a concurrency slot, and
-// retries unavailable answers with exponential backoff. A 429 also lowers the vendor's concurrency limit. The call
-// is bounded by the vendor's timeout without an answer (liveness.Watch), and by clock, which starts once the slot is held.
+// call runs fn against one vendor: it skips the vendor while its breaker is open, takes a concurrency slot, and retries unavailable answers with exponential backoff.
+// A 429 also lowers the vendor's concurrency limit. The call is bounded by the vendor's timeout without an answer (liveness.Watch), and by clock, which starts once the slot is held.
 func call[T any](ctx context.Context, a *Adapter, st *state, v Vendor, clock *limitclock.Clock, fn func(context.Context) (T, error), model string) (T, error) {
 	var zero T
 	b, lim := st.breakers[v], st.limiters[v]

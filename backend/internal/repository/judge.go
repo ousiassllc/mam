@@ -44,13 +44,13 @@ func (r *JudgeRepository) GetTake(ctx context.Context, takeID string) (TakeRef, 
 	t := &ref.Take
 	err := r.db.Reader().QueryRowContext(ctx,
 		`SELECT t.id, pv.shot_id, t.prompt_version_id, t.model_name, COALESCE(t.file_path, ''), t.status, t.created_at,
-		        sc.project_id, COALESCE(sc.branch_id, ''), pv.shot_spec_snapshot
+		        sc.project_id, COALESCE(sc.branch_id, ''), pv.shot_spec_snapshot, CASE WHEN json_valid(t.model_parameters) THEN COALESCE(json_extract(t.model_parameters, '$.stage'), '') ELSE '' END
 		 FROM take t
 		 JOIN prompt_version pv ON pv.id = t.prompt_version_id
 		 JOIN shot sh ON sh.id = pv.shot_id
 		 JOIN scene sc ON sc.id = sh.scene_id
 		 WHERE t.id = ?`, takeID).
-		Scan(&t.ID, &t.ShotID, &t.PromptVersionID, &t.ModelName, &t.FilePath, &t.Status, &created, &ref.ProjectID, &ref.BranchID, &spec)
+		Scan(&t.ID, &t.ShotID, &t.PromptVersionID, &t.ModelName, &t.FilePath, &t.Status, &created, &ref.ProjectID, &ref.BranchID, &spec, &t.Stage)
 	if errors.Is(err, sql.ErrNoRows) {
 		return TakeRef{}, ErrNotFound
 	}

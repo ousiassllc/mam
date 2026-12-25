@@ -2,8 +2,15 @@ import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { BADGE_TONE } from '../lib/ui/badge';
 import { LINK_BUTTON } from '../lib/ui/button';
-import { CLIP_KIND_LABEL, TRANSITION_LABEL, type EditClip, type TransitionType } from '../lib/edit-model';
+import {
+  CLIP_KIND_LABEL,
+  TRANSITION_LABEL,
+  type EditClip,
+  type TextElement,
+  type TransitionType,
+} from '../lib/edit-model';
 import { icon } from '../lib/ui/icon';
+import { renderClipTexts } from './timeline-texts';
 import type { EditTimelineBody } from './timeline-api';
 
 const RING = 'focus-visible:focus-ring';
@@ -32,6 +39,9 @@ export interface ClipRowView {
   trim(i: number, field: 'in' | 'out', input: HTMLInputElement): void;
   transition(i: number, type: TransitionType, raw?: string): void;
   caption(i: number, input: HTMLTextAreaElement): void;
+  addText(i: number): void;
+  updateText(i: number, at: number, patch: Partial<TextElement>): void;
+  removeText(i: number, at: number): void;
 }
 
 /** The key of a row: the clip itself, so that the DOM (and the focus in it) moves with the clip when the clips are reordered. */
@@ -110,5 +120,6 @@ export function renderClipRow(c: EditClip, i: number, body: EditTimelineBody, vi
         @change=${(e: Event) => view.caption(i, e.target as HTMLTextAreaElement)}
       ></textarea>
     </label>
+    ${renderClipTexts(c, i, body.limits, view)}
   </li>`;
 }

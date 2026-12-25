@@ -18,7 +18,7 @@ func init() {
 		}
 		svc := env.ShotAudio
 		shot := func(v shotaudiosvc.View) shotaudio.Shot {
-			out := shotaudio.Shot{Scene: v.Scene, Number: v.Number, HasAudio: v.Tie != nil}
+			out := shotaudio.Shot{Label: v.Label, HasAudio: v.Tie != nil}
 			if v.Tie != nil {
 				out.Seconds, out.Problem = v.Tie.Seconds, v.Tie.Problem
 			}

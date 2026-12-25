@@ -90,6 +90,6 @@ func ApplyAnswer(brief *domain.Brief, f domain.BriefField, text string) *domain.
 func Changed(a, b domain.Brief) bool {
 	return !slices.Equal(a.Assets, b.Assets) || !slices.Equal(a.References, b.References) ||
 		!slices.Equal(a.Delegated, b.Delegated) || a.AdditionalInstruction != b.AdditionalInstruction ||
-		!maps.Equal(a.Sources, b.Sources) || a.ProposedSubject != b.ProposedSubject ||
+		!slices.Equal(a.RequiredTexts, b.RequiredTexts) || !maps.Equal(a.Sources, b.Sources) || a.ProposedSubject != b.ProposedSubject ||
 		slices.ContainsFunc(domain.RequiredBriefFields(), func(f domain.BriefField) bool { return a.Get(f) != b.Get(f) })
 }

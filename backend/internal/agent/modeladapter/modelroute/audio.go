@@ -26,7 +26,7 @@ func (e Env) audioVideo(q domain.QualityPolicy, vn VideoNeed, route modeladapter
 		targets = []modeladapter.VideoTarget{{Model: vn.Forced, Resolution: route.Primary.Resolution}}
 	}
 	needOf := func(res string) need {
-		return need{video: true, res: res, seconds: vn.Seconds, keyframe: vn.Keyframe, audio: true, reference: vn.Reference, assigned: pair}
+		return need{video: true, res: res, seconds: vn.Seconds, keyframe: vn.Keyframe, lastFrame: vn.LastFrame, audio: true, reference: vn.Reference, assigned: pair}
 	}
 	var passed []Problem
 	var fit []modeladapter.VideoTarget

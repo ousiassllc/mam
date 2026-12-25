@@ -13,7 +13,7 @@ import (
 
 // CreateChild makes the Project that generates the variant, or returns the one it has already. The Project is AUTO and starts at
 // VISUAL_DESIGN with the variant's Concept / Script as its script version 1 (choosing the pattern is the approval of its script). It gets
-// its own copy of the source Project's settings, budget ceilings, Quality/Cost Policy overrides, cloned voices, Brief, assets, Reference Library, Characters, Products, Locations,
+// its own copy of the source Project's settings (draft generation, supplied photo mode and Judge features included), budget ceilings, Quality/Cost Policy overrides, cloned voices, Brief, assets, Reference Library, Characters, Products, Locations,
 // World State and Project LOCKs and Brand constraints; the asset files are shared. notice is the first message of its thread.
 func (r *Repository) CreateChild(ctx context.Context, variantID, notice string) (string, error) {
 	var childID string
@@ -63,14 +63,18 @@ type copier struct {
 
 func (c copier) project(ctx context.Context) error {
 	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project (id, state, mode, confirmation_level, custom_checkpoints, production_template, quality_policy,
-		project_budget_ceiling, shot_budget_ceiling, created_at)
+		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, created_at)
 		SELECT ?, 'VISUAL_DESIGN', 'auto', confirmation_level, custom_checkpoints, production_template, quality_policy,
-		project_budget_ceiling, shot_budget_ceiling, ? FROM project WHERE id = ?`, c.child, c.now, c.source); err != nil {
+		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, ? FROM project WHERE id = ?`, c.child, c.now, c.source); err != nil {
 		return fmt.Errorf("insert project: %w", err)
 	}
 	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project_policy (project_id, max_retries, max_generation_seconds, min_acceptance_score, min_axis_score)
 		SELECT ?, max_retries, max_generation_seconds, min_acceptance_score, min_axis_score FROM project_policy WHERE project_id = ?`, c.child, c.source); err != nil {
 		return fmt.Errorf("copy project policy: %w", err)
+	}
+	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project_judge_feature (project_id, audio_judge, replan, repair_memory)
+		SELECT ?, audio_judge, replan, repair_memory FROM project_judge_feature WHERE project_id = ?`, c.child, c.source); err != nil {
+		return fmt.Errorf("copy judge features: %w", err)
 	}
 	if err := c.assets(ctx); err != nil {
 		return err

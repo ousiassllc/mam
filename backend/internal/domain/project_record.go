@@ -43,3 +43,32 @@ func ProjectName(subject, firstMessage string) string {
 	}
 	return UntitledProject
 }
+
+// FinalQCVerdict is the result of Final QC.
+type FinalQCVerdict string
+
+// Final QC verdicts.
+const (
+	FinalQCPass FinalQCVerdict = "pass"
+	FinalQCFail FinalQCVerdict = "fail"
+)
+
+// QCFinding is one finding of Final QC. Stage is where the Project goes back to: StateEditing or
+// StateAudio. An Advisory finding (a broken Advisory Brand constraint) is a warning: it does not
+// fail Final QC.
+type QCFinding struct {
+	Check    string       `json:"check"`
+	Message  string       `json:"message"`
+	Stage    ProjectState `json:"stage"`
+	Advisory bool         `json:"advisory,omitempty"`
+}
+
+// FinalQCResult is one row of final_qc_result.
+type FinalQCResult struct {
+	ID                     string
+	ProjectID              string
+	AudioTimelineVersionID string
+	Verdict                FinalQCVerdict
+	Findings               []QCFinding
+	CreatedAt              time.Time
+}

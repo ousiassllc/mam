@@ -55,9 +55,11 @@
 - **2026-11-15**（#1153。モデルごとの JSON の `checked_at` は 2026-11-15）: 標準の動画 1 件。`wan22-s2v-14b`（商用OK。Apache-2.0）。2026-11-14 の見送りの確認（#1014）で読んだ配布元・取得元のカードを、追加にあたって 2026-11-15 に確かめた。
 - **2026-12-22**（#1283。モデルごとの JSON の `checked_at` も 2026-12-22）: 成人向けの画像 1 件。`haruki-mix-kr2-v2-int8`（条件つき。作者のモデルページの条件と Krea 2 Community License）。
 - **2026-12-23**（#1289〜#1294。モデルごとの JSON の `checked_at` も 2026-12-23）: 一般向けの画像 6 件 `krea2-turbo-int8`・`z-image-turbo`・`anima-turbo`・`flux3-image-klein`・`moss-image-sft`・`ming-image-02-design`。
+- **2026-12-24**（#1307。モデルごとの JSON の `checked_at` も 2026-12-24）: ローカルの MiniMax H3 の 2 件 `minimax-h3-16gb`・`minimax-h3-ref2va-16gb`。
 
 | モデル | 答え | 根拠（一次情報） |
 |---|---|---|
+| `minimax-h3-16gb`・`minimax-h3-ref2va-16gb` | 条件つき | MiniMax H3 Community License Agreement（`MiniMaxAI/MiniMax-H3` の LICENSE。2026-08-02）。**許諾地域は米国・EU・英国・韓国を除く全世界**（生成物も地域の外では使えない）。年間売上が 2,000 万米ドルを超える商用は事前の書面の許可、商用の画面への「MiniMax H3」の表示が必要。Turbo LoRA（`lightx2v/Minimax-h3-Turbo`）も同じライセンス。テキストエンコーダーの元の Qwen3-VL-32B は Apache-2.0。`excluded_regions` は `US`・`EU`・`GB`・`KR`。クラウドの `minimax-h3`（API の規約。`cloud.json`）とは別に判断する。#1307 |
 | `sdxl-base`・`ltx-video-2b` | 商用OK | OpenRAIL(++)-M。使用制限（Attachment A）つき |
 | `flux1-schnell`・`qwen-image`・`wan22-*`（ベース）・`chroma1-hd` | 商用OK | Apache-2.0 |
 | `flux2-klein-4b` | 商用OK | Apache-2.0（モデルカード `black-forest-labs/FLUX.2-klein-4B`・`-4b-fp8` の `license: apache-2.0` と `LICENSE.md`）。テキストエンコーダー Qwen3 4B も Apache-2.0。VAE は FLUX.2 [dev]（非商用）の再配布ではなく、Apache-2.0 の klein のリポジトリ（`Comfy-Org/Flux-2-Klein-4B`）のファイルを使う。9B と dev は非商用のため入れない |

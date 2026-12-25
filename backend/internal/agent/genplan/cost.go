@@ -2,22 +2,11 @@ package genplan
 
 import (
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter"
 	"github.com/ousiassllc/mam/backend/internal/agent/modeladapter/chatgptid"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
-
-// numbers writes the Shot numbers as "1・2・3".
-func numbers(nums []int) string {
-	text := make([]string, len(nums))
-	for i, n := range nums {
-		text[i] = strconv.Itoa(n)
-	}
-	return strings.Join(text, "・")
-}
 
 // priced is the estimate of one call that costs c: a price above 0 is known, a local model without a price is free, anything else (a
 // cloud model without a price in models.json, the ChatGPT subscription's model) is unknown. It never makes a price up.
@@ -48,13 +37,13 @@ func imageCost(cfg modeladapter.Config, purpose modeladapter.ImagePurpose) (Cost
 	return c, models
 }
 
-// packCost is the most one Reference Pack costs: the three identity images (a new image or an edit of the material the user gave, whichever
+// packCost is the most one Reference Pack costs: the four identity images (a new image or an edit of the material the user gave, whichever
 // is dearer) and the three edits (Style, Lighting, Keyframe). It also names the models that make them and the ones whose price is unknown.
 func packCost(cfg modeladapter.Config) (c Cost, models string, unpriced []string) {
 	fresh, freshModels := imageCost(cfg, modeladapter.PurposeNewReference)
 	edit, editModels := imageCost(cfg, modeladapter.PurposeEditReference)
 	identity := Cost{USD: max(fresh.USD, edit.USD), Unknown: fresh.Unknown || edit.Unknown}
-	c = Cost{USD: float64(packImages/2)*identity.USD + float64(packImages/2)*edit.USD, Unknown: identity.Unknown || edit.Unknown}
+	c = Cost{USD: float64(packImages-3)*identity.USD + 3*edit.USD, Unknown: identity.Unknown || edit.Unknown}
 	for _, m := range append(slices.Clone(freshModels), editModels...) {
 		if priced(cfg, m, cfg.ImageCost(m)).Unknown && !slices.Contains(unpriced, string(m)) {
 			unpriced = append(unpriced, string(m))
