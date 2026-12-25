@@ -10,6 +10,7 @@ import (
 
 	"github.com/ousiassllc/mam/backend/internal/agent/briefing"
 	"github.com/ousiassllc/mam/backend/internal/agent/orchestrator"
+	"github.com/ousiassllc/mam/backend/internal/bgwork"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/previewcache"
 	"github.com/ousiassllc/mam/backend/internal/repository"
@@ -28,7 +29,8 @@ type core struct {
 	assetsDir string
 	logger    *slog.Logger
 	// previews makes the preview files (Take proxies and thumbnails, Rough Cuts) once, bounded in size.
-	previews *previewcache.Cache
+	previews  *previewcache.Cache
+	followUps bgwork.Group // the background work a job change starts (watchJobs); Services.Close waits for it
 	// pipeline drives the AUTO pipeline; nil when no Reasoning LLM is configured.
 	pipeline *orchestrator.Orchestrator
 	// afterAnswer lets the AUTO editing chain go on after the user changed something (see kick).
