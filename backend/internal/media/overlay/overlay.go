@@ -62,9 +62,10 @@ func Filters(dir string, i int, caption string, texts []textel.Element, w, h int
 				x = fmt.Sprintf("(%d-text_w)/2", safe.Left+safe.Right)
 			}
 			// y is measured from the baseline, so that lines of different glyphs sit alike.
-			m := animate(b, line.Baseline)
-			fmt.Fprintf(&out, "%s:fontsize=%s:%s:boxborderw=%d:x=%s:y=%s%s%s",
-				filter, m.size, roleStyle(b.Element.Role, b.Size), b.Pad, x, m.y, m.options, enableWhile(b.Element))
+			for _, m := range animate(b, line.Baseline) {
+				fmt.Fprintf(&out, "%s:fontsize=%d:%s:boxborderw=%d:x=%s:y=%s%s",
+					filter, m.size, roleStyle(b.Element.Role, b.Size), b.Pad, x, m.y, m.options)
+			}
 		}
 	}
 	return out.String(), nil

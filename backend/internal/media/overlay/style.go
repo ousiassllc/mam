@@ -2,6 +2,7 @@ package overlay
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
@@ -28,18 +29,31 @@ func roleStyle(role textel.Role, size int) string {
 	return textStyle
 }
 
-// motion is how a line of a block is drawn over time: the values of fontsize and y (the baseline minus the ascent) and
-// the options added for the entrance. A block without animation gets constants and no option.
-type motion struct{ size, y, options string }
+// motion is one drawtext of a line of a block: its font size, the value of y (the baseline minus the ascent) and the
+// options added for the entrance and the time it is shown.
+type motion struct {
+	size       int
+	y, options string
+}
 
-func animate(b textel.Block, baseline int) motion {
-	m := motion{size: fmt.Sprint(b.Size), y: fmt.Sprintf("%d-ascent", baseline)}
+// popSteps are the sizes a popping text takes over its entrance, each until that share of it; its own size follows.
+var popSteps = []struct{ until, scale float64 }{
+	{0.25, textel.PopStartScale}, {0.5, 0.98}, {0.75, textel.PopPeakScale}, {1, 1.02},
+}
+
+// animate is the drawtext filters that draw one line of a block over its time. Every one has a constant font size:
+// ffmpeg 8.0.1 crashes (segmentation fault) on a fontsize expression, so a pop is several filters shown one after
+// another.
+func animate(b textel.Block, baseline int) []motion {
+	// shownShare is the most of a text's time its entrance takes: the last frames show it whole.
+	const shownShare = 0.8
+	m := motion{size: b.Size, y: fmt.Sprintf("%d-ascent", baseline)}
 	seconds := b.Element.AnimationSeconds
 	if seconds == 0 {
 		seconds = textel.DefaultAnimationSeconds
 	}
 	if shown := b.Element.Duration; shown > 0 {
-		seconds = min(seconds, shown) // a text shown for less than its entrance still appears whole
+		seconds = min(seconds, shown*shownShare) // a text shown for less than its entrance still appears whole
 	}
 	// done goes from 0 to 1 over the entrance. t is the time of the cut.
 	done := fmt.Sprintf("min(1,max(0,(t-%.3f)/%.3f))", b.Element.Start, seconds)
@@ -51,11 +65,31 @@ func animate(b textel.Block, baseline int) motion {
 		m.y = fmt.Sprintf("'%d+%d*pow(1-%s,2)-ascent'", baseline, b.Slide, done)
 		m.options = fmt.Sprintf(":alpha='%s'", done)
 	case textel.AnimationPop:
-		// Grows to the peak in the first 60 % of the entrance, then settles.
-		const peakAt = 0.6
-		m.size = fmt.Sprintf("'%d*if(lt(%s,%.1f),%.2f+%.3f*%s,%.2f-%.3f*(%s-%.1f))'", b.Size,
-			done, peakAt, textel.PopStartScale, (textel.PopPeakScale-textel.PopStartScale)/peakAt, done,
-			textel.PopPeakScale, (textel.PopPeakScale-1)/(1-peakAt), done, peakAt)
+		return pop(b.Element, m, seconds)
 	}
-	return m
+	m.options += enableWhile(b.Element)
+	return []motion{m}
+}
+
+// pop is the filters of a popping line: popSteps over the entrance of seconds, then settled for the rest of the time of e.
+func pop(e textel.Element, settled motion, seconds float64) []motion {
+	out := make([]motion, 0, len(popSteps)+1)
+	from := e.Start
+	for _, s := range popSteps {
+		to := e.Start + s.until*seconds
+		step := settled
+		step.size = int(math.Round(float64(settled.size) * s.scale))
+		step.options = fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", from, to)
+		out, from = append(out, step), to
+	}
+	end := e.Start + e.Duration
+	switch {
+	case e.Duration == 0:
+		settled.options = fmt.Sprintf(":enable='gte(t,%.3f)'", from)
+	case from < end-1e-9:
+		settled.options = fmt.Sprintf(":enable='gte(t,%.3f)*lt(t,%.3f)'", from, end)
+	default:
+		return out // shown only for its entrance
+	}
+	return append(out, settled)
 }

@@ -2,6 +2,7 @@ package overlay_test
 
 import (
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -48,10 +49,20 @@ func TestFilters_Animations(t *testing.T) {
 	assert.Regexp(t, `:y='\d+\+30\*pow\(1-min\(1,max\(0,\(t-1\.000\)/0\.400\)\),2\)-ascent'`, slide)
 	assert.Contains(t, slide, ":alpha='min(1,max(0,(t-1.000)/0.400))'"+window)
 
-	pop := with(textel.AnimationPop, 0)
-	assert.Regexp(t, `:fontsize='60\*if\(lt\(.+,0\.6\),0\.90\+0\.250\*.+,1\.05-0\.125\*\(.+-0\.6\)\)':`, pop)
+	// A pop is constant sizes one after another, never a fontsize expression (ffmpeg 8.0.1 crashes on one).
+	pop := with(textel.AnimationPop, 0.4)
+	var drawn []string
+	for _, m := range regexp.MustCompile(`:fontsize=([^:]+):.*?:enable='([^']+)'`).FindAllStringSubmatch(pop, -1) {
+		drawn = append(drawn, m[1]+" "+m[2])
+	}
+	assert.Equal(t, []string{
+		"54 gte(t,1.000)*lt(t,1.100)",
+		"59 gte(t,1.100)*lt(t,1.200)",
+		"63 gte(t,1.200)*lt(t,1.300)",
+		"61 gte(t,1.300)*lt(t,1.400)",
+		"60 gte(t,1.400)*lt(t,3.000)",
+	}, drawn, "90 %, up to 105 %, back to the size of the text, from Start to Start + Duration")
 	assert.NotContains(t, pop, "alpha=")
-	assert.Contains(t, pop, window)
 }
 
 func TestFilters_EveryRoleLooksDifferent(t *testing.T) {
@@ -77,8 +88,8 @@ func TestFilters_TheCaptionKeepsItsLook(t *testing.T) {
 	assert.Len(t, entries, 1)
 }
 
-func TestFilters_AnEntranceLongerThanTheTextIsShownEndsWhenItDoes(t *testing.T) {
+func TestFilters_AnEntranceLongerThanTheTextIsShownEndsBeforeItDoes(t *testing.T) {
 	got := filters(t, textel.Element{Text: "PR", Start: 1, Duration: 0.2, Animation: textel.AnimationFade})
 
-	assert.Contains(t, got, ":alpha='min(1,max(0,(t-1.000)/0.200))'", "it is fully there before it goes")
+	assert.Contains(t, got, ":alpha='min(1,max(0,(t-1.000)/0.160))'", "it is fully there before it goes")
 }
