@@ -63,9 +63,9 @@ type copier struct {
 
 func (c copier) project(ctx context.Context) error {
 	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project (id, state, mode, confirmation_level, custom_checkpoints, production_template, quality_policy,
-		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, created_at)
+		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, style_preset, created_at)
 		SELECT ?, 'VISUAL_DESIGN', 'auto', confirmation_level, custom_checkpoints, production_template, quality_policy,
-		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, ? FROM project WHERE id = ?`, c.child, c.now, c.source); err != nil {
+		project_budget_ceiling, shot_budget_ceiling, draft_generation, supplied_photo_mode, style_preset, ? FROM project WHERE id = ?`, c.child, c.now, c.source); err != nil {
 		return fmt.Errorf("insert project: %w", err)
 	}
 	if _, err := c.tx.ExecContext(ctx, `INSERT INTO project_policy (project_id, max_retries, max_generation_seconds, min_acceptance_score, min_axis_score)

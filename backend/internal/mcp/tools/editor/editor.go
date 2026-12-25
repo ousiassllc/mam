@@ -19,10 +19,10 @@ func Register(r *mcpkit.Registrar, svc *service.Services) {
 		"編集画面の状態（Project の状態・最新の Edit Timeline の概要と Editor Judge・音声・声の複製・Final QC・書き出し一覧・書き出しの既定値）/ Editing state of a Project: timeline, judge, audio, voices, Final QC and exports. 画面の GET /projects/:id/edit と同じ内容。",
 		getView(svc.Editor))
 	mcpkit.Read(r, "get_edit_timeline",
-		"最新の Edit Timeline の全クリップ（Shot の順序・Cut Point・Transition・字幕・各クリップの開始秒）/ Latest Edit Timeline with every clip. Rough Cut 前は not_found。",
+		"最新の Edit Timeline の全クリップ（Shot の順序・Cut Point・Transition・字幕・モーション・クロップ・エンドカード・見せ場・各クリップの開始秒）と全体の演出 style（プリセット・ルック・オーバーレイ）/ Latest Edit Timeline with every clip. Rough Cut 前は not_found。",
 		getTimeline(svc.Editor))
 	mcpkit.Write(r, "save_edit_timeline",
-		"クリップ列を Edit Timeline の次の版として保存する。timeline_id が最新でなければ conflict、Take が Shot のものでない・区間が 0.5 秒未満・Take の長さ超過は validation。保存すると Project は EDITING に戻る / Save clips as the next Edit Timeline version.",
+		"クリップ列を Edit Timeline の次の版として保存する。timeline_id が最新でなければ conflict、Take が Shot のものでない・区間が 0.5 秒未満・Take の長さ超過は validation。保存すると Project は EDITING に戻る。変えた演出は手動指定として扱い Rough Cut を作り直しても残る。crop / end_card / highlight / style は省略すると土台の版のまま / Save clips as the next Edit Timeline version.",
 		saveTimeline(svc.Editor))
 	mcpkit.Write(r, "create_rough_cut",
 		"全 Shot の Selected Take から Rough Cut を作って EDITING にする（Production Template に合わせた編集つき。Editing が MANUAL / LOCK の Shot の手編集は残る）/ Make the Rough Cut from the Selected Takes. 画面の「Rough Cut を作る」と同じ。",

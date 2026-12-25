@@ -1,3 +1,4 @@
+import type { TimelineStyle } from '../lib/edit/effects';
 import type { TransitionType } from '../lib/edit/transition';
 import type { EditClip, EditLimits } from '../lib/edit-model';
 
@@ -7,6 +8,7 @@ export interface EditTimelineBody {
   version_number: number;
   duration_seconds: number;
   clips: EditClip[];
+  style?: TimelineStyle;
   branch_id?: string;
   save_url: string;
   preview_url: string;

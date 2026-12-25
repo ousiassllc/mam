@@ -220,6 +220,7 @@ func TestEditor_AudioFilesAreRemovedWhenTheTimelineCannotBeSaved(t *testing.T) {
 
 func TestEditor_ABranchRoughCutFadesAtTheSceneBoundaryAndNumbersTheScenesOfTheStory(t *testing.T) {
 	e := newEditorApp(t)
+	e.execSQL(`UPDATE project SET style_preset = '' WHERE id = ?`, e.project) // without a Style Preset: DRAMA "auto" is minimal, all cuts
 	e.setState("VISUAL_DESIGN")
 	require.Equal(t, http.StatusOK, e.form(http.MethodPost, "/takes/t1/select", nil).Code)
 	rec := e.form(http.MethodPost, "/shots/"+e.shotID+"/branch", url.Values{"name": {"逃げる"}})

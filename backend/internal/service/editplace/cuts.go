@@ -143,8 +143,12 @@ func MediaCut(tl domain.EditTimeline, i int, path string) media.Cut {
 }
 
 // Finish is the Editor Agent's work on a new Rough Cut: Advance, then CoverTransitions, then DefaultMotion on the
-// clips the user did not fix. kept is that of CoverTransitions. The notes say what was done.
-func Finish(in editor.JudgeInput, kept map[string]bool) (domain.EditTimeline, []string) {
+// clips the user did not fix. With a Style Preset its effects replace the default ones (see Style.finish). kept is
+// that of CoverTransitions. The notes say what was done.
+func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.EditTimeline, []string) {
+	if style.Preset != nil {
+		return style.finish(in, kept)
+	}
 	tl, notes := editor.Advance(in)
 	tl, covered := editor.CoverTransitions(tl, in.Shots, kept)
 	notes = append(notes, covered...)

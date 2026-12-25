@@ -25,6 +25,9 @@ templ Body(d Data) {
 		@molecules.SettingsSection("Production Template", "選ぶと Judge / Editor の評価軸の優先度が切り替わります。") {
 			@organisms.ProductionTemplateForm(d.Policy)
 		}
+		@molecules.SettingsSection("演出プリセット", "モーション・トランジション・テロップの動き・ルックの既定値をまとめて選びます。次の Rough Cut から反映します。") {
+			<div hx-get={ paths.Project(d.Policy.Project.ID, "style-preset") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
+		}
 		@molecules.SettingsSection("支給写真の扱い", "Creative Brief に添付した商品写真を、Reference Pack の Product 参照にどう使うかを選びます。") {
 			<div hx-get={ paths.Project(d.Policy.Project.ID, "supplied-photos") } hx-trigger="load" hx-target="this" hx-swap="outerHTML"></div>
 		}

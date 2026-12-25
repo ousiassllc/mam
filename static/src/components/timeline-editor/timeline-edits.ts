@@ -10,6 +10,7 @@ import {
   type EditClip,
   type EditLimits,
 } from '../lib/edit-model';
+import { withMotion } from '../lib/edit/effects';
 import type { ClipRowView } from './timeline-clip';
 
 /** What the edits of a clip row need of the editor. */
@@ -28,8 +29,13 @@ export interface EditHost {
 /** The edits of the fields of a clip row. */
 export function clipEdits(
   host: EditHost,
-): Pick<ClipRowView, 'trim' | 'transition' | 'caption' | 'addText' | 'updateText' | 'removeText'> {
+): Pick<
+  ClipRowView,
+  'trim' | 'transition' | 'caption' | 'addText' | 'updateText' | 'removeText' | 'motion' | 'animation' | 'endCard'
+> {
   const { limits } = host;
+  const replace = (index: number, edit: (clip: EditClip) => EditClip) =>
+    host.change(host.clips().map((c, i) => (i === index ? edit(c) : c)));
   return {
     trim(index, field, input) {
       const clip = host.clips()[index];
@@ -61,5 +67,12 @@ export function clipEdits(
     addText: (index) => host.change(addText(host.clips(), index, limits)),
     updateText: (index, at, patch) => host.change(updateText(host.clips(), index, at, patch)),
     removeText: (index, at) => host.change(removeText(host.clips(), index, at)),
+    motion: (index, type) => replace(index, (c) => withMotion(c, type)),
+    animation: (index, animation) =>
+      replace(index, (c) => ({
+        ...c,
+        texts: (c.texts ?? []).map(({ animation: _, ...t }) => (animation ? { ...t, animation } : t)),
+      })),
+    endCard: (index, on) => replace(index, (c) => ({ ...c, end_card: on })),
   };
 }

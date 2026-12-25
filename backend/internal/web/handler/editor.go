@@ -5,8 +5,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 	"github.com/ousiassllc/mam/backend/internal/web/middleware"
 	"github.com/ousiassllc/mam/backend/internal/web/organisms/editorpanel"
 	"github.com/ousiassllc/mam/backend/internal/web/pages"
@@ -165,11 +165,11 @@ func Export(svc *service.EditorService) gin.HandlerFunc {
 }
 
 // SaveEditTimeline saves the clips the timeline editor sends as the next version
-// (PUT /edit-timelines/:id, JSON {"clips":[{shot_id,take_id,in_point,out_point,transition,motion}]}).
+// (PUT /edit-timelines/:id, JSON editplace.SaveRequest).
 // It answers 204; the editor reloads the timeline it now has.
 func SaveEditTimeline(svc *service.EditorService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var tl domain.EditTimeline
+		var tl editplace.SaveRequest
 		if err := c.ShouldBindJSON(&tl); err != nil {
 			toast(c, unreadable(c, err, "clips", "タイムラインの内容を読み取れませんでした"))
 			return

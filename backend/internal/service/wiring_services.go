@@ -12,6 +12,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/mainwait"
 	"github.com/ousiassllc/mam/backend/internal/service/promotion"
 	"github.com/ousiassllc/mam/backend/internal/service/shotaudiosvc"
+	"github.com/ousiassllc/mam/backend/internal/service/stylesvc"
 	"github.com/ousiassllc/mam/backend/internal/service/suppliedphotos"
 )
 
@@ -28,6 +29,7 @@ func (w *wiring) services() *Services {
 		World:       w.worlds,
 		Director:    w.director,
 		Policy:      w.policyService(),
+		Styles:      stylesvc.New(d.DB, w.policyService().announce),
 		Supplied:    suppliedphotos.New(d.DB, w.policyService().announce),
 		Features:    w.features(),
 		Drafts:      w.drafts(),
