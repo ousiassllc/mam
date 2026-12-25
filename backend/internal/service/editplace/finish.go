@@ -68,7 +68,7 @@ func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.Edi
 	}
 	// The end card comes last: it arranges a required text laid above, and leaves texts and a layout set by hand.
 	if preset != nil && preset.EndCard(string(in.Template)) {
-		notes = append(notes, endcard.Apply(&tl, in.Template, func(i int) bool { return !open(tl.Clips[i]) })...)
+		notes = append(notes, endcard.Apply(&tl, in.Template, preset.Animation != "", func(i int) bool { return !open(tl.Clips[i]) })...)
 	}
 	return tl, notes
 }

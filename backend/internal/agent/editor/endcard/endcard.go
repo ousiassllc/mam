@@ -19,9 +19,10 @@ const (
 )
 
 // Apply lays the last clip of tl out as the end card, changing tl.Clips in place, and returns notes on what it did.
-// skip(i) leaves clip i alone, and so does a layout set by hand; texts set by hand are not moved. Only the product
-// and short video templates close on a card.
-func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, skip func(i int) bool) []string {
+// skip(i) leaves clip i alone, and so does a layout set by hand; texts set by hand are not moved. Without animate the
+// price and the call to action still follow each other, but appear at once. Only the product and short video templates
+// close on a card.
+func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, animate bool, skip func(i int) bool) []string {
 	last := len(tl.Clips) - 1
 	if template != domain.TemplateProductCM && template != domain.TemplateSNSShort || last < 0 || skip(last) || tl.Clips[last].Manual.Layout {
 		return nil
@@ -29,14 +30,14 @@ func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, skip fun
 	c := &tl.Clips[last]
 	c.EndCard = true
 	if !c.Manual.Texts {
-		c.Texts = arrange(c.Texts, c.Length())
+		c.Texts = arrange(c.Texts, c.Length(), animate)
 	}
 	return []string{fmt.Sprintf("クリップ %d をエンドカードにした（商品名・PR は上、価格 → CTA の順に下）", last+1)}
 }
 
 // arrange is a copy of the texts of an end card of length seconds: the product name and the PR mark at the top, the
 // price and then the call to action entering at the bottom, the price stacked above it. Other texts stay as they are.
-func arrange(texts []textel.Element, length float64) []textel.Element {
+func arrange(texts []textel.Element, length float64, animate bool) []textel.Element {
 	out := slices.Clone(texts)
 	price := min(priceDelay, length*priceShare)
 	cta := price
@@ -46,7 +47,10 @@ func arrange(texts []textel.Element, length float64) []textel.Element {
 	enter := func(e *textel.Element, start float64, animation textel.Animation) {
 		// It stays to the end of the clip.
 		e.Position, e.Start, e.Duration = textel.PositionBottom, start, 0
-		if e.Animation == "" {
+		switch {
+		case !animate:
+			e.Animation = ""
+		case e.Animation == "":
 			e.Animation = animation
 		}
 	}

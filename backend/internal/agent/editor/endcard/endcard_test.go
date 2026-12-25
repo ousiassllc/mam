@@ -31,7 +31,7 @@ func TestApply_ShowsThePriceThenTheCTAOnTheLastClip(t *testing.T) {
 		tl := timeline()
 		first := tl.Clips[0]
 
-		notes := endcard.Apply(&tl, template, never)
+		notes := endcard.Apply(&tl, template, true, never)
 
 		require.Len(t, notes, 1)
 		assert.Equal(t, first, tl.Clips[0], "no other clip changes")
@@ -60,7 +60,7 @@ func TestApply_StaggersWithinAShortClip(t *testing.T) {
 	tl := timeline()
 	tl.Clips[1].Out = domain.MinClipSeconds
 
-	endcard.Apply(&tl, domain.TemplateProductCM, never)
+	endcard.Apply(&tl, domain.TemplateProductCM, true, never)
 
 	price, cta := tl.Clips[1].Texts[1], tl.Clips[1].Texts[2]
 	assert.Less(t, price.Start, cta.Start)
@@ -81,7 +81,7 @@ func TestApply_LeavesAloneWhatItMay(t *testing.T) {
 		tl.Clips[1].Manual = c.manual
 		before := tl.Clips[1]
 
-		assert.Empty(t, endcard.Apply(&tl, c.template, func(int) bool { return c.skip }), name)
+		assert.Empty(t, endcard.Apply(&tl, c.template, true, func(int) bool { return c.skip }), name)
 		assert.Equal(t, before, tl.Clips[1], name)
 	}
 }
@@ -91,8 +91,22 @@ func TestApply_KeepsTextsSetByHand(t *testing.T) {
 	tl.Clips[1].Manual.Texts = true
 	want := timeline().Clips[1].Texts
 
-	endcard.Apply(&tl, domain.TemplateProductCM, never)
+	endcard.Apply(&tl, domain.TemplateProductCM, true, never)
 
 	assert.True(t, tl.Clips[1].EndCard)
 	assert.Equal(t, want, tl.Clips[1].Texts)
+}
+
+func TestApply_WithoutAnimationThePriceAndTheCallToActionStillFollowEachOther(t *testing.T) {
+	tl := domain.EditTimeline{Clips: []domain.EditClip{{Out: 3, Texts: []textel.Element{
+		{Role: textel.RolePrice, Text: "1,280円", Animation: textel.AnimationPop}, {Role: textel.RoleCTA, Text: "こちら"},
+	}}}}
+
+	endcard.Apply(&tl, domain.TemplateProductCM, false, never)
+
+	texts := tl.Clips[0].Texts
+	require.Len(t, texts, 2)
+	assert.Less(t, texts[0].Start, texts[1].Start)
+	assert.Empty(t, texts[0].Animation)
+	assert.Empty(t, texts[1].Animation)
 }
