@@ -85,6 +85,25 @@ func TestSync_MovesTheCutToTheNarrationAndSavesItAsTheVersionOfTheAudio(t *testi
 	assert.InDelta(t, 3.4, st.saved.Starts()[1], 0.03, "the cut point is where the speech of the line starts")
 }
 
+func TestSync_HearsTheTempoInTheWholeMusicFileOfAShortScene(t *testing.T) {
+	src, _ := fixture(t, map[string]editor.ShotFacts{})
+	// Clicks at 0.1 s and every 0.5 s after: the 3.4 s the file plays are too short to hear a tempo in.
+	require.NoError(t, src.Tools.Synthesize(context.Background(), "aevalsrc='0.8*sin(2*PI*1000*t)*lt(mod(t+0.4,0.5),0.03)':s=48000:d=10", 10, src.Path("bgm.wav")))
+	bgm := domain.AudioClip{Layer: domain.LayerBGM, Path: "bgm.wav", DurationSeconds: 3.4}
+	var in audiodirector.Input
+	sync := soundsync.Prepare(&in, src)
+	defer sync.Close()
+
+	arranged, err := in.Arrange(context.Background(), []domain.AudioClip{bgm})
+
+	require.NoError(t, err)
+	require.NotNil(t, arranged)
+	st := &store{}
+	_, err = sync.Save(context.Background(), st, &domain.AudioTimeline{})
+	require.NoError(t, err)
+	assert.InDelta(t, 3.1, st.saved.Starts()[1], 0.03)
+}
+
 func TestSync_AFixedCutOrNoNarrationStaysAsItIs(t *testing.T) {
 	for name, shots := range map[string]map[string]editor.ShotFacts{"fixed": {"b": {EditingFixed: true}}, "no narration": {}} {
 		src, made := fixture(t, shots)

@@ -255,6 +255,8 @@ type run struct {
 	plan Plan
 	// speech is who speaks the lines of the run.
 	speech speaker
+	// cueSounds counts the sounds generated for the cues.
+	cueSounds int
 }
 
 func (r *run) abs(rel string) string { return filepath.Join(r.d.Root, filepath.FromSlash(rel)) }

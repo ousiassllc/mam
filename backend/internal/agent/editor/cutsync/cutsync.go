@@ -54,8 +54,9 @@ type editor struct {
 func newEditor(tl domain.EditTimeline, fixed []bool, dialogue []Span) *editor {
 	e := &editor{tl: clone(tl), fixed: fixed, dialogue: dialogue, locked: map[int]bool{}}
 	for i, c := range e.tl.Clips {
-		// A cut point an earlier sync moved to the narration stays: the lines are placed at the starts of the Scenes,
-		// so that the next run would find their speech a little later again and move it on and on.
+		// A cut point an earlier sync set to the sound stays: the lines are placed at the starts of the Scenes, so that
+		// the next run would find their speech a little later again, and the music is made anew with other beats; it
+		// would move on and on.
 		e.locked[i] = c.Synced
 	}
 	return e
@@ -131,7 +132,7 @@ func (e *editor) toStarts(narration []Span) int {
 	return moved
 }
 
-// lock keeps the cut point of joint i where the narration put it.
+// lock keeps the cut point of joint i where the sound put it.
 func (e *editor) lock(i int) {
 	e.locked[i] = true
 	e.tl.Clips[i].Synced = true

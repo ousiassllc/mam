@@ -70,7 +70,8 @@ type EditClip struct {
 	Crop      editfx.Crop `json:"crop,omitzero"`
 	EndCard   bool        `json:"end_card,omitempty"`
 	Highlight bool        `json:"highlight,omitempty"`
-	// Synced says the cut point into the clip was set to the narration: the sync to the sound does not move it again.
+	// Synced says the cut point into the clip was set to the narration or to a beat: the sync to the sound does not
+	// move it again.
 	Synced bool              `json:"synced,omitempty"`
 	Manual editfx.ClipManual `json:"manual,omitzero"`
 }
