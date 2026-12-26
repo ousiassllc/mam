@@ -28,10 +28,17 @@ const (
 )
 
 // Range measures the picture of path from start to end seconds. The second result is false when it cannot be measured
-// (no ffmpeg, an unreadable file, fewer than two frames).
+// (no ffmpeg, an unreadable file, fewer than two frames). A range of a file that was measured before is not read again.
 func Range(ctx context.Context, tools *media.Tools, path string, start, end float64) (editfx.Measure, bool) {
 	if !tools.Available() || end <= start {
 		return editfx.Measure{}, false
+	}
+	k, ok := cacheKey(tools.FFmpegPath(), path, start, end)
+	if !ok {
+		return editfx.Measure{}, false
+	}
+	if m, ok := cached(k); ok {
+		return m, true
 	}
 	n := strconv.Itoa(side)
 	out, err := tools.Analyze(ctx, path, start, end-start, "format=yuv420p,signalstats,scale="+n+":"+n+":flags=neighbor,"+
@@ -39,7 +46,11 @@ func Range(ctx context.Context, tools *media.Tools, path string, start, end floa
 	if err != nil {
 		return editfx.Measure{}, false
 	}
-	return parse(out)
+	m, ok := parse(out)
+	if ok {
+		remember(k, m)
+	}
+	return m, ok
 }
 
 // parse reads what metadata=print wrote: the mean YDIF of the frames after the first (which has nothing before it), and

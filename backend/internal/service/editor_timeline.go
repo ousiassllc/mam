@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/editmeasure"
 	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
 
@@ -137,6 +138,8 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
+	// The clips are measured now: the Editor Judge then has them at once, and an error of its model is that of the call.
+	editmeasure.Direction(ctx, s.styles, project.ID, s.tools, s.takes, s.assetPath, tl)
 	return tl, notes, nil
 }
 
