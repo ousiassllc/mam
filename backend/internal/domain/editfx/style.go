@@ -107,6 +107,8 @@ type Measure struct {
 type ClipManual struct {
 	Motion     bool `json:"motion,omitempty"`
 	Transition bool `json:"transition,omitempty"`
+	// Cut covers the In and Out points: the sync to the sound leaves the clip as it is.
+	Cut bool `json:"cut,omitempty"`
 	// Texts covers the caption and the text elements with their animations.
 	Texts bool `json:"texts,omitempty"`
 	// Layout covers Crop, EndCard and Highlight.

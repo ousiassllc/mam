@@ -178,7 +178,7 @@ func TestInsertedEffects_KeepWhatTheUserSetByHand(t *testing.T) {
 	texts := []textel.Element{{Role: textel.RoleBody, Text: "a"}}
 	clips := []domain.EditClip{{ShotID: "new", Motion: motion, Texts: texts, Manual: editfx.ClipManual{Motion: true, Texts: true}}}
 
-	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama)
+	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama, func(int) bool { return false })
 
 	assert.Equal(t, motion, clips[0].Motion)
 	assert.Equal(t, texts, clips[0].Texts)
@@ -186,7 +186,7 @@ func TestInsertedEffects_KeepWhatTheUserSetByHand(t *testing.T) {
 
 func TestInsertedEffects_AdditionalShotsFollowThePresetsMotion(t *testing.T) {
 	clips := []domain.EditClip{{ShotID: "a"}, {ShotID: "new"}}
-	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama)
+	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama, func(int) bool { return false })
 	pop, _ := stylepreset.Named(stylepreset.Pop)
 	assert.Equal(t, editfx.Motion{}, clips[0].Motion)
 	assert.Equal(t, pop.MotionFor(1), clips[1].Motion)

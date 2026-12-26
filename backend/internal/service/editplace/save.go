@@ -71,7 +71,7 @@ func (r SaveRequest) Timeline(base domain.EditTimeline) domain.EditTimeline {
 		old, _ := find(c.ShotID)
 		clip := c.EditClip
 		clip.Crop, clip.EndCard, clip.Highlight = or(c.Crop, old.Crop), or(c.EndCard, old.EndCard), or(c.Highlight, old.Highlight)
-		clip.Manual = old.Manual
+		clip.Manual, clip.SyncedAt = old.Manual, old.SyncedAt
 		out.Clips[i] = clip
 	}
 	s := &out.Style
@@ -88,6 +88,7 @@ func MarkManual(tl *domain.EditTimeline, base domain.EditTimeline) {
 		old, _ := find(c.ShotID)
 		m := &c.Manual
 		m.Motion = m.Motion || c.Motion != old.Motion
+		m.Cut = m.Cut || c.In != old.In || c.Out != old.Out
 		// The first clip has no transition: becoming the first is not choosing a cut.
 		m.Transition = m.Transition || (i > 0 && c.Transition != old.Transition)
 		m.Texts = m.Texts || c.Caption != old.Caption || !slices.Equal(c.Texts, textel.Fit(old.Texts, c.Length()))

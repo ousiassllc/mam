@@ -19,6 +19,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/service/audiosettings"
 	"github.com/ousiassllc/mam/backend/internal/service/audiosummary"
 	"github.com/ousiassllc/mam/backend/internal/service/localspeech"
+	"github.com/ousiassllc/mam/backend/internal/service/soundsync"
 	"github.com/ousiassllc/mam/backend/internal/service/voicerefsvc"
 	"github.com/ousiassllc/mam/backend/internal/worktrack"
 )
@@ -93,7 +94,7 @@ func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branch
 	if err != nil {
 		return EditorView{}, audioError(s.logger, err)
 	}
-	if err := s.fixMusic(ctx, projectID, branchID, &in); err != nil {
+	if err := soundsync.FixMusic(ctx, s.locks, s.editors, s.fileExists, repository.ErrNotFound, projectID, branchID, &in); err != nil {
 		return EditorView{}, err
 	}
 	clones, err := s.voices.List(ctx, projectID)
@@ -101,47 +102,50 @@ func (s *EditorService) GenerateAudioWith(ctx context.Context, projectID, branch
 		return EditorView{}, err
 	}
 	in.Voices, notes = localvoice.VoiceIDs(clones), append(notes, localvoice.CloneNotes(in.VoiceProvider, clones)...)
+	sync, err := s.soundSync(ctx, project.ID, ver, &in)
+	if err != nil {
+		return EditorView{}, err
+	}
+	defer sync.Close()
 	in.RunID = domain.NewID()
 	tl, err := s.audio.Produce(ctx, in)
 	if err != nil {
 		return EditorView{}, audioError(s.logger, err)
 	}
-	if _, err := s.editors.SaveAudioTimeline(context.WithoutCancel(ctx), projectID, branchID, tl); err != nil {
+	synced, err := sync.Save(context.WithoutCancel(ctx), s.editors, &tl)
+	if err == nil {
+		_, err = s.editors.SaveAudioTimeline(context.WithoutCancel(ctx), projectID, branchID, tl)
+	}
+	if err != nil {
 		// No Audio Timeline refers to the files of the run: they are not kept (the cost ledger is).
 		_ = s.audio.DiscardRun(in)
 		return EditorView{}, notFound(err)
 	}
 	run.Succeed() // what is left (the chat message, the view) is not the stage
-	s.announce(ctx, projectID, assistantText(audiosummary.Of(tl, branchID != "", notes...)))
+	s.announce(ctx, projectID, assistantText(audiosummary.Of(tl, branchID != "", append(synced, notes...)...)))
 	v, err := s.View(ctx, projectID, branchID)
 	v.ProviderNotes = notes
 	return v, err
 }
 
-// fixMusic holds the BGM when the Project's Music is MANUAL or LOCK (spec/spec.md §6): the Audio Director carries over the BGM of the
-// latest Audio Timeline, whose files are still there, instead of planning and making it again.
-func (s *EditorService) fixMusic(ctx context.Context, projectID, branchID string, in *audiodirector.Input) error {
-	locks, err := s.locks.ProjectLocks(ctx, projectID)
+// soundSync gives the run of in the sound effects of the cut and the sync of the cut to the sound.
+func (s *EditorService) soundSync(ctx context.Context, projectID string, ver domain.EditTimelineVersion, in *audiodirector.Input) (*soundsync.Sync, error) {
+	idx, err := s.shotIndex(ctx, projectID, ver.BranchID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if locks.Mode(domain.ParamMusic) == domain.LockAuto {
-		return nil
-	}
-	in.MusicFixed = true
-	prev, err := s.editors.LatestAudioTimeline(ctx, projectID, branchID)
-	if errors.Is(err, repository.ErrNotFound) {
-		return nil
-	}
+	facts, err := s.shotFacts(ctx, idx, ver.Timeline)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for _, c := range prev.Timeline.Clips {
-		if c.LayerOf() == domain.LayerBGM && s.fileExists(c.Path) {
-			in.FixedBGM = append(in.FixedBGM, c)
-		}
+	shape, err := s.deliveryShape(ctx, projectID)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	return soundsync.Prepare(in, soundsync.Source{
+		Version: ver, Shots: facts, Tools: *s.tools, Path: s.assetPath, Clips: s.videoClips, Shape: shape, Logger: s.logger,
+		Cuts: func(ctx context.Context, tl domain.EditTimeline) ([]media.Cut, error) { return s.cuts(ctx, tl, nil) },
+	}), nil
 }
 
 // audioScenes reads the Scenes of the cut in the order they play: where each sits in the finished video, how many clips it has, what the script

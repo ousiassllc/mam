@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
+	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/sfx"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/media"
@@ -18,13 +19,8 @@ import (
 // LineGap is the pause left between two spoken lines.
 const LineGap = 0.3
 
-// Levels and fades of the mix.
-const (
-	// LayerFadeSeconds is the fade in / out of BGM and Ambience at the ends of a Scene.
-	LayerFadeSeconds = 0.5
-	// lineTolerance is how far a line may run past the end of the clip it is lip-synced to.
-	lineTolerance = 0.1
-)
+// LayerFadeSeconds is the fade in / out of BGM and Ambience at the ends of a Scene.
+const LayerFadeSeconds = 0.5
 
 // Input is what Produce makes the Audio Timeline of: the cut, its Scenes and the Project's policy.
 type Input struct {
@@ -38,6 +34,11 @@ type Input struct {
 	Scenes []Scene
 	// Clips are the clips of the Edit Timeline with their Take files (used by Lip Sync).
 	Clips []VideoClip
+	// Cues are where the automatic sound effects go (made when the Quality Policy pays for SE and the Brief does not
+	// refuse effects).
+	Cues []sfx.Cue
+	// Arrange moves the cut to the lines and the music made so far; nil, or a nil result, leaves it as it is.
+	Arrange func(ctx context.Context, made []domain.AudioClip) (*Arranged, error)
 	// MusicFixed is true when the Project's Music is MANUAL or LOCK (spec/spec.md §6): the BGM is
 	// not planned or made again, and FixedBGM, the BGM of the previous Audio Timeline, is carried
 	// over as it is (none when there was none).
@@ -196,6 +197,9 @@ func (d *Director) produce(ctx context.Context, in Input, rel string) (domain.Au
 	if err := r.makeLayers(ctx); err != nil {
 		return domain.AudioTimeline{}, err
 	}
+	if err := r.toCut(ctx); err != nil {
+		return domain.AudioTimeline{}, err
+	}
 	if err := r.lipSync(ctx); err != nil {
 		return domain.AudioTimeline{}, err
 	}
@@ -246,6 +250,8 @@ type run struct {
 	plan Plan
 	// speech is who speaks the lines of the run.
 	speech speaker
+	// cueSounds counts the sounds generated for the cues.
+	cueSounds int
 }
 
 func (r *run) abs(rel string) string { return filepath.Join(r.d.Root, filepath.FromSlash(rel)) }
@@ -278,6 +284,8 @@ func (r *run) tracks() []media.Track {
 	out := make([]media.Track, 0, len(r.tl.Clips))
 	for _, c := range r.tl.Clips {
 		tr := media.Track{Path: r.abs(c.Path), Start: c.StartSeconds, GainDB: c.GainDB}
+		tr.Speech = c.LayerOf() == domain.LayerDialogue || c.LayerOf() == domain.LayerNarration
+		tr.Music = c.LayerOf() == domain.LayerBGM
 		switch c.LayerOf() {
 		case domain.LayerBGM, domain.LayerAmbience:
 			tr.Length, tr.Loop, tr.Fade = c.DurationSeconds, c.Loop, LayerFadeSeconds

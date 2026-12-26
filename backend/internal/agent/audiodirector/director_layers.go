@@ -1,10 +1,12 @@
 package audiodirector
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
+	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/sfx"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
@@ -49,6 +51,8 @@ type job struct {
 	seconds float64
 	loop    bool
 	cost    float64
+	// file names the generated file ("": the layer and the number of the clip).
+	file string
 	// call is nil when the provider is not configured.
 	call func(ctx context.Context) (Speech, error)
 }
@@ -84,6 +88,10 @@ func (r *run) makeLayers(ctx context.Context) error {
 	for _, layer := range []domain.AudioLayer{domain.LayerBGM, domain.LayerAmbience, domain.LayerSE, domain.LayerFoley} {
 		if layer == domain.LayerBGM && r.in.MusicFixed {
 			r.tl.Clips = append(r.tl.Clips, r.in.FixedBGM...)
+			continue
+		}
+		if (layer == domain.LayerSE || layer == domain.LayerFoley) && r.scope.Has(layer) && sfx.Silenced(r.in.Brief) {
+			r.skip(layer, "", domain.SkipPolicy, "Brief で効果音なしが指定されています")
 			continue
 		}
 		for _, j := range r.jobs(layer) {
@@ -172,7 +180,7 @@ func (r *run) make(ctx context.Context, j job) error {
 		return nil
 	}
 	n := len(r.tl.Clips) + 1
-	rel, length, err := r.save(ctx, fmt.Sprintf("%s-%02d", j.layer, n), speech)
+	rel, length, err := r.save(ctx, cmp.Or(j.file, fmt.Sprintf("%s-%02d", j.layer, n)), speech)
 	if err != nil {
 		r.skip(j.layer, j.prompt, domain.SkipError, err.Error())
 		return nil

@@ -10,10 +10,15 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/ousiassllc/mam/backend/internal/media/mix"
 )
 
 // TruePeakCeiling is the loudest true peak (dBTP) the mastered mix may reach.
 const TruePeakCeiling = -1.5
+
+// maxLRA is the widest loudness range loudnorm of an old ffmpeg takes.
+const maxLRA = 20.0
 
 // ErrSilent means a file has no sound to measure.
 var ErrSilent = errors.New("media: no sound")
@@ -116,6 +121,8 @@ type Track struct {
 	GainDB float64
 	// Fade fades the sound in and out over that many seconds (shortened to a quarter of Length).
 	Fade float64
+	// Speech is a spoken line; Music is turned down while one sounds (ducking).
+	Speech, Music bool
 }
 
 // chain is the filter chain that shapes the track before it is placed: trim, fade, level, delay.
@@ -159,33 +166,39 @@ func (t Tools) PlaceVoices(ctx context.Context, voices []Track, seconds float64,
 
 // Master mixes the sound of base (a video file; "" for none) and the tracks into one stereo track
 // of the given length, normalizes it to targetLUFS with a two-pass loudnorm (local DSP) and writes
-// it as AAC at dst. It returns the loudness of the written file. ErrSilent when there is no sound
-// at all.
+// it as AAC at dst. Music tracks are ducked under the Speech tracks. It returns the loudness of the
+// written file. ErrSilent when there is no sound at all.
 func (t Tools) Master(ctx context.Context, base string, tracks []Track, seconds, targetLUFS float64, dst string) (Loudness, error) {
-	var args, parts, labels []string
-	add := func(path, chain string, loop bool) {
-		i := len(labels)
+	var args, parts, others, speech, music []string
+	add := func(path, chain string, loop bool, bus *[]string) {
+		i := len(parts)
 		if loop {
 			args = append(args, "-stream_loop", "-1")
 		}
 		args = append(args, "-i", path)
 		parts = append(parts, fmt.Sprintf("[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo%s[m%d]", i, chain, i))
-		labels = append(labels, fmt.Sprintf("[m%d]", i))
+		*bus = append(*bus, fmt.Sprintf("[m%d]", i))
 	}
 	if base != "" {
-		add(base, "", false)
+		add(base, "", false, &others)
 	}
 	for _, tr := range tracks {
 		if tr.Loop && tr.Length <= 0 {
 			return Loudness{}, fmt.Errorf("master: looped track %s has no length", filepath.Base(tr.Path))
 		}
-		add(tr.Path, tr.chain(), tr.Loop)
+		bus := &others
+		switch {
+		case tr.Speech:
+			bus = &speech
+		case tr.Music:
+			bus = &music
+		}
+		add(tr.Path, tr.chain(), tr.Loop, bus)
 	}
-	if len(labels) == 0 {
+	if len(parts) == 0 {
 		return Loudness{}, ErrSilent
 	}
-	mix := strings.Join(labels, "") + fmt.Sprintf("amix=inputs=%d:duration=longest:normalize=0,apad=whole_dur=%s,atrim=end=%s[out]", len(labels), sec(seconds), sec(seconds))
-	graph := strings.Join(append(parts, mix), ";")
+	graph := strings.Join(append(parts, mix.Tail(others, speech, music, sec(seconds))), ";")
 
 	dir, name := filepath.Split(dst)
 	if dir == "" {
@@ -203,8 +216,14 @@ func (t Tools) Master(ctx context.Context, base string, tracks []Track, seconds,
 	if err != nil {
 		return Loudness{}, err
 	}
-	norm := fmt.Sprintf("loudnorm=I=%s:TP=%s:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true",
-		num(targetLUFS), num(TruePeakCeiling), num(first.Integrated), num(first.TruePeak), num(first.Range), num(first.Threshold), num(first.Offset))
+	// loudnorm falls back to riding the level over time when the mix ranges wider than the LRA asked for, which would
+	// undo the ducking: the music would not be back at its level after a line. A ducked mix keeps its own range.
+	lra := 11.0
+	if len(speech) > 0 && len(music) > 0 {
+		lra = min(max(lra, math.Ceil(first.Range)), maxLRA)
+	}
+	norm := fmt.Sprintf("loudnorm=I=%s:TP=%s:LRA=%s:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true",
+		num(targetLUFS), num(TruePeakCeiling), num(lra), num(first.Integrated), num(first.TruePeak), num(first.Range), num(first.Threshold), num(first.Offset))
 	if err := t.write(ctx, dst, "mp4", seconds, []string{"-i", raw, "-af", norm + ",aresample=48000,aformat=channel_layouts=stereo", "-c:a", "aac", "-b:a", "192k", "-vn"}); err != nil {
 		return Loudness{}, err
 	}

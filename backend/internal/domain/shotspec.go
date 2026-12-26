@@ -3,6 +3,7 @@ package domain
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -65,6 +66,17 @@ type SpecCamera struct {
 	Lens     string `json:"lens,omitempty"`
 	Framing  string `json:"framing"`
 	Movement string `json:"movement,omitempty"`
+}
+
+// Moves reports whether the movement asks the camera to travel or zoom (a static or handheld camera does not,
+// whatever else the words say: "static, no pan").
+func (c SpecCamera) Moves() bool {
+	m := strings.ToLower(c.Movement)
+	in := func(word string) bool { return strings.Contains(m, word) }
+	if slices.ContainsFunc([]string{"static", "locked"}, in) {
+		return false
+	}
+	return slices.ContainsFunc([]string{"push", "pull", "orbit", "doll", "zoom", "pan", "track", "crane", "tilt", "arc", "rotat", "slide", "drift", "follow"}, in)
 }
 
 // SpecLighting is the lighting; Inherit "previous_shot" keeps the previous Shot's lighting.

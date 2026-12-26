@@ -75,6 +75,8 @@ type ShotFacts struct {
 	Texts []textel.Required
 	// HasProduct is true when the product is in the Shot (its Canonical Shot Spec names one).
 	HasProduct bool
+	// CameraMoves is true when the Take was asked to move the camera (SpecCamera.Moves).
+	CameraMoves bool
 	// EditingFixed is true when the Shot's Editing parameter is MANUAL or LOCK (spec/spec.md §6):
 	// the cut of its clip is the user's, so the Editor Agent does not trim, extend or caption it.
 	EditingFixed bool

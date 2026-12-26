@@ -67,10 +67,13 @@ type EditClip struct {
 	// Motion is the slow camera move of the picture (zero for none).
 	Motion editfx.Motion `json:"motion,omitzero"`
 	// Crop, EndCard (laid out as the closing card) and Highlight (a product showcase the overlay covers) are the layout.
-	Crop      editfx.Crop       `json:"crop,omitzero"`
-	EndCard   bool              `json:"end_card,omitempty"`
-	Highlight bool              `json:"highlight,omitempty"`
-	Manual    editfx.ClipManual `json:"manual,omitzero"`
+	Crop      editfx.Crop `json:"crop,omitzero"`
+	EndCard   bool        `json:"end_card,omitempty"`
+	Highlight bool        `json:"highlight,omitempty"`
+	// SyncedAt is the second of the video a sync to the sound set the cut point into the clip to (0: none): the sync
+	// does not move a cut point that is still there.
+	SyncedAt float64           `json:"synced_at,omitempty"`
+	Manual   editfx.ClipManual `json:"manual,omitzero"`
 }
 
 // Length is the duration of the clip in seconds.

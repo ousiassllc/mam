@@ -15,6 +15,14 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
+// productStability replaces Stability First for a product commercial: a still picture of a product sells nothing, so
+// it asks for one small, slow camera move and motion around the product while keeping the package as it is.
+const productStability = "Stability First for a product commercial: the priority is a clean clip in which the product's shape and printed lettering never change, " +
+	"but the picture must not be a still. Set camera.movement to one small, slow, named move with its path and speed, such as \"slow_push_in\" (about 10% closer over the whole shot) " +
+	"or \"gentle_orbit\" (at most 15 degrees over the whole shot). In the acting beats add subtle motion around the product that fits the scene (rising steam, water droplets, " +
+	"shifting light or moving reflections) while the product itself stays put: it does not turn, move or deform, and its label keeps facing the camera. " +
+	"No fast motion, large rotation, whip pan, crash zoom or occlusion of the package."
+
 // Planner is the Prompt Planner Agent.
 type Planner struct{ llm llm.Completer }
 
@@ -100,6 +108,15 @@ Rules:
 - "constraints" are short snake_case rules the generation must keep (preserve_face_identity, preserve_wardrobe, preserve_product_geometry, preserve_logo, do_not_add_characters ...). Add the ones that protect what the references show.
 - Do not invent facts about the product (effects, prices, awards).`
 
+// directive is what the strategy asks of the plan under the Production Template.
+func directive(s domain.CandidateStrategy, t domain.ProductionTemplate) (string, bool) {
+	if s == domain.CandidateStabilityFirst && t == domain.TemplateProductCM {
+		return productStability, true
+	}
+	d, ok := strategyDirectives[s]
+	return d, ok
+}
+
 // Plan returns the Canonical Shot Spec of the Shot. The spec always has the Shot's duration; an
 // answer that is not a usable spec (no objective or framing, acting outside the Shot, text that is
 // not English) is an error wrapping planning.ErrInvalidPlan and is never returned.
@@ -138,7 +155,7 @@ func userPrompt(in Input) string {
 	if s := strings.TrimSpace(in.Instruction); s != "" {
 		b.WriteString("\n## Instruction from the director (must be reflected)\n" + s + "\n")
 	}
-	if d, ok := strategyDirectives[in.Strategy]; ok {
+	if d, ok := directive(in.Strategy, in.Template); ok {
 		b.WriteString("\n## Shooting strategy of this candidate (must be reflected)\n" + d + "\n")
 		if in.Current != nil && len(in.Manual) > 0 {
 			b.WriteString("The strategy applies to everything except the parts the user specified himself (" + partNames(in.Manual) + "): keep those as they are.\n")

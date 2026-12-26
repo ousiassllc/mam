@@ -64,6 +64,10 @@ func userPrompt(in Input, clip Clip, metrics domain.JudgeMetrics) string {
 		}
 		fmt.Fprintf(&b, "\nAlso give \"scores\": a number from 0 to 100 for each of these axes of the %s template, in priority order: %s.", in.Template.Label(), strings.Join(names, ", "))
 	}
+	if in.Template == domain.TemplateProductCM && in.Spec.Product != nil {
+		b.WriteString("\nThis is a product commercial: compare the product package across the frames, above all while the camera moves. A change of its shape, or lettering on it that warps, " +
+			"smears or changes, is at least \"medium\" (type \"product_logo_deformation\", dimension \"logo_text_accuracy\" or \"product_geometry\").")
+	}
 	if section := in.Brand.PromptSection(); section != "" {
 		b.WriteString("\n\nBRAND / SAFETY CONSTRAINTS of this project (check the frames against every one; text shown on screen counts):\n" + section)
 		b.WriteString("For each broken constraint report an issue with \"type\": \"" + domain.BrandIssueType + "\" and \"brand_constraint_id\" set to its id. A LOCKED constraint that is broken fails the Take whatever else is good; an ADVISORY one is only a warning.")

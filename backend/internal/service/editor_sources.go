@@ -12,6 +12,7 @@ type cutSource struct {
 	takeID  string
 	path    string // relative to the assets directory
 	seconds float64
+	moves   bool // set for an additional Shot whose Take already moves the camera
 }
 
 // takeSources is what one editing operation knows of the Takes it works on: the Takes come from one
