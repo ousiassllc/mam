@@ -22,10 +22,10 @@ type Music struct {
 }
 
 // Beats moves the cut points under a piece of music to its nearest beat. A cut point at the start of a narration
-// line stays there: the narration comes before the beat. No cut point is moved into a dialogue line. A cut point
+// line stays there, as do the joints held by the narration sync: the narration comes before the beat. No cut point is moved into a dialogue line. A cut point
 // that is on a beat now is marked (SyncedAt): the music of the next run does not move it again. It returns the number of
 // cut points moved.
-func Beats(tl domain.EditTimeline, fixed []bool, music []Music, narration, dialogue []Span) (domain.EditTimeline, int) {
+func Beats(tl domain.EditTimeline, fixed []bool, music []Music, narration, dialogue []Span, held ...int) (domain.EditTimeline, int) {
 	if len(music) == 0 {
 		return tl, 0
 	}
@@ -33,7 +33,7 @@ func Beats(tl domain.EditTimeline, fixed []bool, music []Music, narration, dialo
 	moved := 0
 	for i := 1; i < len(e.tl.Clips); i++ {
 		at := e.tl.Starts()[i]
-		if e.locked[i] || slices.ContainsFunc(narration, func(s Span) bool { return math.Abs(s.Start-at) < 2*onTime }) {
+		if e.locked[i] || slices.Contains(held, i) || slices.ContainsFunc(narration, func(s Span) bool { return math.Abs(s.Start-at) < 2*onTime }) {
 			continue
 		}
 		beat, ok := nearestBeat(music, at)

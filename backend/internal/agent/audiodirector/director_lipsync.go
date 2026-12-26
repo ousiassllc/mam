@@ -7,10 +7,10 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/lipclip"
 	"github.com/ousiassllc/mam/backend/internal/fsutil"
 	"github.com/ousiassllc/mam/backend/internal/media"
 )
@@ -44,13 +44,12 @@ func (r *run) lipSync(ctx context.Context) error {
 		if c.LayerOf() != domain.LayerDialogue || c.Speaker == "" {
 			continue
 		}
-		vi := slices.IndexFunc(r.in.Clips, func(v VideoClip) bool {
-			return c.StartSeconds >= v.Start-lineTolerance && c.StartSeconds < v.Start+v.Length()
-		})
+		span := func(i int) (float64, float64) { return r.in.Clips[i].Start, r.in.Clips[i].Length() }
+		vi, crosses := lipclip.Of(len(r.in.Clips), span, c.StartSeconds, c.End())
 		switch {
 		case vi < 0:
 			r.skip(domain.LayerLipSync, c.Text, domain.SkipError, "セリフがどのクリップにも入っていません")
-		case c.End() > r.in.Clips[vi].Start+r.in.Clips[vi].Length()+lineTolerance:
+		case crosses:
 			r.skip(domain.LayerLipSync, c.Text, domain.SkipError, "セリフがクリップの境目をまたぎます")
 			crossed[r.in.Clips[vi].Index] = true
 		default:

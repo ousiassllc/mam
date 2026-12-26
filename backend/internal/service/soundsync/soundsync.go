@@ -131,7 +131,7 @@ func (s *Sync) arrange(ctx context.Context, made []domain.AudioClip) (*audiodire
 	}
 	fixed := s.fixed()
 	tl, voiced := cutsync.Narration(s.src.Version.Timeline, fixed, narration, dialogue)
-	tl, beats := cutsync.Beats(tl, fixed, music, narration, dialogue)
+	tl, beats := cutsync.Beats(tl, fixed, music, narration, dialogue, voiced.Held...)
 	if voiced.Cuts+voiced.Telops+beats == 0 {
 		return nil, nil
 	}

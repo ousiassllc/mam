@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/lipclip"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
@@ -43,8 +44,11 @@ const (
 	minMatchRunes = 3
 )
 
-// Result says what was moved.
-type Result struct{ Cuts, Telops int }
+// Result says what was moved. Held are the joints the narration has its say on, moved or not: the beats leave them.
+type Result struct {
+	Cuts, Telops int
+	Held         []int
+}
 
 // editor works on one copy of a timeline.
 type editor struct {
@@ -95,6 +99,11 @@ func Narration(tl domain.EditTimeline, fixed []bool, narration, dialogue []Span)
 	res.Telops = e.telops(narration)
 	gaps := e.fillGaps(narration)
 	res.Cuts, res.Telops = res.Cuts+gaps.Cuts, res.Telops+gaps.Telops
+	for i := 1; i < len(e.tl.Clips); i++ {
+		if e.locked[i] {
+			res.Held = append(res.Held, i)
+		}
+	}
 	return e.tl, res
 }
 
@@ -124,6 +133,7 @@ func (e *editor) toStarts(narration []Span) int {
 			continue
 		}
 		taken[p.line] = true
+		e.locked[p.joint] = true // it is the line's cut point, however far the Takes let it go
 		if math.Abs(p.off) < onTime {
 			e.lock(p.joint)
 			continue
@@ -142,14 +152,12 @@ func (e *editor) lock(i int) {
 	e.tl.Clips[i].SyncedAt = round3(e.tl.Starts()[i])
 }
 
-// settle locks joint i, moved to short of its mark. One the Takes could not bring to the mark is only left alone for
-// the rest of the run.
+// settle records joint i, moved to short of its mark, when it got there: one the Takes could not bring to the mark is
+// tried again by the next run.
 func (e *editor) settle(i int, short float64) {
 	if math.Abs(short) < onTime {
 		e.lock(i)
-		return
 	}
-	e.locked[i] = true
 }
 
 // spare is the material of its Take a clip does not use: before its In and after its Out (none after when the length
@@ -192,7 +200,7 @@ func (e *editor) move(i int, d float64) float64 {
 	if e.intoDialogue(e.tl.Starts()[i], d) {
 		return 0
 	}
-	old, was, overlaps := *prev, *next, e.overlaps(i)
+	old, was, overlaps, lines := *prev, *next, e.overlaps(i), e.lineClips()
 	old.Texts, was.Texts = slices.Clone(prev.Texts), slices.Clone(next.Texts)
 	if d > 0 {
 		after := min(by, tail)
@@ -212,8 +220,10 @@ func (e *editor) move(i int, d float64) float64 {
 		}
 	}
 	prev.Texts, next.Texts = textel.Fit(prev.Texts, prev.Length()), textel.Fit(next.Texts, next.Length())
-	if e.overlaps(i) != overlaps {
-		*prev, *next = old, was // a transition a short clip had cut down would grow back and shorten the video
+	// A transition a short clip had cut down would grow back and shorten the video; and a transition makes the clips
+	// overlap, so that a line near the cut point can fall to the other clip although the cut point stays clear of it.
+	if e.overlaps(i) != overlaps || !slices.Equal(e.lineClips(), lines) {
+		*prev, *next = old, was
 		return 0
 	}
 	return d
@@ -240,6 +250,22 @@ func (e *editor) intoDialogue(at, d float64) bool {
 		inside := at > first && at < last
 		return !inside && to > first && from < last
 	})
+}
+
+// lineClip is what Lip Sync makes of a dialogue line: the clip it gives it to and whether the line runs over its end.
+type lineClip struct {
+	clip    int
+	crosses bool
+}
+
+func (e *editor) lineClips() []lineClip {
+	starts := e.tl.Starts()
+	span := func(i int) (float64, float64) { return starts[i], e.tl.Clips[i].Length() }
+	out := make([]lineClip, len(e.dialogue))
+	for n, s := range e.dialogue {
+		out[n].clip, out[n].crosses = lipclip.Of(len(starts), span, s.Start, s.End)
+	}
+	return out
 }
 
 // clipAt is the clip that is on screen at second at: the last one that has started.

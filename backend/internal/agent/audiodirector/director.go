@@ -19,13 +19,8 @@ import (
 // LineGap is the pause left between two spoken lines.
 const LineGap = 0.3
 
-// Levels and fades of the mix.
-const (
-	// LayerFadeSeconds is the fade in / out of BGM and Ambience at the ends of a Scene.
-	LayerFadeSeconds = 0.5
-	// lineTolerance is how far a line may run past the end of the clip it is lip-synced to.
-	lineTolerance = 0.1
-)
+// LayerFadeSeconds is the fade in / out of BGM and Ambience at the ends of a Scene.
+const LayerFadeSeconds = 0.5
 
 // Input is what Produce makes the Audio Timeline of: the cut, its Scenes and the Project's policy.
 type Input struct {

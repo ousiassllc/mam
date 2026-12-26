@@ -236,3 +236,26 @@ func TestNarration_DoesNotMoveACutPointOverADialogueLine(t *testing.T) {
 
 	assert.Zero(t, res.Cuts)
 }
+
+func TestBeats_DoesNotTakeBackAMoveTowardsANarrationLineThatFellShort(t *testing.T) {
+	// The Take of the first clip has 0.2 s to spare: the cut point gets to 3.2 s on its way to the line at 3.5 s.
+	tl := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 0, 3, 3.2), clip("b", 0, 6, 8)}}
+	narration := lines(3.5)
+	got, res := cutsync.Narration(tl, nil, narration, nil)
+
+	got, moved := cutsync.Beats(got, nil, []cutsync.Music{{Start: 0, End: 9, Beats: []float64{2.95}}}, narration, nil, res.Held...)
+
+	assert.Zero(t, moved)
+	assert.InDelta(t, 3.2, got.Starts()[1], 1e-6)
+}
+
+func TestNarration_KeepsTheLinesOfATransitionInTheirClips(t *testing.T) {
+	// A 0.3 s fade: the second clip starts at 3.0 s and the first one is on screen until 3.3 s.
+	tl := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 0, 3.3, 8), faded(clip("b", 0, 6, 8), 0.3)}}
+
+	_, earlier := cutsync.Narration(tl, nil, lines(2.7), []cutsync.Span{{Start: 2, End: 3.2}})
+	_, later := cutsync.Narration(tl, nil, lines(3.3), []cutsync.Span{{Start: 3.5, End: 4.5}})
+
+	assert.Zero(t, earlier.Cuts, "the first clip would end before its line does")
+	assert.Zero(t, later.Cuts, "the line of the second clip would fall to the first one")
+}
