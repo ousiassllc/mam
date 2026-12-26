@@ -87,7 +87,7 @@ func (s *Sync) heard(ctx context.Context, made []domain.AudioClip) (narration, d
 		var failed error
 		if layer == domain.LayerBGM {
 			var beats []float64
-			if beats, failed = hearing.Beats(ctx, s.src.Tools, s.src.Path(a.Path), a.DurationSeconds); failed == nil && len(beats) > 0 {
+			if beats, failed = s.beats(ctx, a.Path); failed == nil && len(beats) > 0 {
 				for i := range beats {
 					beats[i] += a.StartSeconds
 				}
@@ -112,6 +112,16 @@ func (s *Sync) heard(ctx context.Context, made []domain.AudioClip) (narration, d
 		}
 	}
 	return narration, dialogue, music, nil
+}
+
+// beats are the beats of the music file at rel. The whole file is listened to: it is longer than the Scene it plays
+// under, which alone may be too short to hear a tempo in.
+func (s *Sync) beats(ctx context.Context, rel string) ([]float64, error) {
+	seconds, err := s.src.Tools.AudioDuration(ctx, s.src.Path(rel))
+	if err != nil {
+		return nil, err
+	}
+	return hearing.Beats(ctx, s.src.Tools, s.src.Path(rel), seconds)
 }
 
 // arrange is audiodirector.Input.Arrange.

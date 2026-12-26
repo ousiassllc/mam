@@ -2,6 +2,7 @@ package audiodirector
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/sfx"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -44,7 +45,9 @@ func (r *run) toCut(ctx context.Context) error {
 
 // effect generates the sound of the cue (nil when it could not be) and levels it against the speech.
 func (r *run) effect(ctx context.Context, cue sfx.Cue, speech float64) (*sfx.Placed, error) {
-	j := job{layer: domain.LayerSE, model: domain.ModelElevenLabsSFX, prompt: cue.Prompt, length: cue.Seconds, seconds: cue.Seconds, cost: r.d.Prices.SFX(cue.Seconds)}
+	r.cueSounds++
+	// Its own file name: the clip is taken off the timeline again, so that the number of a layer file would repeat.
+	j := job{file: fmt.Sprintf("cue-%02d", r.cueSounds), layer: domain.LayerSE, model: domain.ModelElevenLabsSFX, prompt: cue.Prompt, length: cue.Seconds, seconds: cue.Seconds, cost: r.d.Prices.SFX(cue.Seconds)}
 	if sounds := r.d.Providers.Sounds; sounds != nil {
 		j.call = func(ctx context.Context) (Speech, error) { return sounds.Generate(ctx, j.prompt, j.seconds, false) }
 	}

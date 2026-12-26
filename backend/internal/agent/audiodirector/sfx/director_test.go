@@ -85,6 +85,7 @@ func TestDirector_PlacesOneGeneratedSoundAtEveryCueUnderTheNarration(t *testing.
 	assert.InDelta(t, 2.68, got[0].StartSeconds, 0.03, "started earlier by the silence the file starts with")
 	assert.InDelta(t, 4.68, got[2].StartSeconds, 0.03)
 	assert.Equal(t, got[0].Path, got[2].Path)
+	assert.NotEqual(t, got[0].Path, got[1].Path, "the pop does not overwrite the file of the whoosh")
 	// The line peaks at -6 dBFS and the effect at 0 dBFS: it is turned down to 9 dB under the line.
 	assert.InDelta(t, -15.0, got[0].GainDB, 0.3)
 	assert.NotEmpty(t, tl.MixPath)

@@ -173,6 +173,16 @@ func TestNarration_ACutPointItMovedStaysOnTheNextRun(t *testing.T) {
 	assert.Equal(t, first, beaten)
 }
 
+func TestBeats_ACutPointOnABeatStaysWhenTheMusicIsMadeAnew(t *testing.T) {
+	music := func(beats ...float64) []cutsync.Music { return []cutsync.Music{{Start: 0, End: 15, Beats: beats}} }
+	first, moved := cutsync.Beats(threeClips(), nil, music(3.2, 9), nil, nil)
+	require.Equal(t, 1, moved)
+
+	_, moved = cutsync.Beats(first, nil, music(3.45, 9.25), nil, nil)
+
+	assert.Zero(t, moved, "neither the moved cut point nor the one that was on a beat")
+}
+
 func TestNarration_DoesNotShortenTheClosingClipUnderTheTimeToReadIt(t *testing.T) {
 	tl := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 0, 3, 8), clip("b", 0, 1.8, 8)}}
 
