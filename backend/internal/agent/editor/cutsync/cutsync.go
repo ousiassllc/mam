@@ -56,10 +56,11 @@ type editor struct {
 	fixed    []bool
 	dialogue []Span
 	locked   map[int]bool // the joints that are at their mark
+	held     map[int]bool // the joints a narration line has taken, wherever the Takes let them go
 }
 
 func newEditor(tl domain.EditTimeline, fixed []bool, dialogue []Span) *editor {
-	e := &editor{tl: clone(tl), fixed: fixed, dialogue: dialogue, locked: map[int]bool{}}
+	e := &editor{tl: clone(tl), fixed: fixed, dialogue: dialogue, locked: map[int]bool{}, held: map[int]bool{}}
 	starts := e.tl.Starts()
 	for i, c := range e.tl.Clips {
 		// A cut point an earlier sync set to the sound stays: the lines are placed at the starts of the Scenes, so that
@@ -100,7 +101,7 @@ func Narration(tl domain.EditTimeline, fixed []bool, narration, dialogue []Span)
 	gaps := e.fillGaps(narration)
 	res.Cuts, res.Telops = res.Cuts+gaps.Cuts, res.Telops+gaps.Telops
 	for i := 1; i < len(e.tl.Clips); i++ {
-		if e.locked[i] {
+		if e.locked[i] || e.held[i] {
 			res.Held = append(res.Held, i)
 		}
 	}
@@ -129,11 +130,11 @@ func (e *editor) toStarts(narration []Span) int {
 	}
 	slices.SortStableFunc(pairs, func(a, b pair) int { return cmp.Compare(math.Abs(a.off), math.Abs(b.off)) })
 	for _, p := range pairs {
-		if e.locked[p.joint] || taken[p.line] {
+		if e.locked[p.joint] || e.held[p.joint] || taken[p.line] {
 			continue
 		}
 		taken[p.line] = true
-		e.locked[p.joint] = true // it is the line's cut point, however far the Takes let it go
+		e.held[p.joint] = true
 		if math.Abs(p.off) < onTime {
 			e.lock(p.joint)
 			continue

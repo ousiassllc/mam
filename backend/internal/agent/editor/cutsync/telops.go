@@ -84,7 +84,7 @@ func (e *editor) fillGaps(narration []Span) Result {
 		starts := e.tl.Starts()
 		joint := -1
 		for i := 1; i < len(starts); i++ {
-			if !e.locked[i] && (joint < 0 || math.Abs(starts[i]-middle) < math.Abs(starts[joint]-middle)) {
+			if !e.locked[i] && !e.held[i] && (joint < 0 || math.Abs(starts[i]-middle) < math.Abs(starts[joint]-middle)) {
 				joint = i
 			}
 		}

@@ -109,9 +109,9 @@ func subtitle(caption, dialogue string) bool {
 // noEffects matches a Brief that asks for no sound effects ("BGM・効果音なし", "効果音もBGMもなし", "SE不要", "no sound
 // effects"). Only particles and "BGM" may come between the word and the refusal, so that "効果音あり・BGMなし" is not one;
 // "SE" has to open its phrase, since "専任のSEは不要" is about an engineer.
-var noEffects = regexp.MustCompile(`((効果音|サウンドエフェクト)|(^|[\s、。・,，（(/／:：]|BGM[と・、も])(SE|SFX))` +
-	`(\s*(・|と|も|、|や|/|／)?\s*(BGM|音楽))?\s*(は|を|も|が|ともに|とも|の使用は|の使用を)?\s*[:：]?\s*(一切)?\s*` +
-	`(なし|無し|は無|ありません|不要|いらない|要らない|いりません|使わ|使いません|使用しない|使用しません|入れない|入れず|入れません|つけない|つけません|付けない|付けません|禁止)` +
+var noEffects = regexp.MustCompile(`((効果音|サウンドエフェクト)|(^|[\s、。・,，（(/／:：]|BGM[と・、もや])(SE|SFX))` +
+	`(\s*(・|と|も、|も|、|や|/|／)?\s*(BGM|音楽))?\s*(は|を|も|が|ともに|とも|の使用は|の使用を)?\s*[:：]?\s*(一切)?\s*` +
+	`(なし|無し|は無|ありません|不要|必要ありません|必要ない|必要なし|いらない|要らない|いりません|使わ|使いません|使用しない|使用しません|入れない|入れず|入れません|つけない|つけません|付けない|付けません|禁止)` +
 	`|(?i:\b(no|without)\s+(any\s+)?((background\s+)?(music|bgm)\s+(or|and|nor)\s+)?(sound[- ]?effects?|sfx)\b)|\b[Nn]o\s+SE\b`)
 
 // Silenced reports whether the Brief asks for a video without sound effects.

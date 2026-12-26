@@ -259,3 +259,15 @@ func TestNarration_KeepsTheLinesOfATransitionInTheirClips(t *testing.T) {
 	assert.Zero(t, earlier.Cuts, "the first clip would end before its line does")
 	assert.Zero(t, later.Cuts, "the line of the second clip would fall to the first one")
 }
+
+func TestNarration_ATelopStillEntersWithItsLineWhenTheCutPointCannotMove(t *testing.T) {
+	// The Take of the first clip has nothing to spare: the cut point stays at 3 s, the line starts at 3.4 s.
+	price := textel.Element{Role: textel.RolePrice, Text: "1,280円"}
+	tl := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 0, 3, 3), clip("b", 0, 6, 8, price)}}
+
+	got, res := cutsync.Narration(tl, nil, []cutsync.Span{{Start: 3.4, End: 5, Text: "いまなら 1,280円"}}, nil)
+
+	assert.Zero(t, res.Cuts)
+	assert.Equal(t, []int{1}, res.Held)
+	assert.InDelta(t, 0.4, got.Clips[1].Texts[0].Start, 1e-6)
+}
