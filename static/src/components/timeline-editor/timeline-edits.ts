@@ -71,7 +71,11 @@ export function clipEdits(
     animation: (index, animation) =>
       replace(index, (c) => ({
         ...c,
-        texts: (c.texts ?? []).map(({ animation: _, ...t }) => (animation ? { ...t, animation } : t)),
+        texts: (c.texts ?? []).map((text) => {
+          if (text.role === 'pr') return text; // the PR mark is on screen from the first frame
+          const { animation: _, ...t } = text;
+          return animation ? { ...t, animation } : t;
+        }),
       })),
     endCard: (index, on) => replace(index, (c) => ({ ...c, end_card: on })),
   };

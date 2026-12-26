@@ -10,7 +10,13 @@ describe('<mam-timeline-editor> effects', () => {
 
   it('saves the motion, text animation, end card, look and overlay the user chose', async () => {
     const clips = three();
-    clips[0] = { ...clips[0]!, texts: [{ role: 'body', text: 'a', position: 'bottom', align: 'center' }] };
+    clips[0] = {
+      ...clips[0]!,
+      texts: [
+        { role: 'pr', text: 'PR', position: 'top', align: 'center' },
+        { role: 'body', text: 'a', position: 'bottom', align: 'center' },
+      ],
+    };
     const body = timeline('v1', clips, {
       style: {
         preset: 'clean',
@@ -47,7 +53,12 @@ describe('<mam-timeline-editor> effects', () => {
         caption_animation: 'fade',
       });
       expect(saved.clips[0]!.motion).to.deep.equal({ type: 'pan_left', amount: 0.1, easing: 'smooth' });
-      expect((saved.clips[0]!.texts as { animation: string }[])[0]!.animation).to.equal('pop');
+      const [pr, body_] = saved.clips[0]!.texts as { animation?: string }[];
+      expect(pr!.animation, 'the PR mark is shown at once').to.equal(undefined);
+      expect(body_!.animation).to.equal('pop');
+      expect(el.querySelector<HTMLSelectElement>('[data-clip="a"] [data-field="text-animation"]')!.value).to.equal(
+        'pop',
+      );
       expect(saved.clips[2]!.end_card).to.equal(true);
     } finally {
       fetch.restore();

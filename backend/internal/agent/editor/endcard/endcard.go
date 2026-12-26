@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/ousiassllc/mam/backend/internal/domain"
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/stylepreset"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
@@ -34,7 +35,7 @@ func Apply(tl *domain.EditTimeline, template domain.ProductionTemplate, animate 
 			cards = append(cards, i)
 		}
 	}
-	if len(cards) == 0 && !tl.Clips[last].Manual.Layout {
+	if len(cards) == 0 && !tl.Clips[last].Manual.EndCard {
 		cards = []int{last}
 	}
 	var notes []string
@@ -81,13 +82,29 @@ func Added(tl domain.EditTimeline, had []int) {
 		}
 		pending := slices.Clone(added)
 		n := 0
-		for _, e := range Arrange(c.Texts, c.Length(), !ok || preset.Animation != "") {
+		for _, e := range Arrange(c.Texts, c.Length(), animates(tl.Style)) {
 			if k := slices.IndexFunc(pending, func(p textel.Element) bool { return p.Role == e.Role && p.Text == e.Text }); k >= 0 {
 				added[n], n = e, n+1
 				pending = slices.Delete(pending, k, k+1)
 			}
 		}
 	}
+}
+
+// Refit lays out again the end cards of tl that are no longer as long as in was, the clips tl was made from (in the
+// same order), so that the price still appears before the call to action. Texts set by hand are not moved.
+func Refit(tl domain.EditTimeline, was []domain.EditClip) {
+	for i := range tl.Clips {
+		if c := &tl.Clips[i]; c.EndCard && !c.Manual.Texts && c.Length() != was[i].Length() {
+			c.Texts = Arrange(c.Texts, c.Length(), animates(tl.Style))
+		}
+	}
+}
+
+// animates reports whether the texts of an end card enter with an animation: not under a preset without one.
+func animates(style editfx.TimelineStyle) bool {
+	preset, ok := stylepreset.Named(stylepreset.Setting(style.Preset))
+	return !ok || preset.Animation != ""
 }
 
 // Arrange is a copy of the texts of an end card of length seconds: the product name and the PR mark at the top, the

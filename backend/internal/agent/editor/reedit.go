@@ -65,6 +65,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		}
 		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}
+	endcard.Refit(tl, in.Timeline.Clips)
 	tl, fixes := visual.Apply(visual.Of(tl, in.Direction, in.Shots, in.Brief.RequiredTexts))
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)

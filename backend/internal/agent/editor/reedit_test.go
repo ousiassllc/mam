@@ -85,6 +85,25 @@ func TestReedit_MakesUpOnlyWhatTheCutIsShortOf(t *testing.T) {
 	assert.InDelta(t, 15, tl.Duration(), 0.001)
 }
 
+// An end card the model shortens still shows the price before the call to action.
+func TestReedit_KeepsTheOrderOfAShortenedEndCard(t *testing.T) {
+	in := input(domain.TemplateProductCM, "", domain.EditClip{ShotID: "a", TakeID: "ta", SourceSeconds: 5, Out: 3, EndCard: true,
+		Texts: []textel.Element{
+			{Role: textel.RolePrice, Text: "1,280円", Position: textel.PositionBottom, Start: 0.3},
+			{Role: textel.RoleCTA, Text: "こちら", Position: textel.PositionBottom, Start: 0.9},
+		}})
+
+	tl, _, _, err := editor.NewJudge(&fakeLLM{answer: `{"clips":[{"clip_index":1,"out_point":0.6}]}`}).Reedit(context.Background(), in, nil)
+
+	require.NoError(t, err)
+	require.InDelta(t, 0.6, tl.Clips[0].Length(), 0.001)
+	require.Len(t, tl.Clips[0].Texts, 2)
+	price, cta := tl.Clips[0].Texts[0], tl.Clips[0].Texts[1]
+	assert.Equal(t, textel.RolePrice, price.Role)
+	assert.Less(t, price.Start, cta.Start)
+	assert.Less(t, cta.Start, tl.Clips[0].Length())
+}
+
 // A required text that only the caption showed stays on screen when the model rewrites the caption.
 func TestReedit_KeepsTheRequiredTextsOfARewrittenCaption(t *testing.T) {
 	in := judgeInput()

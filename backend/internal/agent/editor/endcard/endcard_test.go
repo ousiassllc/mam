@@ -73,9 +73,9 @@ func TestApply_LeavesAloneWhatItMay(t *testing.T) {
 		skip     bool
 		manual   editfx.ClipManual
 	}{
-		"drama":         {template: domain.TemplateDrama},
-		"skipped":       {template: domain.TemplateProductCM, skip: true},
-		"manual layout": {template: domain.TemplateProductCM, manual: editfx.ClipManual{Layout: true}},
+		"drama":                  {template: domain.TemplateDrama},
+		"skipped":                {template: domain.TemplateProductCM, skip: true},
+		"card taken off by hand": {template: domain.TemplateProductCM, manual: editfx.ClipManual{Layout: true, EndCard: true}},
 	} {
 		tl := timeline()
 		tl.Clips[1].Manual = c.manual

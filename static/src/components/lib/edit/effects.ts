@@ -78,10 +78,11 @@ export function withMotion<C extends { motion?: ClipMotion }>(clip: C, type: Mot
   return { ...clip, motion: { amount: DEFAULT_MOTION_AMOUNT, easing: 'smooth', ...motion, type } };
 }
 
-/** The animation all text elements of a clip have, or null when they differ. */
-export function commonAnimation(texts: { animation?: TextAnimation }[]): TextAnimation | null {
-  const first = texts[0]?.animation ?? '';
-  return texts.every((t) => (t.animation ?? '') === first) ? first : null;
+/** The animation all text elements of a clip have, or null when they differ. The PR mark is always shown at once, so it does not count. */
+export function commonAnimation(texts: { role: string; animation?: TextAnimation }[]): TextAnimation | null {
+  const entering = texts.filter((t) => t.role !== 'pr');
+  const first = entering[0]?.animation ?? '';
+  return entering.every((t) => (t.animation ?? '') === first) ? first : null;
 }
 
 /** An overlay of another kind: one that had no strength gets the default. */

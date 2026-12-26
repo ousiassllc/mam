@@ -157,6 +157,33 @@ func TestRecut_KeepsWhatTheUserSetByHandThroughAPresetChange(t *testing.T) {
 	assert.Equal(t, pop.MotionFor(1), finish(t, stylepreset.Pop, again).Clips[1].Motion)
 }
 
+// Only taking the end card off by hand keeps it off: a crop set by hand does not.
+func TestFinish_ACropSetByHandStillGetsTheEndCard(t *testing.T) {
+	base := finish(t, "", domain.EditTimeline{})
+	cropped := save(t, base, body(t, base, func(clips []map[string]any, _ map[string]any) {
+		clips[2]["crop"] = map[string]any{"x": 0, "y": 0.1, "w": 1, "h": 0.8}
+	}))
+
+	recut := finish(t, stylepreset.Clean, cropped)
+
+	assert.True(t, recut.Clips[2].EndCard)
+	assert.Equal(t, editfx.Crop{Y: 0.1, W: 1, H: 0.8}, recut.Clips[2].Crop)
+
+	removed := save(t, recut, body(t, recut, func(clips []map[string]any, _ map[string]any) { clips[2]["end_card"] = false }))
+	assert.False(t, finish(t, stylepreset.Clean, removed).Clips[2].EndCard, "taken off by hand")
+}
+
+func TestInsertedEffects_KeepWhatTheUserSetByHand(t *testing.T) {
+	motion := editfx.Motion{Type: editfx.MotionPanLeft, Amount: 0.2, Easing: "linear"}
+	texts := []textel.Element{{Role: textel.RoleBody, Text: "a"}}
+	clips := []domain.EditClip{{ShotID: "new", Motion: motion, Texts: texts, Manual: editfx.ClipManual{Motion: true, Texts: true}}}
+
+	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama)
+
+	assert.Equal(t, motion, clips[0].Motion)
+	assert.Equal(t, texts, clips[0].Texts)
+}
+
 func TestInsertedEffects_AdditionalShotsFollowThePresetsMotion(t *testing.T) {
 	clips := []domain.EditClip{{ShotID: "a"}, {ShotID: "new"}}
 	editplace.InsertedEffects(clips, []domain.ReshootRequest{{ShotID: "new"}}, editfx.TimelineStyle{Preset: "pop"}, domain.TemplateDrama)

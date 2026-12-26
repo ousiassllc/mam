@@ -37,7 +37,12 @@ func keepTexts(c *domain.EditClip, old domain.EditClip) {
 
 // dress gives clip i the camera move and the text animations of the preset.
 func dress(c *domain.EditClip, preset stylepreset.Preset, i int) {
-	c.Motion = preset.MotionFor(i)
+	if !c.Manual.Motion {
+		c.Motion = preset.MotionFor(i)
+	}
+	if c.Manual.Texts {
+		return
+	}
 	c.Texts = slices.Clone(c.Texts)
 	for j := range c.Texts {
 		c.Texts[j].Animation = preset.TextAnimation(c.Texts[j].Role)
@@ -101,7 +106,10 @@ func restore(clips []domain.EditClip, manual map[string]domain.EditClip) {
 			keepTexts(c, old)
 		}
 		if old.Manual.Layout {
-			c.Crop, c.EndCard, c.Highlight = old.Crop, old.EndCard, old.Highlight
+			c.Crop, c.Highlight = old.Crop, old.Highlight
+		}
+		if old.Manual.EndCard {
+			c.EndCard = old.EndCard
 		}
 	}
 }
@@ -119,8 +127,8 @@ func storyLast(clips []domain.EditClip, manual map[string]domain.EditClip) {
 	}
 	for j, c := range clips {
 		old := manual[c.ShotID]
-		card := c.EndCard || old.Manual.Layout && old.EndCard
-		if j != i && card || j == i && old.Manual.Layout && !old.EndCard {
+		card := c.EndCard || old.Manual.EndCard && old.EndCard
+		if j != i && card || j == i && old.Manual.EndCard && !old.EndCard {
 			return
 		}
 	}
@@ -130,9 +138,9 @@ func storyLast(clips []domain.EditClip, manual map[string]domain.EditClip) {
 }
 
 // keepCardLast moves the end card back to the end when only additional Shots follow it: a card in the middle of the
-// cut would have its price and call to action over a picture that goes on. A layout set by hand stays where it is.
+// cut would have its price and call to action over a picture that goes on. A card set by hand stays where it is.
 func keepCardLast(clips []domain.EditClip, inserted func(domain.EditClip) bool) {
-	i := slices.IndexFunc(clips, func(c domain.EditClip) bool { return c.EndCard && !c.Manual.Layout })
+	i := slices.IndexFunc(clips, func(c domain.EditClip) bool { return c.EndCard && !c.Manual.EndCard })
 	if i < 0 || i == len(clips)-1 || slices.ContainsFunc(clips[i+1:], func(c domain.EditClip) bool { return !inserted(c) }) {
 		return
 	}

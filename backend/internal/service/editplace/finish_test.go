@@ -45,7 +45,7 @@ func TestFinish_WithoutAPresetWhatTheUserSetByHandStays(t *testing.T) {
 	prev.Style.Look, prev.Style.ManualLook = editfx.Look{Color: 0.5}, true
 	prev.Style.Overlay, prev.Style.ManualOverlay = editfx.Overlay{Kind: editfx.OverlayBokeh, Intensity: 0.4}, true
 	prev.Clips[0].Motion, prev.Clips[0].Manual.Motion = editfx.Motion{}, true
-	prev.Clips[1].EndCard, prev.Clips[1].Manual.Layout = true, true
+	prev.Clips[1].EndCard, prev.Clips[1].Manual = true, editfx.ClipManual{Layout: true, EndCard: true}
 
 	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Previous: prev})
 
@@ -125,7 +125,7 @@ func TestFinish_AnEndCardWithAHandSetLayoutIsStillArranged(t *testing.T) {
 func TestFinish_AClipTheUserMadeTheEndCardIsTheOnlyOne(t *testing.T) {
 	clean, _ := stylepreset.Named(stylepreset.Clean)
 	prev, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean})
-	prev.Clips[0].EndCard, prev.Clips[0].Manual.Layout = true, true
+	prev.Clips[0].EndCard, prev.Clips[0].Manual = true, editfx.ClipManual{Layout: true, EndCard: true}
 	prev.Clips[1].EndCard = false
 
 	tl, _ := editplace.Finish(twoShots(), nil, editplace.Style{Preset: &clean, Previous: prev})

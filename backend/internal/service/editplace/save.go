@@ -91,7 +91,8 @@ func MarkManual(tl *domain.EditTimeline, base domain.EditTimeline) {
 		// The first clip has no transition: becoming the first is not choosing a cut.
 		m.Transition = m.Transition || (i > 0 && c.Transition != old.Transition)
 		m.Texts = m.Texts || c.Caption != old.Caption || !slices.Equal(c.Texts, textel.Fit(old.Texts, c.Length()))
-		m.Layout = m.Layout || c.Crop != old.Crop || c.EndCard != old.EndCard || c.Highlight != old.Highlight
+		m.EndCard = m.EndCard || c.EndCard != old.EndCard
+		m.Layout = m.Layout || m.EndCard || c.Crop != old.Crop || c.Highlight != old.Highlight
 	}
 	tl.Style.ManualLook = base.Style.ManualLook || tl.Style.Look != base.Style.Look
 	tl.Style.ManualOverlay = base.Style.ManualOverlay || tl.Style.Overlay != base.Style.Overlay

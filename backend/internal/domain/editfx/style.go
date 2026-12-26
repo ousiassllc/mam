@@ -111,6 +111,8 @@ type ClipManual struct {
 	Texts bool `json:"texts,omitempty"`
 	// Layout covers Crop, EndCard and Highlight.
 	Layout bool `json:"layout,omitempty"`
+	// EndCard says the user put the end card on the clip or took it off; a Layout of the crop alone does not.
+	EndCard bool `json:"end_card,omitempty"`
 }
 
 // TimelineStyle is the effects of a whole Edit Timeline. The zero value renders as before styles existed.
