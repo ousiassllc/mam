@@ -42,9 +42,19 @@ func TestCancelShotGeneration_AfterATakeTheJobIsCancelledAndTheTakeStays(t *test
 			f := newFixture(t, shottest.Options{Verdict: shottest.FailVerdict, Models: modeladapter.New(modeladapter.DefaultConfig(), backends)})
 			var out shotgen.ShotJobOutput
 			f.CallOK(tool, map[string]any{"shot_id": f.ShotID}, &out)
+			// The first Take is judged by a job of its own, which the cancellation leaves alone: until it ended the Shot
+			// would be JUDGING after the cancellation, not PLANNING.
 			require.Eventually(t, func() bool {
 				frag, err := f.Services.Generation.Shot(context.Background(), f.ShotID)
-				return err == nil && len(frag.Takes) == 1 && video.calls.Load() > 1
+				if err != nil || len(frag.Takes) != 1 || video.calls.Load() < 2 {
+					return false
+				}
+				if _, err := f.Services.Judge.LatestResult(context.Background(), frag.Takes[0].ID); err != nil {
+					return false
+				}
+				var judging int
+				err = f.DB.Reader().QueryRow(`SELECT COUNT(*) FROM job WHERE kind = ? AND status IN ('queued', 'running')`, domain.JobJudge).Scan(&judging)
+				return err == nil && judging == 0
 			}, 30*time.Second, 10*time.Millisecond)
 
 			var cancelled shotgen.CancelOutput
