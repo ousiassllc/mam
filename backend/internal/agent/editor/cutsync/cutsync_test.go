@@ -191,3 +191,20 @@ func TestNarration_DoesNotShortenTheClosingClipUnderTheTimeToReadIt(t *testing.T
 	assert.InDelta(t, 1.5, got.Clips[1].Length(), 1e-6)
 	keepsLengths(t, tl, got)
 }
+
+// Every Scene has its own piece of music: a cut of one clip per Scene changes the music at each cut point.
+func TestBeats_MovesTheCutPointWhereOnePieceOfMusicTakesOverFromAnother(t *testing.T) {
+	music := []cutsync.Music{
+		{Start: 0, End: 3, Beats: []float64{2.2, 2.7}},
+		{Start: 3, End: 9, Beats: []float64{3.15, 3.65, 8.85}},
+		{Start: 9, End: 15, Beats: []float64{9.5}},
+	}
+	tl := threeClips()
+
+	got, moved := cutsync.Beats(tl, nil, music, nil, nil)
+
+	assert.Equal(t, 2, moved)
+	assert.InDelta(t, 3.15, got.Starts()[1], 1e-6, "the first beat of the music that takes over")
+	assert.InDelta(t, 8.85, got.Starts()[2], 1e-6, "the last beat of the music that ends there")
+	keepsLengths(t, tl, got)
+}

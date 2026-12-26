@@ -13,8 +13,6 @@ const (
 	MaxBeatShift = 0.3
 	// onBeat is how close to a beat counts as on it: about a frame.
 	onBeat = 0.03
-	// musicEdge keeps the cut points where one piece of music takes over from another out of it.
-	musicEdge = 0.25
 )
 
 // Music is one piece of music on the timeline: where it plays and the seconds of its beats.
@@ -38,27 +36,30 @@ func Beats(tl domain.EditTimeline, fixed []bool, music []Music, narration, dialo
 		if e.locked[i] || slices.ContainsFunc(narration, func(s Span) bool { return math.Abs(s.Start-at) < 2*onTime }) {
 			continue
 		}
-		for _, m := range music {
-			inside := func(v float64) bool { return v > m.Start+musicEdge && v < m.End-musicEdge }
-			if !inside(at) || len(m.Beats) == 0 {
-				continue
-			}
-			beat := slices.MinFunc(m.Beats, func(a, b float64) int {
-				if math.Abs(a-at) < math.Abs(b-at) {
-					return -1
-				}
-				return 1
-			})
-			switch off := beat - at; {
-			case !inside(beat) || math.Abs(off) > MaxBeatShift:
-			case math.Abs(off) <= onBeat:
-				e.lock(i)
-			case e.move(i, off) != 0:
-				e.lock(i)
-				moved++
-			}
-			break
+		beat, ok := nearestBeat(music, at)
+		if !ok {
+			continue
+		}
+		switch off := beat - at; {
+		case math.Abs(off) <= onBeat:
+			e.lock(i)
+		case e.move(i, off) != 0:
+			e.lock(i)
+			moved++
 		}
 	}
 	return e.tl, moved
+}
+
+// nearestBeat is the beat closest to second at, no farther than MaxBeatShift. A beat counts where its piece plays:
+// the cut point where one piece takes over from another takes a beat of either.
+func nearestBeat(music []Music, at float64) (beat float64, ok bool) {
+	for _, m := range music {
+		for _, b := range m.Beats {
+			if b >= m.Start && b <= m.End && math.Abs(b-at) <= MaxBeatShift && (!ok || math.Abs(b-at) < math.Abs(beat-at)) {
+				beat, ok = b, true
+			}
+		}
+	}
+	return beat, ok
 }
