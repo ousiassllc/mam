@@ -49,14 +49,21 @@ func Finish(in editor.JudgeInput, kept map[string]bool, style Style) (domain.Edi
 	notes = append(notes, covered...)
 
 	open := func(c domain.EditClip) bool { return !in.Shots[c.ShotID].EditingFixed }
+	// A product commercial's Take that already moves the camera gets no second move in editing.
+	twice := func(c domain.EditClip) bool {
+		return in.Template == domain.TemplateProductCM && in.Shots[c.ShotID].CameraMoves
+	}
 	if preset == nil {
-		if n := editor.DefaultMotion(tl.Clips, in.Template, open); n > 0 {
+		if n := editor.DefaultMotion(tl.Clips, in.Template, func(c domain.EditClip) bool { return open(c) && !twice(c) }); n > 0 {
 			notes = append(notes, fmt.Sprintf("%d クリップに緩いプッシュイン／プルアウトを付加（Motion）", n))
 		}
 	} else {
 		for i := range tl.Clips {
 			if open(tl.Clips[i]) {
 				dress(&tl.Clips[i], *preset, i)
+				if twice(tl.Clips[i]) {
+					tl.Clips[i].Motion = editfx.Motion{} // a move set by hand is put back by restore
+				}
 			}
 		}
 		tl.Style = preset.Style()

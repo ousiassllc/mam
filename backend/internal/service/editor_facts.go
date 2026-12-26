@@ -46,7 +46,7 @@ func (s *EditorService) shotFacts(ctx context.Context, idx shotIndex, tl domain.
 			f.Dialogue, f.Telop, f.Texts = sb.Dialogue, sb.Telop, sb.Texts
 		}
 		if spec, ok := r.Shot.CanonicalSpec(); ok {
-			f.HasProduct = spec.Product != nil
+			f.HasProduct, f.CameraMoves = spec.Product != nil, spec.Camera.Moves()
 		}
 		_, f.TakeReady = sources.take(ctx, c.TakeID)
 		facts[c.ShotID] = f

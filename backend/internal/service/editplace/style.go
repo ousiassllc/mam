@@ -96,6 +96,7 @@ func restore(clips []domain.EditClip, manual map[string]domain.EditClip) {
 			continue
 		}
 		c.Manual = old.Manual
+		c.Manual.Cut = false // the In / Out of a new Rough Cut are its own again (a fixed Editing is kept by KeepFixedClips)
 		if old.Manual.Motion {
 			c.Motion = old.Motion
 		}
@@ -150,18 +151,26 @@ func keepCardLast(clips []domain.EditClip, inserted func(domain.EditClip) bool) 
 }
 
 // InsertedEffects gives the clips of the additional Shots of reqs the camera move of the timeline's preset and its
-// text animations; without a preset, the DefaultMotion of the template.
-func InsertedEffects(clips []domain.EditClip, reqs []domain.ReshootRequest, style editfx.TimelineStyle, t domain.ProductionTemplate) {
+// text animations; without a preset, the DefaultMotion of the template. moves reports whether the Take of reqs[i]
+// already moves the camera: a product commercial adds no second move to it.
+func InsertedEffects(clips []domain.EditClip, reqs []domain.ReshootRequest, style editfx.TimelineStyle, t domain.ProductionTemplate, moves func(i int) bool) {
 	inserted := func(c domain.EditClip) bool {
 		return slices.ContainsFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
 	}
+	twice := func(c domain.EditClip) bool {
+		i := slices.IndexFunc(reqs, func(r domain.ReshootRequest) bool { return r.ShotID == c.ShotID })
+		return t == domain.TemplateProductCM && i >= 0 && moves(i)
+	}
 	preset, ok := stylepreset.Named(stylepreset.Setting(style.Preset))
 	if !ok {
-		editor.DefaultMotion(clips, t, inserted)
+		editor.DefaultMotion(clips, t, func(c domain.EditClip) bool { return inserted(c) && !twice(c) })
 	} else {
 		for i := range clips {
 			if inserted(clips[i]) {
 				dress(&clips[i], preset, i)
+				if twice(clips[i]) {
+					clips[i].Motion = editfx.Motion{}
+				}
 			}
 		}
 	}

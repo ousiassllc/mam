@@ -144,7 +144,7 @@ func (s *EditorService) applyRound(ctx context.Context, projectID, branchID stri
 	if err != nil {
 		return nil, err
 	}
-	editplace.InsertedEffects(clips, reqs, latest.Timeline.Style, project.ProductionTemplate)
+	editplace.InsertedEffects(clips, reqs, latest.Timeline.Style, project.ProductionTemplate, func(i int) bool { return sources[i].moves })
 	tl, err := domain.EditTimeline{Clips: clips, Style: latest.Timeline.Style}.Normalize()
 	if err != nil {
 		return nil, fmt.Errorf("additional shots do not fit the timeline: %w", err)
@@ -204,6 +204,8 @@ func (s *EditorService) roundSources(ctx context.Context, projectID, branchID st
 		if !ok {
 			return nil, nil // still being made
 		}
+		spec, _ := ref.Shot.CanonicalSpec()
+		src.moves = spec.Camera.Moves()
 		sources[i] = src
 	}
 	return sources, nil

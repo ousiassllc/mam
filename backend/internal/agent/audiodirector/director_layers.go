@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/localvoice"
+	"github.com/ousiassllc/mam/backend/internal/agent/audiodirector/sfx"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 )
 
@@ -84,6 +85,10 @@ func (r *run) makeLayers(ctx context.Context) error {
 	for _, layer := range []domain.AudioLayer{domain.LayerBGM, domain.LayerAmbience, domain.LayerSE, domain.LayerFoley} {
 		if layer == domain.LayerBGM && r.in.MusicFixed {
 			r.tl.Clips = append(r.tl.Clips, r.in.FixedBGM...)
+			continue
+		}
+		if (layer == domain.LayerSE || layer == domain.LayerFoley) && sfx.Silenced(r.in.Brief) {
+			r.skip(layer, "", domain.SkipPolicy, "Brief で効果音なしが指定されています")
 			continue
 		}
 		for _, j := range r.jobs(layer) {
