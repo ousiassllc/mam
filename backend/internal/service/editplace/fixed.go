@@ -1,4 +1,4 @@
-package editor
+package editplace
 
 import (
 	"slices"
@@ -14,7 +14,7 @@ import (
 // Transition) but plays the Selected Take of the fresh clip, with the cut held within its length:
 // the Rough Cut of a Shot is the Take the Shot uses now, fixed Editing or not.
 func KeepFixedClips(fresh, previous domain.EditTimeline, fixed map[string]bool) domain.EditTimeline {
-	out := domain.EditTimeline{Clips: slices.Clone(fresh.Clips)}
+	out := domain.EditTimeline{Clips: slices.Clone(fresh.Clips), Style: fresh.Style}
 	for i, c := range out.Clips {
 		if !fixed[c.ShotID] {
 			continue

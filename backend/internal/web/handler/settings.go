@@ -64,6 +64,7 @@ func SetProductionTemplate(svc *service.PolicyService) gin.HandlerFunc {
 			toast(c, err)
 			return
 		}
+		c.Header("HX-Trigger", "production-template-changed") // the Style Preset "auto" follows the template
 		render(c, http.StatusOK, organisms.ProductionTemplateForm(policyFormData(view, nil, nil, true)))
 	}
 }

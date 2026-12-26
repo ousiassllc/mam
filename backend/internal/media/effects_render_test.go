@@ -132,6 +132,15 @@ func TestRender_TransitionsJoinPicturesOfDifferentShapesAndTheDraftIsFramedAsThe
 	assert.Equal(t, [2]int{180, 320}, [2]int{info.Width, info.Height}, "a first Take of the delivery's shape keeps its size")
 }
 
+func TestFallBack_OnlyTheUnknownTransitionsThatHaveAFallbackAreReplaced(t *testing.T) {
+	cuts := []Cut{{End: 2}, {End: 2, Transition: "zoomin", Overlap: 0.3, Fallback: "slideup"}, {End: 2, Transition: "zoomin", Overlap: 0.3}}
+	ffmpegErr := errors.New("[xfade] Undefined constant or missing '(' in 'zoomin'")
+
+	assert.True(t, fallBack(cuts, ffmpegErr))
+	assert.Equal(t, []string{"slideup", "zoomin"}, []string{cuts[1].Transition, cuts[2].Transition})
+	assert.False(t, fallBack(cuts, ffmpegErr), "a transition chosen by hand still fails and says so")
+}
+
 func TestExplainTransition_NamesTheTransitionFFmpegLacks(t *testing.T) {
 	cuts := []Cut{{End: 2}, {End: 2, Transition: "zoomin", Overlap: 0.3}}
 	ffmpegErr := errors.New("ffmpeg: exit status 1: [xfade] Undefined constant or missing '(' in 'zoomin'")

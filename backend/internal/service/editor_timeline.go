@@ -9,6 +9,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/repository"
+	"github.com/ousiassllc/mam/backend/internal/service/editmeasure"
 	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
 
@@ -129,10 +130,16 @@ func (s *EditorService) editRoughCut(ctx context.Context, project domain.Project
 	if err != nil {
 		return domain.EditTimeline{}, nil, err
 	}
-	tl, notes := editplace.Finish(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts}, kept)
+	style, err := s.styles.Recut(ctx, project.ID, branchID)
+	if err != nil {
+		return domain.EditTimeline{}, nil, err
+	}
+	tl, notes := editplace.Finish(editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts}, kept, style)
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, invalid("", "%s", editplace.Message(err))
 	}
+	// The clips are measured now: the Editor Judge then has them at once, and an error of its model is that of the call.
+	editmeasure.Direction(ctx, s.styles, project.ID, s.tools, s.takes, s.assetPath, tl)
 	return tl, notes, nil
 }
 
@@ -169,8 +176,9 @@ func (s *EditorService) keepFixedClips(ctx context.Context, idx shotIndex, proje
 
 // SaveTimeline saves an edited timeline as the next version (PUT /edit-timelines/:id). id is the
 // version the editor was showing: when a newer one exists the save is refused (ErrConflict), so
-// that an old editor cannot overwrite a newer edit. Saving takes the Project back to EDITING.
-func (s *EditorService) SaveTimeline(ctx context.Context, id string, tl domain.EditTimeline) (TimelineView, error) {
+// that an old editor cannot overwrite a newer edit. Saving takes the Project back to EDITING. What
+// req changes from that version is flagged as set by hand (editplace.MarkManual).
+func (s *EditorService) SaveTimeline(ctx context.Context, id string, req editplace.SaveRequest) (TimelineView, error) {
 	base, err := s.editors.GetEditTimeline(ctx, id)
 	if err != nil {
 		return TimelineView{}, notFound(err)
@@ -189,10 +197,11 @@ func (s *EditorService) SaveTimeline(ctx context.Context, id string, tl domain.E
 	if err != nil {
 		return TimelineView{}, err
 	}
-	sources, err := s.loadSources(ctx, tl.TakeIDs())
+	sources, err := s.loadSources(ctx, req.TakeIDs())
 	if err != nil {
 		return TimelineView{}, err
 	}
+	tl := req.Timeline(base.Timeline)
 	refused := editplace.CheckClips(tl.Clips, idx.byID, idx.labels, func(takeID string) (string, float64, bool) {
 		src, ok := sources.take(ctx, takeID)
 		return sources.shotOf(takeID), src.seconds, ok
@@ -204,6 +213,7 @@ func (s *EditorService) SaveTimeline(ctx context.Context, id string, tl domain.E
 	if err != nil {
 		return TimelineView{}, invalid("clips", "%s", editplace.Message(err))
 	}
+	editplace.MarkManual(&norm, base.Timeline)
 	if latest, err := s.editors.LatestEditTimeline(ctx, project.ID, base.BranchID); err != nil {
 		return TimelineView{}, notFound(err)
 	} else if latest.ID != id {

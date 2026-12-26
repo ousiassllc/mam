@@ -10,11 +10,13 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/ousiassllc/mam/backend/internal/textutil"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/agent/planning"
 	"github.com/ousiassllc/mam/backend/internal/domain"
@@ -78,6 +80,9 @@ type ShotFacts struct {
 	EditingFixed bool
 }
 
+// Fixed reports EditingFixed (visual.Of).
+func (f ShotFacts) Fixed() bool { return f.EditingFixed }
+
 // JudgeInput is what the Editor Judge looks at.
 type JudgeInput struct {
 	Brief    domain.Brief
@@ -85,6 +90,8 @@ type JudgeInput struct {
 	Timeline domain.EditTimeline
 	// Shots holds the facts of the Shot of each clip, by Shot ID.
 	Shots map[string]ShotFacts
+	// Direction is what the checks of the direction of the picture need (zero: they are not made).
+	Direction visual.Direction
 }
 
 // DurationTolerance is how far the length of the cut may be from the Brief Duration.
@@ -134,7 +141,7 @@ type judgeAnswer struct {
 // Judge returns the verdict and the findings. The verdict is PASS only when nothing was found, and
 // NEED_SHOT when a finding names a Shot that has to be made (there are at most domain.MaxShotNeeds).
 func (j *Judge) Judge(ctx context.Context, in JudgeInput) (domain.EditorVerdict, []domain.EditorFinding, error) {
-	findings := append(ruleFindings(in), advancedFindings(in)...)
+	findings := append(append(ruleFindings(in), advancedFindings(in)...), visual.Findings(visual.Of(in.Timeline, in.Direction, in.Shots, in.Brief.RequiredTexts))...)
 	if j.llm != nil {
 		reviewed, err := j.review(ctx, in)
 		if err != nil {
@@ -153,12 +160,7 @@ func (j *Judge) Judge(ctx context.Context, in JudgeInput) (domain.EditorVerdict,
 }
 
 func needsShots(findings []domain.EditorFinding) bool {
-	for _, f := range findings {
-		if f.Need != nil {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(findings, func(f domain.EditorFinding) bool { return f.Need != nil })
 }
 
 // limitNeeds keeps at most domain.MaxShotNeeds additional Shots, and one per place in the cut: the
@@ -221,7 +223,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 			}
 		}
 		fmt.Fprintf(&sb, "%d. %s: %s / 使用区間 %.1f〜%.1f 秒（%.1f 秒） / Transition: %s", i+1, f.Label, f.Objective, c.In, c.Out, c.Length(), tr)
-		sb.WriteString(sourceText(c))
+		sb.WriteString(sourceText(c) + visual.Describe(visual.Of(in.Timeline, in.Direction, in.Shots, in.Brief.RequiredTexts), i))
 		if c.Motion.Type != "" {
 			fmt.Fprintf(&sb, " / Motion: %s", c.Motion.Type)
 		}
@@ -242,7 +244,7 @@ func (j *Judge) review(ctx context.Context, in JudgeInput) ([]domain.EditorFindi
 		}
 		sb.WriteString("\n")
 	}
-	ans, err := llm.CompleteJSON[judgeAnswer](ctx, j.llm, llm.AgentEditor, llm.Request{System: judgeSystem, User: sb.String()})
+	ans, err := llm.CompleteJSON[judgeAnswer](ctx, j.llm, llm.AgentEditor, llm.Request{System: judgeSystem + in.Direction.Prompt(), User: sb.String()})
 	if err != nil {
 		return nil, err
 	}

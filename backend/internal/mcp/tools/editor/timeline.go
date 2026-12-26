@@ -8,31 +8,37 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 	"github.com/ousiassllc/mam/backend/internal/mcp/mcpkit"
 	"github.com/ousiassllc/mam/backend/internal/service"
+	"github.com/ousiassllc/mam/backend/internal/service/editplace"
 )
 
 // TimelineOutput is an Edit Timeline version with its clips (GET /api/v1/projects/{id}/edit-timeline).
 type TimelineOutput struct {
 	TimelineHead
 	Clips  []ClipOut `json:"clips"`
+	Style  StyleOut  `json:"style" jsonschema:"タイムライン全体の演出"`
 	Limits Limits    `json:"limits"`
 }
 
 // ClipOut is a clip of the Edit Timeline with what the editor shows of its Shot.
 type ClipOut struct {
-	Index         int              `json:"index" jsonschema:"1 始まりの位置（Editor Judge の clip_index と同じ）"`
-	ShotID        string           `json:"shot_id"`
-	TakeID        string           `json:"take_id"`
-	Label         string           `json:"label" jsonschema:"Scene 1 · Shot 2 のような名前"`
-	Objective     string           `json:"objective,omitempty"`
-	Kind          string           `json:"kind" jsonschema:"main（本編）, insert, reaction（編集で足したカットアウェイ）"`
-	Caption       string           `json:"caption,omitempty"`
-	Texts         []textel.Element `json:"texts,omitempty" jsonschema:"画面に重ねるテキスト要素"`
-	InPoint       float64          `json:"in_point" jsonschema:"Take の何秒目から使うか"`
-	OutPoint      float64          `json:"out_point" jsonschema:"Take の何秒目まで使うか"`
-	SourceSeconds float64          `json:"source_seconds,omitempty" jsonschema:"Take ファイルの長さ"`
-	StartSeconds  float64          `json:"start_seconds" jsonschema:"仕上がりの動画でクリップが始まる秒"`
-	Transition    TransitionOut    `json:"transition"`
-	Motion        editfx.Motion    `json:"motion,omitzero" jsonschema:"映像に掛けるカメラモーション（無しなら省略）"`
+	Index         int               `json:"index" jsonschema:"1 始まりの位置（Editor Judge の clip_index と同じ）"`
+	ShotID        string            `json:"shot_id"`
+	TakeID        string            `json:"take_id"`
+	Label         string            `json:"label" jsonschema:"Scene 1 · Shot 2 のような名前"`
+	Objective     string            `json:"objective,omitempty"`
+	Kind          string            `json:"kind" jsonschema:"main（本編）, insert, reaction（編集で足したカットアウェイ）"`
+	Caption       string            `json:"caption,omitempty"`
+	Texts         []textel.Element  `json:"texts,omitempty" jsonschema:"画面に重ねるテキスト要素"`
+	InPoint       float64           `json:"in_point" jsonschema:"Take の何秒目から使うか"`
+	OutPoint      float64           `json:"out_point" jsonschema:"Take の何秒目まで使うか"`
+	SourceSeconds float64           `json:"source_seconds,omitempty" jsonschema:"Take ファイルの長さ"`
+	StartSeconds  float64           `json:"start_seconds" jsonschema:"仕上がりの動画でクリップが始まる秒"`
+	Transition    TransitionOut     `json:"transition"`
+	Motion        editfx.Motion     `json:"motion,omitzero" jsonschema:"映像に掛けるカメラモーション（無しなら省略）"`
+	Crop          editfx.Crop       `json:"crop,omitzero" jsonschema:"Take の映像の使う範囲（割合。全体なら省略）"`
+	EndCard       bool              `json:"end_card,omitempty" jsonschema:"締めのエンドカードとして組む"`
+	Highlight     bool              `json:"highlight,omitempty" jsonschema:"商品の見せ場（オーバーレイを全体に掛ける）"`
+	Manual        editfx.ClipManual `json:"manual,omitzero" jsonschema:"手動で指定した演出（Rough Cut を作り直しても残る）"`
 }
 
 // TransitionOut is the transition into a clip.
@@ -55,6 +61,7 @@ type Limits struct {
 func NewTimelineOutput(t service.TimelineView) TimelineOutput {
 	out := TimelineOutput{
 		TimelineHead: newTimelineHead(t),
+		Style:        styleOut(t.Timeline.Style),
 		Clips:        make([]ClipOut, 0, len(t.Clips)),
 		Limits: Limits{
 			MinClipSeconds: domain.MinClipSeconds, MaxTransitionSeconds: domain.MaxTransitionSeconds,
@@ -67,6 +74,7 @@ func NewTimelineOutput(t service.TimelineView) TimelineOutput {
 			Index: i + 1, ShotID: c.ShotID, TakeID: c.TakeID, Label: c.Label, Objective: c.Objective, Kind: string(clipKind(c.Kind)),
 			Caption: c.Caption, Texts: c.Texts, InPoint: c.In, OutPoint: c.Out, SourceSeconds: c.SourceSeconds, StartSeconds: c.Start,
 			Transition: TransitionOut{Type: string(c.Transition.Type), Seconds: c.Transition.Seconds}, Motion: c.Motion,
+			Crop: c.Crop, EndCard: c.EndCard, Highlight: c.Highlight, Manual: c.Manual,
 		})
 	}
 	return out
@@ -94,6 +102,7 @@ func getTimeline(svc *service.EditorService) mcpkit.Handler[ViewInput, TimelineO
 type SaveInput struct {
 	TimelineID string   `json:"timeline_id" jsonschema:"編集の土台にした版の ID（get_edit_timeline の id）。これより新しい版があると conflict"`
 	Clips      []ClipIn `json:"clips" jsonschema:"保存するクリップを再生順に。全クリップを渡す（差分ではない）"`
+	Style      StyleIn  `json:"style,omitempty" jsonschema:"タイムライン全体の演出。省略した項目は土台の版のまま"`
 }
 
 // ClipIn is a clip to save.
@@ -107,6 +116,9 @@ type ClipIn struct {
 	OutPoint   float64          `json:"out_point" jsonschema:"Take の何秒目まで使うか。区間は 0.5 秒以上で Take の長さ以内"`
 	Transition TransitionIn     `json:"transition,omitempty" jsonschema:"このクリップへ入る Transition（先頭クリップは cut）"`
 	Motion     MotionIn         `json:"motion,omitempty" jsonschema:"映像に掛けるゆっくりしたカメラモーション。テキストは動かない。省略すると無しになる"`
+	Crop       *editfx.Crop     `json:"crop,omitempty" jsonschema:"Take の映像の使う範囲（x, y, w, h は割合。w, h は 0.3 以上。{} で全体）。省略すると土台の版のまま"`
+	EndCard    *bool            `json:"end_card,omitempty" jsonschema:"エンドカード。省略すると土台の版のまま"`
+	Highlight  *bool            `json:"highlight,omitempty" jsonschema:"商品の見せ場。省略すると土台の版のまま"`
 }
 
 // MotionIn is the camera move of a clip; an empty type is none.
@@ -124,15 +136,18 @@ type TransitionIn struct {
 
 func saveTimeline(svc *service.EditorService) mcpkit.Handler[SaveInput, TimelineOutput] {
 	return func(ctx context.Context, in SaveInput) (TimelineOutput, error) {
-		tl := domain.EditTimeline{Clips: make([]domain.EditClip, len(in.Clips))}
+		req := editplace.SaveRequest{Clips: make([]editplace.SaveClip, len(in.Clips)), Style: in.Style.save()}
 		for i, c := range in.Clips {
-			tl.Clips[i] = domain.EditClip{
-				ShotID: c.ShotID, TakeID: c.TakeID, Kind: domain.ClipKind(c.Kind), Caption: c.Caption, Texts: c.Texts, In: c.InPoint, Out: c.OutPoint,
-				Transition: domain.Transition{Type: editfx.TransitionType(c.Transition.Type), Seconds: c.Transition.Seconds},
-				Motion:     editfx.Motion{Type: editfx.MotionType(c.Motion.Type), Amount: c.Motion.Amount, Easing: editfx.MotionEasing(c.Motion.Easing)},
+			req.Clips[i] = editplace.SaveClip{
+				EditClip: domain.EditClip{
+					ShotID: c.ShotID, TakeID: c.TakeID, Kind: domain.ClipKind(c.Kind), Caption: c.Caption, Texts: c.Texts, In: c.InPoint, Out: c.OutPoint,
+					Transition: domain.Transition{Type: editfx.TransitionType(c.Transition.Type), Seconds: c.Transition.Seconds},
+					Motion:     editfx.Motion{Type: editfx.MotionType(c.Motion.Type), Amount: c.Motion.Amount, Easing: editfx.MotionEasing(c.Motion.Easing)},
+				},
+				Crop: c.Crop, EndCard: c.EndCard, Highlight: c.Highlight,
 			}
 		}
-		saved, err := svc.SaveTimeline(ctx, in.TimelineID, tl)
+		saved, err := svc.SaveTimeline(ctx, in.TimelineID, req)
 		if err != nil {
 			return TimelineOutput{}, err
 		}

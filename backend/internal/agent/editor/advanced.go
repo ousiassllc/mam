@@ -141,7 +141,7 @@ func paceCuts(in JudgeInput, p Profile) []cut {
 //
 // Whatever the template, a clip whose Shot has a telop in the script gets it as its caption.
 //
-// Whatever the template, the required texts of the Brief are then laid over the cut (placeRequired).
+// Whatever the template, the required texts of the Brief are then laid over the cut (PlaceRequired).
 //
 // Product Exposure, Reaction Shot and Insert Shot need footage the cut may not have; the Editor
 // Judge asks the Director for it (see Judge).
@@ -156,7 +156,7 @@ func Advance(in JudgeInput) (domain.EditTimeline, []string) {
 // advance is Advance with the pace judged on paced.
 func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 	p := ProfileFor(in.Template)
-	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips)}
+	out := domain.EditTimeline{Clips: slices.Clone(in.Timeline.Clips), Style: in.Timeline.Style}
 	var notes []string
 	for _, c := range paceCuts(paced, p) {
 		clip := &out.Clips[c.index]
@@ -179,21 +179,23 @@ func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 		for i := range out.Clips {
 			c := &out.Clips[i]
 			f := in.Shots[c.ShotID]
-			if f.EditingFixed || c.Caption != "" || telop != (telopOf(f) != "") {
+			if f.EditingFixed || c.Manual.Texts || c.Caption != "" || telop != (telopOf(f) != "") {
 				continue
 			}
 			// The telops of the script are written whatever the template.
 			if text := captionTelops(f, c.Texts); text != "" {
 				c.Caption = captionOf(text)
 				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
-			} else if text := spoken(f); p.Captions && text != "" {
-				c.Caption = captionOf(text)
+				// Without a telop a line an element already shows is not captioned: the Judge moves a caption that
+				// plays a role (a call to action, a price) into an element. Beside a telop it stays as the subtitle.
+			} else if text := captionOf(spoken(f)); p.Captions && text != "" && (telop || !textel.Written(text, c.Texts)) {
+				c.Caption = text
 				notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
 			}
 		}
 	}
 	caption(false)
-	notes = append(notes, placeRequired(out, in.Brief.RequiredTexts, in.Shots)...)
+	notes = append(notes, PlaceRequired(out, in.Brief.RequiredTexts, in.Shots)...)
 	caption(true)
 	return out, notes
 }
@@ -239,7 +241,8 @@ func advancedFindings(in JudgeInput) []domain.EditorFinding {
 	}
 	if p.Captions {
 		for i, c := range clips {
-			if c.Caption == "" && !in.Shots[c.ShotID].EditingFixed && spoken(in.Shots[c.ShotID]) != "" {
+			line := captionOf(spoken(in.Shots[c.ShotID]))
+			if c.Caption == "" && !c.Manual.Texts && !in.Shots[c.ShotID].EditingFixed && line != "" && !textel.Written(line, c.Texts) {
 				out = append(out, domain.EditorFinding{
 					ClipIndex: i + 1,
 					Issue:     fmt.Sprintf("セリフのあるクリップ %d に字幕がありません（Caption）", i+1),

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/endcard"
+	"github.com/ousiassllc/mam/backend/internal/agent/editor/visual"
 	"github.com/ousiassllc/mam/backend/internal/agent/llm"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
@@ -28,22 +30,24 @@ type revision struct {
 }
 
 // Reedit is the Editor Agent acting on the findings of a Re-edit: the edits it can settle by rule
-// (Advance), the changes the model answers to the findings (when there is a model), and the length
-// the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
+// (Advance), the changes the model answers to the findings (when there is a model), the direction of
+// the picture (visual.Apply), and the length the transitions took from the Brief Duration, made up as a Rough Cut does (CoverTransitions)
 // without undoing a range or a transition the model changed. A required text the model's captions
 // took off the screen is laid again. Clips the user fixed stay as they are. changed is false when
 // nothing came of it, so that judging again would be pointless. The notes say which transitions making up the length
 // shortened or removed.
 func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.EditorFinding) (tl domain.EditTimeline, notes []string, changed bool, err error) {
 	// The cut already runs on under its transitions: the pace is judged as the Editor Judge does.
+	had := endcard.TextCounts(in.Timeline.Clips)
 	tl, _ = advance(in, in)
 	ruled := slices.Clone(tl.Clips) // the cut before the model's changes
 	if j.llm != nil {
 		if err := j.revise(ctx, in, tl, findings); err != nil {
 			return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w", err)
 		}
-		placeRequired(tl, in.Brief.RequiredTexts, in.Shots)
+		PlaceRequired(tl, in.Brief.RequiredTexts, in.Shots)
 	}
+	endcard.Added(tl, had)
 	if want, ok := briefSeconds(in); ok {
 		planned := 0.0
 		for _, c := range tl.Clips {
@@ -52,13 +56,17 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 		asked := slices.Clone(tl.Clips) // the cut with the model's changes, before its length is made up
 		fixed := func(i int) bool { return in.Shots[asked[i].ShotID].EditingFixed }
 		changedRange := func(i int) bool { return fixed(i) || asked[i].In != ruled[i].In || asked[i].Out != ruled[i].Out }
-		tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool { return fixed(i) || asked[i].Transition != ruled[i].Transition })
+		tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool {
+			return fixed(i) || asked[i].Manual.Transition || asked[i].Transition != ruled[i].Transition
+		})
 		// The model's transitions give way only when keeping them leaves the cut too short for the Brief.
 		if tl.Duration() < want*(1-DurationTolerance) {
-			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, fixed)
+			tl, _ = cover(tl, min(want, planned)-tl.Duration(), changedRange, func(i int) bool { return fixed(i) || asked[i].Manual.Transition })
 		}
 		notes = shortened(domain.EditTimeline{Clips: asked}, tl)
 	}
+	endcard.Refit(tl, in.Timeline.Clips)
+	tl, fixes := visual.Apply(visual.Of(tl, in.Direction, in.Shots, in.Brief.RequiredTexts))
 	if tl, err = tl.Normalize(); err != nil {
 		return domain.EditTimeline{}, nil, false, fmt.Errorf("editor re-edit: %w: %w", llm.ErrInvalidOutput, err)
 	}
@@ -68,7 +76,7 @@ func (j *Judge) Reedit(ctx context.Context, in JudgeInput, findings []domain.Edi
 	}
 	was, _ := json.Marshal(before)
 	now, _ := json.Marshal(tl)
-	return tl, notes, string(was) != string(now), nil
+	return tl, append(notes, fixes...), string(was) != string(now), nil
 }
 
 // shortened are the notes on the transitions of asked that overlap less in got.
@@ -117,10 +125,10 @@ func revised(c domain.EditClip, r revision) domain.EditClip {
 		c = ranged
 		c.Texts = textel.Fit(c.Texts, c.Length())
 	}
-	if t := r.Transition; t != nil && t.Type.Valid() && (t.Type == editfx.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
+	if t := r.Transition; t != nil && !c.Manual.Transition && t.Type.Valid() && (t.Type == editfx.TransitionCut || t.Seconds > 0 && t.Seconds <= domain.MaxTransitionSeconds) {
 		c.Transition = *t
 	}
-	if r.Caption != nil {
+	if r.Caption != nil && !c.Manual.Texts {
 		c.Caption = captionOf(*r.Caption)
 	}
 	return c

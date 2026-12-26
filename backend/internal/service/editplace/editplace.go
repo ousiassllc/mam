@@ -23,6 +23,33 @@ func Insertion(n int, shotAt func(i int) string, anchor string, placed map[strin
 	return at
 }
 
+// Round is the additional Shots one Reshoot round of a trunk ("") / Branch asked for.
+type Round struct {
+	Branch string
+	Reqs   []domain.ReshootRequest
+}
+
+// Rounds groups requests by round, in the order they were asked.
+func Rounds(pending []domain.ReshootRequest) []Round {
+	type key struct {
+		branch string
+		number int
+	}
+	index := map[key]int{}
+	var rounds []Round
+	for _, r := range pending {
+		k := key{r.BranchID, r.Round}
+		i, seen := index[k]
+		if !seen {
+			i = len(rounds)
+			index[k] = i
+			rounds = append(rounds, Round{Branch: r.BranchID})
+		}
+		rounds[i].Reqs = append(rounds[i].Reqs, r)
+	}
+	return rounds
+}
+
 // Message is the message of an invalid timeline without its sentinel prefix.
 func Message(err error) string {
 	return strings.TrimPrefix(err.Error(), domain.ErrInvalidTimeline.Error()+": ")

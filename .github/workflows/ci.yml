@@ -67,38 +67,10 @@ jobs:
       - name: Line limit (no regression)
         run: make lint-lines
 
-      # The Go tests that need ffmpeg / ffprobe (Judge frame extraction, media, Audio Director mixing,
-      # Take / partial regeneration) fail without them (testenv). The GitHub-hosted ubuntu-latest image does
-      # not ship them: install via apt when missing (the runner user has passwordless sudo).
-      # The Ubuntu mirrors sometimes fail to resolve ("Temporary failure resolving 'azure.archive.ubuntu.com'"):
-      # apt retries each download itself (Acquire::Retries, per-connection timeouts), and the whole
-      # update + install is retried a few times with a pause; if every attempt fails the step ends with an
-      # explicit ::error:: instead of hanging (timeout-minutes bounds the total).
-      - name: Ensure ffmpeg
+      # ffmpeg for the Go tests and a Japanese font for the telop image tests; the script says why and how it retries.
+      - name: Ensure ffmpeg and Japanese fonts
         timeout-minutes: 10
-        run: |
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
-            max_attempts=3
-            installed=false
-            for attempt in $(seq 1 "$max_attempts"); do
-              if sudo -n apt-get "${apt_opts[@]}" update &&
-                sudo -n apt-get "${apt_opts[@]}" install -y --no-install-recommends ffmpeg; then
-                installed=true
-                break
-              fi
-              echo "::warning::Ensure ffmpeg (apt): attempt ${attempt}/${max_attempts} failed"
-              if [ "$attempt" -lt "$max_attempts" ]; then
-                sleep $((attempt * 10))
-              fi
-            done
-            if [ "$installed" != true ]; then
-              echo "::error::Ensure ffmpeg (apt): apt-get update/install ffmpeg failed after ${max_attempts} attempts (see the Ubuntu mirror / DNS errors above)"
-              exit 1
-            fi
-          fi
-          ffmpeg -version | head -1
-          ffprobe -version | head -1
+        run: bash scripts/ci-ensure-test-tools.sh
 
       # The Lit component tests (make test-static) need a Linux Chrome. The ubuntu-latest image has its own
       # google-chrome, but its version moves with the image: always download the pinned Chrome for Testing
@@ -134,6 +106,17 @@ jobs:
 
       - name: Test
         run: make test
+
+      # The telop images are drawn with Noto Sans CJK on Linux. These tests skip without it, `go test` exits 0 on a
+      # skip and `make test` does not print passed tests: run them by name and require a PASS line for each.
+      - name: Test the telop images on Linux
+        shell: bash
+        run: |
+          go test -count=1 -v -run '^(TestCut_RichPriceIsARoundedRedBadgeWithAShadow|TestCut_RichTextsKeepTheSizesPlacesAndTimesOfDrawtext|TestCut_RichEntrances)$' ./backend/internal/media/overlay/ | tee "$RUNNER_TEMP/telop-image-test.txt"
+          bash scripts/require-tests-passed.sh "$RUNNER_TEMP/telop-image-test.txt" \
+            TestCut_RichPriceIsARoundedRedBadgeWithAShadow \
+            TestCut_RichTextsKeepTheSizesPlacesAndTimesOfDrawtext \
+            TestCut_RichEntrances
 
       - name: Build
         run: make build
@@ -255,6 +238,14 @@ jobs:
             TestAMismatchedDownloadIsNeverFound \
             TestAnFFmpegOnPathWinsOverTheDownloadedCopy
 
+      # Japanese texts are drawn without a missing character with the fonts of macOS (#1335). The test fails there when
+      # none of the fonts can; it must have run.
+      - name: Test the telop fonts on macOS
+        shell: bash
+        run: |
+          go test -count=1 -v -run '^TestSystemFonts_DrawJapanese$' ./backend/internal/media/overlay/ | tee "$RUNNER_TEMP/telop-font-test.txt"
+          bash scripts/require-tests-passed.sh "$RUNNER_TEMP/telop-font-test.txt" TestSystemFonts_DrawJapanese
+
       # The helper that applies an update, against the dmg just built: real hdiutil / ditto / xattr, the new bundle must
       # pass codesign and start (--detect-gpu), and nothing may stay mounted or on disk.
       - name: Apply the dmg with the update helper
@@ -311,3 +302,11 @@ jobs:
             TestONNX_NonASCIIModelPathLoads \
             TestONNX_EmbedRunsOnTheRealRuntime \
             TestNewONNX_LoadsTheDLLNextToTheExecutableOnWindows
+
+      # Japanese texts are drawn without a missing character with the fonts of Windows (#1335). The test fails there when
+      # none of the fonts can; it must have run.
+      - name: Test the telop fonts on Windows
+        shell: bash
+        run: |
+          go test -count=1 -v -run '^TestSystemFonts_DrawJapanese$' ./backend/internal/media/overlay/ | tee "$RUNNER_TEMP/telop-font-test.txt"
+          bash scripts/require-tests-passed.sh "$RUNNER_TEMP/telop-font-test.txt" TestSystemFonts_DrawJapanese

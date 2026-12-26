@@ -4,12 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"os"
 	"strings"
 
+	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
+	"github.com/ousiassllc/mam/backend/internal/media/flare"
 	"github.com/ousiassllc/mam/backend/internal/media/graphfile"
+	"github.com/ousiassllc/mam/backend/internal/media/look"
 	"github.com/ousiassllc/mam/backend/internal/media/overlay"
 	"github.com/ousiassllc/mam/backend/internal/media/picture"
 )
@@ -28,6 +32,8 @@ type Cut struct {
 	// Transition is how the cut follows the previous one: "" or "cut" is a hard cut, otherwise
 	// the name of an ffmpeg xfade transition ("fade", "fadeblack", "dissolve").
 	Transition string
+	// Fallback is the xfade used when this ffmpeg lacks Transition ("": fail and say so).
+	Fallback string
 	// Overlap is the length of the transition in seconds. It is shortened to half of the shorter
 	// of the two cuts it joins.
 	Overlap float64
@@ -37,6 +43,23 @@ type Cut struct {
 	Texts []textel.Element
 	// Motion is the camera move of the picture; the texts do not move with it.
 	Motion picture.Motion
+	// Crop takes away the black bars baked into the source.
+	Crop editfx.Crop
+	// Look is the colour grade under the texts.
+	Look editfx.Look
+	// Overlay is the light laid over the picture, under the texts.
+	Overlay flare.Spec
+	// EndCard lays the picture and the texts out as the closing card.
+	EndCard bool
+	// RichText draws the texts as images instead of with drawtext.
+	RichText bool
+	// CaptionAnimation is how the caption enters ("" at once).
+	CaptionAnimation textel.Animation
+}
+
+// text is what is written over the cut.
+func (c Cut) text() overlay.Text {
+	return overlay.Text{Caption: c.Caption, Elements: c.Texts, CaptionAnimation: c.CaptionAnimation, Rich: c.RichText, EndCard: c.EndCard}
 }
 
 // Length is the duration of the cut in seconds.
@@ -93,16 +116,24 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 		return Info{}, fmt.Errorf("render: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(work) }()
-	captions := make([]string, len(clamped))
+	// over are the filters that follow the fitted picture of each cut: the look, the light and the texts.
+	over := make([]string, len(clamped))
 	for i, c := range clamped {
+		light, err := flare.Filters(work, i, c.Overlay, w, h, infos[0].FPS, c.Length())
+		if err != nil {
+			return Info{}, fmt.Errorf("render: %w", err)
+		}
+		over[i] = look.Filters(i, c.Look, infos[i].ColorSpace) + light
 		if strings.TrimSpace(c.Caption) == "" && len(c.Texts) == 0 {
 			continue
 		}
-		if captions[i], err = overlay.Filters(work, i, c.Caption, c.Texts, w, h); err != nil {
+		texts, err := overlay.Cut(work, i, c.text(), w, h, infos[0].FPS, c.Length())
+		if err != nil {
 			return Info{}, fmt.Errorf("render: %w", err)
 		}
+		over[i] += texts
 	}
-	graph, nativeAudio := renderGraph(clamped, infos, w, h, opt.Audio == "", captions)
+	graph, nativeAudio := renderGraph(clamped, infos, w, h, opt.Audio == "", over)
 	args := make([]string, 0, 2*len(clamped)+24)
 	for _, c := range clamped {
 		args = append(args, "-i", c.Path)
@@ -125,6 +156,9 @@ func (t Tools) Render(ctx context.Context, cuts []Cut, opt RenderOptions, dst st
 	err = graphfile.Run(work, graph, args, append(out, codecArgs...), func(args []string) error {
 		return t.write(ctx, dst, format, seconds, args)
 	})
+	if err != nil && fallBack(clamped, err) {
+		return t.Render(ctx, clamped, opt, dst)
+	}
 	if err != nil {
 		return Info{}, explainTransition(clamped, err)
 	}
@@ -146,11 +180,27 @@ func frameSize(first Info, shape [2]int) (w, h int) {
 // ffmpeg has it: a system ffmpeg older than the downloaded one lacks the newest two.
 func explainTransition(cuts []Cut, err error) error {
 	for i, c := range cuts {
-		if overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+c.Transition+"'") {
+		if lacks(cuts, i, err) {
 			return fmt.Errorf("この ffmpeg には Transition %s がありません（zoomin は ffmpeg 5.0 以上、coverleft は 6.1 以上が必要です）: %w", c.Transition, err)
 		}
 	}
 	return err
+}
+
+// lacks reports whether ffmpeg failed because it does not know the transition into cut i.
+func lacks(cuts []Cut, i int, err error) bool {
+	return overlapOf(cuts, i) > 0 && strings.Contains(err.Error(), "'"+cuts[i].Transition+"'")
+}
+
+// fallBack replaces, in place, the transitions ffmpeg does not know by their fallback; false when none has one.
+func fallBack(cuts []Cut, err error) bool {
+	found := false
+	for i := range cuts {
+		if c := &cuts[i]; c.Fallback != "" && lacks(cuts, i, err) {
+			c.Transition, c.Fallback, found = c.Fallback, "", true
+		}
+	}
+	return found
 }
 
 // codecArguments are the encoder arguments of the codec and the container format it goes in.
@@ -197,7 +247,7 @@ func overlapOf(cuts []Cut, i int) float64 {
 
 // renderGraph builds the filter graph of Render: the picture comes out as [v], and, when native
 // is set and every cut has sound, the sound as [a] (reported by the second result).
-func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, captions []string) (graph string, audio bool) {
+func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, over []string) (graph string, audio bool) {
 	audio = native
 	for _, in := range infos {
 		audio = audio && in.HasAudio
@@ -206,9 +256,14 @@ func renderGraph(cuts []Cut, infos []Info, w, h int, native bool, captions []str
 	for i, c := range cuts {
 		// The move comes before the texts, which stay still.
 		move := c.Motion.Filter(c.Length(), infos[0].FPS)
+		// The picture of an end card keeps clear of its texts.
+		var area image.Rectangle
+		if c.EndCard {
+			area = overlay.PictureArea(c.text(), w, h)
+		}
 		parts = append(parts, fmt.Sprintf(
 			"[%d:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS,fps=%s,settb=AVTB,%s,setsar=1,format=yuv420p%s[v%d]",
-			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Fit(i, infos[i].Width, infos[i].Height, w, h, move), captions[i], i))
+			i, sec(c.Start), sec(c.End), infos[0].FrameRate, picture.Frame(i, infos[i].Width, infos[i].Height, w, h, c.Crop, move, area), over[i], i))
 		if audio {
 			parts = append(parts, fmt.Sprintf(
 				"[%d:a]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]",

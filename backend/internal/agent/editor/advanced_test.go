@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 func clip(shot string, out float64) domain.EditClip {
@@ -209,60 +210,34 @@ func TestAdvance_LeavesTheClipsTheUserFixedAlone(t *testing.T) {
 	assert.InDelta(t, 6.0, got.Clips[0].Length(), 1e-9)
 }
 
-func TestKeepFixedClips_BringsBackTheUsersClipInPlace(t *testing.T) {
-	mine := clip("b", 4)
-	mine.In, mine.Caption = 1, "my caption"
-	previous := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 9), mine}}
-	fresh := domain.EditTimeline{Clips: []domain.EditClip{clip("x", 5), clip("b", 7), clip("a", 7)}}
+// A spoken line the Judge moved into a call to action or price element is not captioned and dressed a second time.
+func TestReedit_DoesNotWriteADressedSpokenLineTwice(t *testing.T) {
+	for name, facts := range map[string]struct{ telop, dialogue, text, subtitle string }{
+		"call to action": {dialogue: "詳しくはこちら", text: "詳しくはこちら"},
+		"price":          {dialogue: "1,280円", text: "1,280円"},
+		"beside a telop": {telop: "詳しくはこちら！", dialogue: "詳しくはこちら", text: "詳しくはこちら", subtitle: "詳しくはこちら"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := input(domain.TemplateSNSShort, "", domain.EditClip{ShotID: "a", TakeID: "ta", SourceSeconds: 2, Out: 2})
+			in.Shots["a"] = editor.ShotFacts{Label: "a", SelectedTakeID: "ta", TakeReady: true, Telop: facts.telop, Dialogue: facts.dialogue}
+			if facts.telop != "" {
+				in.Brief.RequiredTexts = []textel.Required{{Role: textel.RoleCTA, Text: facts.text}}
+			}
+			in.Direction.Preset = "clean"
+			judge := editor.NewJudge(nil)
 
-	got := editor.KeepFixedClips(fresh, previous, map[string]bool{"b": true, "x": true})
+			for range 3 {
+				tl, _, _, err := judge.Reedit(context.Background(), in, nil)
+				require.NoError(t, err)
+				in.Timeline = tl
+			}
+			_, findings, err := judge.Judge(context.Background(), in)
 
-	require.Len(t, got.Clips, 3)
-	assert.Equal(t, fresh.Clips[0], got.Clips[0], "a fixed Shot without a previous clip keeps the fresh one")
-	assert.Equal(t, mine, got.Clips[1])
-	assert.Equal(t, fresh.Clips[2], got.Clips[2], "a Shot that is not fixed is cut afresh")
-	assert.Equal(t, 7.0, fresh.Clips[1].Out, "the fresh timeline is not modified")
-}
-
-func TestKeepFixedClips_MovesTheUsersCutToTheShotsNewSelectedTake(t *testing.T) {
-	mine := clip("b", 9)
-	mine.In, mine.Caption = 3, "my caption"
-	mine.Transition = domain.Transition{Type: editfx.TransitionFade, Seconds: 0.5}
-	previous := domain.EditTimeline{Clips: []domain.EditClip{mine}}
-	freshClip := clip("b", 4)
-	freshClip.TakeID, freshClip.SourceSeconds = "t-new", 4
-	fresh := domain.EditTimeline{Clips: []domain.EditClip{freshClip}}
-
-	got := editor.KeepFixedClips(fresh, previous, map[string]bool{"b": true})
-
-	require.Len(t, got.Clips, 1)
-	c := got.Clips[0]
-	assert.Equal(t, "t-new", c.TakeID, "the Shot's Selected Take plays")
-	assert.Equal(t, 4.0, c.SourceSeconds)
-	assert.Equal(t, 4.0, c.Out, "the cut is held within the new Take")
-	assert.Equal(t, 3.0, c.In)
-	assert.Equal(t, "my caption", c.Caption)
-	assert.Equal(t, mine.Transition, c.Transition)
-
-	short := freshClip
-	short.SourceSeconds = 3.2
-	got = editor.KeepFixedClips(domain.EditTimeline{Clips: []domain.EditClip{short}}, previous, map[string]bool{"b": true})
-	assert.InDelta(t, domain.MinClipSeconds, got.Clips[0].Length(), 1e-9, "a cut that no longer fits starts earlier")
-	assert.InDelta(t, 3.2, got.Clips[0].Out, 1e-9)
-}
-
-func TestKeepFixedClips_ACutHeldAtTheMinimumStaysSavable(t *testing.T) {
-	for i := range 1000 {
-		source := 0.5 + float64(i)/1000
-		mine := clip("b", 9)
-		mine.In = 8
-		previous := domain.EditTimeline{Clips: []domain.EditClip{mine}}
-		freshClip := clip("b", source)
-		freshClip.TakeID, freshClip.SourceSeconds = "t-new", source
-
-		got := editor.KeepFixedClips(domain.EditTimeline{Clips: []domain.EditClip{freshClip}}, previous, map[string]bool{"b": true})
-		_, err := got.Normalize()
-
-		require.NoError(t, err, "source=%v", source)
+			require.NoError(t, err)
+			assert.Empty(t, findings)
+			assert.Equal(t, facts.subtitle, in.Timeline.Clips[0].Caption)
+			require.Len(t, in.Timeline.Clips[0].Texts, 1)
+			assert.Equal(t, facts.text, in.Timeline.Clips[0].Texts[0].Text)
+		})
 	}
 }

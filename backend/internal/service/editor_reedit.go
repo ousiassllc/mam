@@ -6,6 +6,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/service/autoedit"
+	"github.com/ousiassllc/mam/backend/internal/service/editmeasure"
 )
 
 // judgeAuto has the Rough Cut of an AUTO Project judged, and re-edited while the verdict is Re-edit (autoedit.Run).
@@ -58,5 +59,5 @@ func (s *EditorService) judgeInput(ctx context.Context, project domain.Project, 
 		return editor.JudgeInput{}, err
 	}
 	facts, err := s.shotFacts(ctx, idx, tl)
-	return editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts}, err
+	return editor.JudgeInput{Brief: brief, Template: project.ProductionTemplate, Timeline: tl, Shots: facts, Direction: editmeasure.Direction(ctx, s.styles, project.ID, s.tools, s.takes, s.assetPath, tl)}, err
 }
