@@ -59,16 +59,24 @@ func TestCues_FollowTheStylePreset(t *testing.T) {
 
 func TestSilenced_ReadsABriefThatAsksForNoEffects(t *testing.T) {
 	for text, want := range map[string]bool{
-		"ナレーション＋テロップ構成（BGM・効果音なし）": true,
-		"制約: 効果音は使わない":             true,
-		"SEなし":                     true,
-		"効果音・BGMは一切無し":             true,
-		"No sound effects, please": true,
-		"no music or sfx":          true,
-		"効果音を入れてほしい。BGMなし":         false,
-		"BGMなし、効果音あり":              false,
-		"SEA を感じる夏の CM":            false,
-		"":                         false,
+		"ナレーション＋テロップ構成（BGM・効果音なし）":  true,
+		"制約: 効果音は使わない":              true,
+		"SEなし":                      true,
+		"効果音・BGMは一切無し":              true,
+		"No sound effects, please":  true,
+		"no music or sfx":           true,
+		"no BGM, no SE":             true,
+		"without any sound effects": true,
+		"効果音は入れず、声だけで":              true,
+		"BGM・SEなし":                  true,
+		"効果音あり・BGMなし":               false,
+		"効果音を入れてナレーションなし":           false,
+		"SEはありでBGMなし":               false,
+		"専任のSEは不要で導入できる SaaS":       false,
+		"効果音を入れてほしい。BGMなし":          false,
+		"BGMなし、効果音あり":               false,
+		"SEA を感じる夏の CM":             false,
+		"":                          false,
 	} {
 		assert.Equal(t, want, sfx.Silenced(domain.Brief{AdditionalInstruction: text}), "%q", text)
 	}

@@ -90,7 +90,7 @@ func (r *run) makeLayers(ctx context.Context) error {
 			r.tl.Clips = append(r.tl.Clips, r.in.FixedBGM...)
 			continue
 		}
-		if (layer == domain.LayerSE || layer == domain.LayerFoley) && sfx.Silenced(r.in.Brief) {
+		if (layer == domain.LayerSE || layer == domain.LayerFoley) && r.scope.Has(layer) && sfx.Silenced(r.in.Brief) {
 			r.skip(layer, "", domain.SkipPolicy, "Brief で効果音なしが指定されています")
 			continue
 		}

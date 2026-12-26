@@ -13,7 +13,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
-// Span is a spoken line on the timeline: the seconds its speech starts and ends at.
+// Span is a spoken line on the timeline: the seconds it starts and ends at. Of a narration line these are those of its
+// speech; of a dialogue line those of its whole sound, which Lip Sync goes by.
 type Span struct {
 	Start, End float64
 	Text       string
@@ -30,6 +31,8 @@ const (
 
 	// onTime is how close a cut point has to be to count as being at its mark.
 	onTime = 0.05
+	// sameSecond is how far a cut point may be from where a sync put it and still be that cut point.
+	sameSecond = 0.01
 	// minClosingSeconds keeps the last clip, which holds the call to action, readable (editor.MinCTASeconds).
 	minClosingSeconds = 1.5
 	// gapEdge keeps the change added to a stretch without narration off its ends.
@@ -53,11 +56,12 @@ type editor struct {
 
 func newEditor(tl domain.EditTimeline, fixed []bool, dialogue []Span) *editor {
 	e := &editor{tl: clone(tl), fixed: fixed, dialogue: dialogue, locked: map[int]bool{}}
+	starts := e.tl.Starts()
 	for i, c := range e.tl.Clips {
 		// A cut point an earlier sync set to the sound stays: the lines are placed at the starts of the Scenes, so that
 		// the next run would find their speech a little later again, and the music is made anew with other beats; it
-		// would move on and on.
-		e.locked[i] = c.Synced
+		// would move on and on. An edit that shifted the cut point since makes it free again.
+		e.locked[i] = c.SyncedAt > 0 && math.Abs(starts[i]-c.SyncedAt) < sameSecond
 	}
 	return e
 }
@@ -126,16 +130,26 @@ func (e *editor) toStarts(narration []Span) int {
 		}
 		if d := e.move(p.joint, p.off); d != 0 {
 			moved++
-			e.lock(p.joint)
+			e.settle(p.joint, p.off-d)
 		}
 	}
 	return moved
 }
 
-// lock keeps the cut point of joint i where the sound put it.
+// lock keeps the cut point of joint i where the sound put it, in this run and the next ones.
 func (e *editor) lock(i int) {
 	e.locked[i] = true
-	e.tl.Clips[i].Synced = true
+	e.tl.Clips[i].SyncedAt = round3(e.tl.Starts()[i])
+}
+
+// settle locks joint i, moved to short of its mark. One the Takes could not bring to the mark is only left alone for
+// the rest of the run.
+func (e *editor) settle(i int, short float64) {
+	if math.Abs(short) < onTime {
+		e.lock(i)
+		return
+	}
+	e.locked[i] = true
 }
 
 // spare is the material of its Take a clip does not use: before its In and after its Out (none after when the length
@@ -166,7 +180,7 @@ func (e *editor) move(i int, d float64) float64 {
 	longer, shorter := prev, next // a later cut point: the clip before grows
 	floor := e.floor(i)
 	if d < 0 {
-		longer, shorter, floor = next, prev, e.floor(i-1)
+		longer, shorter, floor = next, prev, max(e.floor(i-1), readable(*prev))
 	}
 	head, tail := spare(*longer)
 	by := min(math.Abs(d), head+tail, shorter.Length()-floor)
@@ -175,8 +189,7 @@ func (e *editor) move(i int, d float64) float64 {
 		return 0
 	}
 	d = math.Copysign(by, d)
-	at := e.tl.Starts()[i]
-	if e.inDialogue(at+d) && !e.inDialogue(at) {
+	if e.intoDialogue(e.tl.Starts()[i], d) {
 		return 0
 	}
 	old, was, overlaps := *prev, *next, e.overlaps(i)
@@ -206,8 +219,27 @@ func (e *editor) move(i int, d float64) float64 {
 	return d
 }
 
-func (e *editor) inDialogue(at float64) bool {
-	return slices.ContainsFunc(e.dialogue, func(s Span) bool { return at > s.Start+onTime && at < s.End-onTime })
+// readable is the shortest the clip gets cut from its end with every text element that enters later still on screen
+// for minTelopSeconds (or as long as it is now).
+func readable(c domain.EditClip) float64 {
+	floor := 0.0
+	for _, t := range c.Texts {
+		if t.Start > 0 {
+			floor = max(floor, t.Start+min(minTelopSeconds, c.Length()-t.Start))
+		}
+	}
+	return floor
+}
+
+// intoDialogue reports whether moving a cut point from second at by d takes it into or over a dialogue line: the line
+// would run over the cut, or fall to the other clip.
+func (e *editor) intoDialogue(at, d float64) bool {
+	from, to := min(at, at+d), max(at, at+d)
+	return slices.ContainsFunc(e.dialogue, func(s Span) bool {
+		first, last := s.Start+onTime, s.End-onTime
+		inside := at > first && at < last
+		return !inside && to > first && from < last
+	})
 }
 
 // clipAt is the clip that is on screen at second at: the last one that has started.
@@ -220,23 +252,14 @@ func (e *editor) clipAt(at float64) (index int, start float64) {
 	return index, start
 }
 
-// enter makes element j of clip i enter at second at of the clip.
+// enter makes element j of clip i enter at second at of the clip. One with a Duration leaves when it did before, or
+// after minTelopSeconds.
 func (e *editor) enter(i, j int, at float64) {
 	t := &e.tl.Clips[i].Texts[j]
+	end := t.Start + t.Duration
 	t.Start = round3(at)
 	if t.Duration > 0 {
-		t.Duration = round3(min(t.Duration, e.tl.Clips[i].Length()-t.Start))
-	}
-	if t.Animation != "" {
-		return
-	}
-	switch t.Role {
-	case textel.RolePrice:
-		t.Animation = textel.AnimationPop
-	case textel.RoleCTA:
-		t.Animation = textel.AnimationSlideUp
-	default:
-		t.Animation = textel.AnimationFade
+		t.Duration = round3(min(max(end-t.Start, minTelopSeconds), e.tl.Clips[i].Length()-t.Start))
 	}
 }
 

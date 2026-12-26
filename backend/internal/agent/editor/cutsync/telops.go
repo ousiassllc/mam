@@ -20,7 +20,8 @@ func (e *editor) telops(narration []Span) int {
 			continue
 		}
 		for j, t := range c.Texts {
-			if t.Role == textel.RolePR {
+			// A telop that enters with a cut point an earlier sync set stays with it (see newEditor).
+			if t.Role == textel.RolePR || (t.Start == 0 && e.locked[i]) {
 				continue
 			}
 			best, off := -1.0, math.Inf(1)

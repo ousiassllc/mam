@@ -85,7 +85,8 @@ func (s *Sync) heard(ctx context.Context, made []domain.AudioClip) (narration, d
 			continue
 		}
 		var failed error
-		if layer == domain.LayerBGM {
+		switch layer {
+		case domain.LayerBGM:
 			var beats []float64
 			if beats, failed = s.beats(ctx, a.Path); failed == nil && len(beats) > 0 {
 				for i := range beats {
@@ -93,15 +94,13 @@ func (s *Sync) heard(ctx context.Context, made []domain.AudioClip) (narration, d
 				}
 				music = append(music, cutsync.Music{Start: a.StartSeconds, End: a.End(), Beats: beats})
 			}
-		} else {
+		case domain.LayerDialogue:
+			// The whole sound of the line, silence and all: Lip Sync gives a line to the clip its sound is in.
+			dialogue = append(dialogue, cutsync.Span{Start: a.StartSeconds, End: a.End(), Text: a.Text})
+		default:
 			var from, to float64
 			if from, to, failed = hearing.SpeechBounds(ctx, s.src.Tools, s.src.Path(a.Path), a.DurationSeconds); failed == nil {
-				span := cutsync.Span{Start: a.StartSeconds + from, End: a.StartSeconds + to, Text: a.Text}
-				if layer == domain.LayerNarration {
-					narration = append(narration, span)
-				} else {
-					dialogue = append(dialogue, span)
-				}
+				narration = append(narration, cutsync.Span{Start: a.StartSeconds + from, End: a.StartSeconds + to, Text: a.Text})
 			}
 		}
 		if failed != nil {
@@ -142,6 +141,7 @@ func (s *Sync) arrange(ctx context.Context, made []domain.AudioClip) (*audiodire
 		return nil, ctx.Err()
 	case err != nil:
 		s.src.Logger.Warn("sound sync: the moved cut cannot be rendered, the cut stays as it was", "err", err)
+		s.note = "編集をナレーションと BGM に合わせられませんでした（調整した映像を描けなかったため、編集はそのままです）"
 		return nil, nil
 	}
 	s.note = fmt.Sprintf("ナレーションと BGM に合わせて編集を調整しました（ナレーションに寄せたカット %d 箇所・テロップ %d 件、ビートに寄せたカット %d 箇所）", voiced.Cuts, voiced.Telops, beats)
@@ -179,10 +179,13 @@ type Store interface {
 	SaveEditTimeline(ctx context.Context, projectID, branchID, baseID string, tl domain.EditTimeline) (domain.EditTimelineVersion, error)
 }
 
-// Save stores the moved cut as the next version and makes audio the Audio Timeline of it. It does nothing when the
-// cut is as it was. The notes say what was moved.
+// Save stores the moved cut as the next version and makes audio the Audio Timeline of it. It stores nothing when the
+// cut is as it was. The notes say what was moved, or that it could not be.
 func (s *Sync) Save(ctx context.Context, store Store, audio *domain.AudioTimeline) (notes []string, err error) {
 	if s.moved == nil {
+		if s.note != "" {
+			return []string{s.note}, nil
+		}
 		return nil, nil
 	}
 	v := s.src.Version

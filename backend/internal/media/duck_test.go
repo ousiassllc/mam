@@ -3,6 +3,7 @@ package media_test
 import (
 	"context"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"testing"
 
@@ -12,6 +13,8 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/media"
 	"github.com/ousiassllc/mam/backend/internal/testenv"
 )
+
+var meanVolume = regexp.MustCompile(`mean_volume: (-?[0-9.]+) dB`)
 
 // The music (200 Hz) plays for 9 s and a line (3 kHz) from 3 s to 6 s: the music alone is measured through a low-pass.
 func TestMaster_DucksTheMusicWhileALineIsSpokenAndReachesTheTargetLoudness(t *testing.T) {
@@ -29,11 +32,14 @@ func TestMaster_DucksTheMusicWhileALineIsSpokenAndReachesTheTargetLoudness(t *te
 	require.NoError(t, err)
 	assert.InDelta(t, -14.0, loud.Integrated, 1.5)
 	musicAt := func(from float64) float64 {
-		part := filepath.Join(dir, "part.wav")
-		require.NoError(t, tools.Synthesize(ctx, "amovie="+filepath.ToSlash(dst)+",atrim=start="+strconv.FormatFloat(from, 'f', 1, 64)+":duration=1.5,lowpass=f=300,lowpass=f=300,lowpass=f=300", 1.5, part))
-		got, err := tools.MeasureLoudness(ctx, part, -14)
+		_, report, err := tools.Listen(ctx, dst, 9,
+			"-af", "atrim=start="+strconv.FormatFloat(from, 'f', 1, 64)+":duration=1.5,lowpass=f=300,lowpass=f=300,lowpass=f=300,volumedetect", "-f", "null", "-")
 		require.NoError(t, err)
-		return got.Integrated
+		m := meanVolume.FindSubmatch(report)
+		require.NotNil(t, m)
+		level, err := strconv.ParseFloat(string(m[1]), 64)
+		require.NoError(t, err)
+		return level
 	}
 	before, under, after := musicAt(1), musicAt(4), musicAt(7)
 	assert.Less(t, under, before-6, "the music is ducked under the line")

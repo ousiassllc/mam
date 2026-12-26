@@ -106,8 +106,12 @@ func subtitle(caption, dialogue string) bool {
 	return ok && strings.HasPrefix(textel.CleanCaption(line.Text), strings.TrimSuffix(caption, "…"))
 }
 
-// noEffects matches a Brief that asks for no sound effects ("BGM・効果音なし", "SE不要", "no sound effects").
-var noEffects = regexp.MustCompile(`(?i)(効果音|サウンドエフェクト|\bSE\b|\bSFX\b)[^。、,.\n）)]{0,10}?(なし|無し|不要|使わない|使用しない|入れない|禁止|は無)|\b(no|without)\s+([a-z]+\s+(or|and)\s+)?(sound[- ]?effects?|sfx)\b`)
+// noEffects matches a Brief that asks for no sound effects ("BGM・効果音なし", "SE不要", "no sound effects"). Only
+// particles and "BGM" may come between the word and the refusal, so that "効果音あり・BGMなし" is not one; "SE" has to
+// open its phrase, since "専任のSEは不要" is about an engineer.
+var noEffects = regexp.MustCompile(`((効果音|サウンドエフェクト)|(^|[\s、。・,，（(/／:：]|BGM[と・、])(SE|SFX))` +
+	`(\s*(・|と|、|や|/|／)\s*(BGM|音楽))?\s*(は|を|も|の使用は|の使用を)?\s*[:：]?\s*(一切)?\s*(なし|無し|は無|不要|使わ|使用しない|入れない|入れず|つけない|付けない|禁止)` +
+	`|(?i:\b(no|without)\s+(any\s+)?([a-z]+\s+(or|and)\s+)?(sound[- ]?effects?|sfx)\b)|\b[Nn]o\s+SE\b`)
 
 // Silenced reports whether the Brief asks for a video without sound effects.
 func Silenced(b domain.Brief) bool {

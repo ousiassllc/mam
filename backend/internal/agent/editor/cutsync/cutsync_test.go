@@ -108,7 +108,7 @@ func TestNarration_ATelopThatWritesALineEntersWithIt(t *testing.T) {
 
 	assert.Equal(t, 1, res.Telops)
 	assert.InDelta(t, 2.4, got.Clips[0].Texts[0].Start, 1e-6)
-	assert.Equal(t, textel.AnimationPop, got.Clips[0].Texts[0].Animation)
+	assert.Empty(t, got.Clips[0].Texts[0].Animation, "how it enters stays as the edit has it")
 	assert.Zero(t, got.Clips[0].Texts[1].Start, "the disclosure is there from the start")
 	assert.Zero(t, tl.Clips[0].Texts[0].Start, "the input is not changed")
 }
@@ -162,7 +162,7 @@ func TestBeats_TheNarrationComesBeforeTheBeat(t *testing.T) {
 func TestNarration_ACutPointItMovedStaysOnTheNextRun(t *testing.T) {
 	first, res := cutsync.Narration(threeClips(), nil, lines(3.3), nil)
 	require.Equal(t, 1, res.Cuts)
-	require.True(t, first.Clips[1].Synced)
+	require.InDelta(t, 3.3, first.Clips[1].SyncedAt, 1e-6)
 
 	// The next run places the line at the moved cut point, so that its speech starts a little later again.
 	again, res := cutsync.Narration(first, nil, lines(3.6), nil)
@@ -207,4 +207,32 @@ func TestBeats_MovesTheCutPointWhereOnePieceOfMusicTakesOverFromAnother(t *testi
 	assert.InDelta(t, 3.15, got.Starts()[1], 1e-6, "the first beat of the music that takes over")
 	assert.InDelta(t, 8.85, got.Starts()[2], 1e-6, "the last beat of the music that ends there")
 	keepsLengths(t, tl, got)
+}
+
+func TestNarration_ACutPointAnEditShiftedIsFreeAgain(t *testing.T) {
+	first, _ := cutsync.Narration(threeClips(), nil, lines(3.3), nil)
+	first.Clips[0].Out -= 0.3 // the user trimmed the clip in front: the cut point is back at 3.0 s
+
+	got, res := cutsync.Narration(first, nil, lines(3.4), nil)
+
+	assert.Equal(t, 1, res.Cuts)
+	assert.InDelta(t, 3.4, got.Starts()[1], 1e-6)
+}
+
+func TestNarration_AShortenedClipKeepsTheTelopThatEntersLateReadable(t *testing.T) {
+	price := textel.Element{Role: textel.RolePrice, Text: "1,280円", Start: 1.8}
+	tl := domain.EditTimeline{Clips: []domain.EditClip{clip("a", 0, 3, 8, price), clip("b", 0, 3, 8)}}
+
+	got, _ := cutsync.Narration(tl, nil, lines(2.4), nil)
+
+	assert.InDelta(t, 2.8, got.Clips[0].Length(), 1e-6, "not to 2.4 s: the price would be on screen for 0.6 s")
+	assert.InDelta(t, 1.8, got.Clips[0].Texts[0].Start, 1e-6)
+	keepsLengths(t, tl, got)
+}
+
+func TestNarration_DoesNotMoveACutPointOverADialogueLine(t *testing.T) {
+	// The dialogue sounds from 3.0 s: a later cut point would give it to the clip before.
+	_, res := cutsync.Narration(threeClips(), nil, lines(3.4), []cutsync.Span{{Start: 3, End: 3.3}})
+
+	assert.Zero(t, res.Cuts)
 }

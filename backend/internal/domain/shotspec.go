@@ -68,11 +68,15 @@ type SpecCamera struct {
 	Movement string `json:"movement,omitempty"`
 }
 
-// Moves reports whether the movement asks the camera to travel or zoom (a static or handheld camera does not).
+// Moves reports whether the movement asks the camera to travel or zoom (a static or handheld camera does not,
+// whatever else the words say: "static, no pan").
 func (c SpecCamera) Moves() bool {
 	m := strings.ToLower(c.Movement)
-	return slices.ContainsFunc([]string{"push", "pull", "orbit", "doll", "zoom", "pan", "track", "crane", "tilt", "arc"},
-		func(word string) bool { return strings.Contains(m, word) })
+	in := func(word string) bool { return strings.Contains(m, word) }
+	if slices.ContainsFunc([]string{"static", "locked"}, in) {
+		return false
+	}
+	return slices.ContainsFunc([]string{"push", "pull", "orbit", "doll", "zoom", "pan", "track", "crane", "tilt", "arc", "rotat", "slide", "drift", "follow"}, in)
 }
 
 // SpecLighting is the lighting; Inherit "previous_shot" keeps the previous Shot's lighting.

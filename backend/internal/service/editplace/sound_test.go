@@ -63,23 +63,16 @@ func cleanPreset() *stylepreset.Preset {
 	return &p
 }
 
-func TestTimeline_KeepsTheSyncedCutPointAcrossASaveUntilAnotherClipComesBeforeIt(t *testing.T) {
+func TestTimeline_KeepsWhereTheSyncSetTheCutPointAcrossASave(t *testing.T) {
 	base := twoShots().Timeline
-	base.Clips[1].Synced = true
-	request := func(clips ...domain.EditClip) editplace.SaveRequest {
-		var r editplace.SaveRequest
-		for _, c := range clips {
-			c.Synced = false // a client does not send it
-			r.Clips = append(r.Clips, editplace.SaveClip{EditClip: c})
-		}
-		return r
+	base.Clips[1].SyncedAt = 3
+	var request editplace.SaveRequest
+	for _, c := range base.Clips {
+		c.SyncedAt = 0 // a client does not send it
+		request.Clips = append(request.Clips, editplace.SaveClip{EditClip: c})
 	}
 
-	same := request(base.Clips...).Timeline(base)
-	editplace.MarkManual(&same, base)
-	assert.True(t, same.Clips[1].Synced)
+	saved := request.Timeline(base)
 
-	swapped := request(base.Clips[1], base.Clips[0]).Timeline(base)
-	editplace.MarkManual(&swapped, base)
-	assert.False(t, swapped.Clips[0].Synced)
+	assert.InDelta(t, 3.0, saved.Clips[1].SyncedAt, 1e-9)
 }

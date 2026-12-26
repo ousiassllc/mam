@@ -71,7 +71,7 @@ func (r SaveRequest) Timeline(base domain.EditTimeline) domain.EditTimeline {
 		old, _ := find(c.ShotID)
 		clip := c.EditClip
 		clip.Crop, clip.EndCard, clip.Highlight = or(c.Crop, old.Crop), or(c.EndCard, old.EndCard), or(c.Highlight, old.Highlight)
-		clip.Manual, clip.Synced = old.Manual, old.Synced
+		clip.Manual, clip.SyncedAt = old.Manual, old.SyncedAt
 		out.Clips[i] = clip
 	}
 	s := &out.Style
@@ -83,18 +83,12 @@ func (r SaveRequest) Timeline(base domain.EditTimeline) domain.EditTimeline {
 // MarkManual flags, in the normalized tl, what differs from base: the user set it by hand. The flags of base stay.
 func MarkManual(tl *domain.EditTimeline, base domain.EditTimeline) {
 	find := baseClips(base)
-	before := map[string]string{} // the Shot in front of each Shot in base
-	for i := 1; i < len(base.Clips); i++ {
-		before[base.Clips[i].ShotID] = base.Clips[i-1].ShotID
-	}
 	for i := range tl.Clips {
 		c := &tl.Clips[i]
 		old, _ := find(c.ShotID)
 		m := &c.Manual
 		m.Motion = m.Motion || c.Motion != old.Motion
 		m.Cut = m.Cut || c.In != old.In || c.Out != old.Out
-		// Another clip before it makes it another cut point, which nothing was set to yet.
-		c.Synced = c.Synced && i > 0 && before[c.ShotID] == tl.Clips[i-1].ShotID
 		// The first clip has no transition: becoming the first is not choosing a cut.
 		m.Transition = m.Transition || (i > 0 && c.Transition != old.Transition)
 		m.Texts = m.Texts || c.Caption != old.Caption || !slices.Equal(c.Texts, textel.Fit(old.Texts, c.Length()))
