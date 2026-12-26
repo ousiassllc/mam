@@ -47,7 +47,7 @@ func (in Clips) plain(i int) bool {
 		return false
 	}
 	closing := i == len(in.Timeline.Clips)-1
-	if c.Caption != "" && len(c.Texts) < textel.MaxElements && in.roleOf(c.Caption, closing) != "" {
+	if c.Caption != "" && len(c.Texts) < textel.MaxElements && !textel.Written(c.Caption, c.Texts) && in.roleOf(c.Caption, closing) != "" {
 		return true
 	}
 	for _, e := range c.Texts {
@@ -68,7 +68,8 @@ func (in Clips) dressRoles(i int) (caption string, texts []textel.Element) {
 			texts[k].Role = role
 		}
 	}
-	if role := in.roleOf(caption, closing); caption != "" && role != "" && len(texts) < textel.MaxElements {
+	// A caption an element already shows stays a caption: moved, it would be written twice.
+	if role := in.roleOf(caption, closing); caption != "" && role != "" && len(texts) < textel.MaxElements && !textel.Written(caption, texts) {
 		texts = append(texts, textel.Element{Role: role, Text: caption, Position: textel.PositionTop, Align: textel.AlignCenter, Animation: textel.AnimationFade})
 		caption = ""
 	}

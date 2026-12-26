@@ -11,6 +11,7 @@ import (
 	"github.com/ousiassllc/mam/backend/internal/agent/editor"
 	"github.com/ousiassllc/mam/backend/internal/domain"
 	"github.com/ousiassllc/mam/backend/internal/domain/editfx"
+	"github.com/ousiassllc/mam/backend/internal/domain/textel"
 )
 
 func clip(shot string, out float64) domain.EditClip {
@@ -207,4 +208,36 @@ func TestAdvance_LeavesTheClipsTheUserFixedAlone(t *testing.T) {
 	got, _ = editor.Advance(in)
 	assert.InDelta(t, editor.FastClipSeconds, got.Clips[1].Length(), 1e-9, "a clip that is not fixed is still edited")
 	assert.InDelta(t, 6.0, got.Clips[0].Length(), 1e-9)
+}
+
+// A spoken line the Judge moved into a call to action or price element is not captioned and dressed a second time.
+func TestReedit_DoesNotWriteADressedSpokenLineTwice(t *testing.T) {
+	for name, facts := range map[string]struct{ telop, dialogue, text, subtitle string }{
+		"call to action": {dialogue: "詳しくはこちら", text: "詳しくはこちら"},
+		"price":          {dialogue: "1,280円", text: "1,280円"},
+		"beside a telop": {telop: "詳しくはこちら！", dialogue: "詳しくはこちら", text: "詳しくはこちら", subtitle: "詳しくはこちら"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := input(domain.TemplateSNSShort, "", domain.EditClip{ShotID: "a", TakeID: "ta", SourceSeconds: 2, Out: 2})
+			in.Shots["a"] = editor.ShotFacts{Label: "a", SelectedTakeID: "ta", TakeReady: true, Telop: facts.telop, Dialogue: facts.dialogue}
+			if facts.telop != "" {
+				in.Brief.RequiredTexts = []textel.Required{{Role: textel.RoleCTA, Text: facts.text}}
+			}
+			in.Direction.Preset = "clean"
+			judge := editor.NewJudge(nil)
+
+			for range 3 {
+				tl, _, _, err := judge.Reedit(context.Background(), in, nil)
+				require.NoError(t, err)
+				in.Timeline = tl
+			}
+			_, findings, err := judge.Judge(context.Background(), in)
+
+			require.NoError(t, err)
+			assert.Empty(t, findings)
+			assert.Equal(t, facts.subtitle, in.Timeline.Clips[0].Caption)
+			require.Len(t, in.Timeline.Clips[0].Texts, 1)
+			assert.Equal(t, facts.text, in.Timeline.Clips[0].Texts[0].Text)
+		})
+	}
 }

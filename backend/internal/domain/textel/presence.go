@@ -1,6 +1,7 @@
 package textel
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -48,6 +49,11 @@ func Without(line, part string) string {
 	}
 	i = utf8.RuneCountInString(string(seen)[:i])
 	return strings.TrimSpace(string(rs[:at[i]]) + " " + string(rs[at[i+n-1]+1:]))
+}
+
+// Written reports whether one of the elements already shows line, as Covers tells.
+func Written(line string, elements []Element) bool {
+	return slices.ContainsFunc(elements, func(e Element) bool { return Covers(Required{Text: e.Text}, line) })
 }
 
 // Covers reports whether laying r over a clip shows line: line is its text, or a part of it long enough not to be a

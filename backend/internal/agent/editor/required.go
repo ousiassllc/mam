@@ -30,7 +30,7 @@ func asksFor(f ShotFacts, r textel.Required) bool {
 func captionTelops(f ShotFacts, elements []textel.Element) string {
 	var rest []string
 	for line := range strings.SplitSeq(telopOf(f), "\n") {
-		if slices.ContainsFunc(elements, func(e textel.Element) bool { return textel.Covers(textel.Required{Text: e.Text}, line) }) {
+		if textel.Written(line, elements) {
 			continue
 		}
 		left := line

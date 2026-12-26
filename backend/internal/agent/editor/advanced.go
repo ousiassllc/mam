@@ -186,8 +186,10 @@ func advance(in, paced JudgeInput) (domain.EditTimeline, []string) {
 			if text := captionTelops(f, c.Texts); text != "" {
 				c.Caption = captionOf(text)
 				notes = append(notes, fmt.Sprintf("クリップ %d に脚本のテロップを追加", i+1))
-			} else if text := spoken(f); p.Captions && text != "" {
-				c.Caption = captionOf(text)
+				// Without a telop a line an element already shows is not captioned: the Judge moves a caption that
+				// plays a role (a call to action, a price) into an element. Beside a telop it stays as the subtitle.
+			} else if text := captionOf(spoken(f)); p.Captions && text != "" && (telop || !textel.Written(text, c.Texts)) {
+				c.Caption = text
 				notes = append(notes, fmt.Sprintf("クリップ %d にセリフの字幕を追加（Caption）", i+1))
 			}
 		}
@@ -239,7 +241,8 @@ func advancedFindings(in JudgeInput) []domain.EditorFinding {
 	}
 	if p.Captions {
 		for i, c := range clips {
-			if c.Caption == "" && !c.Manual.Texts && !in.Shots[c.ShotID].EditingFixed && spoken(in.Shots[c.ShotID]) != "" {
+			line := captionOf(spoken(in.Shots[c.ShotID]))
+			if c.Caption == "" && !c.Manual.Texts && !in.Shots[c.ShotID].EditingFixed && line != "" && !textel.Written(line, c.Texts) {
 				out = append(out, domain.EditorFinding{
 					ClipIndex: i + 1,
 					Issue:     fmt.Sprintf("セリフのあるクリップ %d に字幕がありません（Caption）", i+1),
